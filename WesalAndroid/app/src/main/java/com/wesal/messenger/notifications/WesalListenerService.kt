@@ -24,10 +24,13 @@ import com.wesal.messenger.calls.CallActivity
 import com.wesal.messenger.calls.IncomingCallActivity
 import com.wesal.messenger.core.util.BackendHealthStore
 import com.wesal.messenger.core.util.CallTimeoutLogic
+import com.wesal.messenger.core.util.ClassPlaneRouter
 import com.wesal.messenger.core.util.Constants
 import com.wesal.messenger.core.util.MessagePlaneRouter
 import com.wesal.messenger.data.local.AppUserSettings
 import com.wesal.messenger.data.local.UserPreferencesDataStore
+import com.wesal.messenger.data.repository.isActionableIncomingCall
+import com.wesal.messenger.data.repository.toCallRecord
 import com.wesal.messenger.domain.model.CallStatus
 import com.wesal.messenger.domain.repository.ChatRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -79,9 +82,18 @@ class WesalListenerService : Service() {
     @Inject lateinit var callRepository: com.wesal.messenger.domain.repository.CallRepository
     @Inject lateinit var chatRepository: ChatRepository
 
+    /** Failover stage 4 (r25): the Supabase call-signaling plane arm + the call-home registry. */
+    @Inject lateinit var callSignaling: com.wesal.messenger.data.repository.SupabaseCallSignaling
+    @Inject lateinit var callHomeRegistry: com.wesal.messenger.data.repository.CallHomeRegistry
+
     /** Failover stage 2 (§6): the Supabase-plane inbox poller job + its connectivity trigger. */
     private var planePollerJob: Job? = null
     private var planeConnectivityCallback: android.net.ConnectivityManager.NetworkCallback? = null
+
+    /** Failover stage 4 (r25): the plane call poller job + its own seen/acked tracking sets. */
+    private var planeCallPollerJob: Job? = null
+    private val planeSeenCallIds = mutableSetOf<String>()
+    private val planeRingAckedCallIds = mutableSetOf<String>()
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -166,6 +178,8 @@ class WesalListenerService : Service() {
         boundUid = uid
         seenCallIds.clear()
         ringAckedCallIds.clear()
+        planeSeenCallIds.clear()
+        planeRingAckedCallIds.clear()
         chatBaseline.clear()
         chatsBaselineReady = false
         userNameCache.clear()
@@ -200,6 +214,11 @@ class WesalListenerService : Service() {
         // homed on the Supabase plane — the Firestore chats listener
         // above never sees them.
         startPlaneInboxPoller(uid)
+
+        // Failover stage 4 (r25): background ringing for calls homed
+        // on the Supabase plane — the Firestore calls listener above
+        // never sees them either.
+        startPlaneCallPoller(uid)
     }
 
     private fun removeListeners() {
@@ -209,6 +228,8 @@ class WesalListenerService : Service() {
         chatsRegistration = null
         planePollerJob?.cancel()
         planePollerJob = null
+        planeCallPollerJob?.cancel()
+        planeCallPollerJob = null
         planeConnectivityCallback?.let { callback ->
             runCatching {
                 (getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager)
@@ -251,6 +272,23 @@ class WesalListenerService : Service() {
                 isVideo = doc.getBoolean("isVideo") ?: false
             )
         }
+        processRingingCalls(ringing, seenCallIds, ringAckedCallIds)
+    }
+
+    /**
+     * The shared ringing tail behind [handleCallsSnapshot] and the
+     * stage-4 plane call poller: ring-ack every actionable call on
+     * first sight, cancel the notifications of calls that stopped
+     * ringing, and present the rest — through the very same
+     * notification path for both homes. Each source passes its OWN
+     * seen/acked sets so a call's lifecycle on one home never cancels
+     * or double-presents the other home's calls.
+     */
+    private fun processRingingCalls(
+        ringing: List<RingingCall>,
+        seenSet: MutableSet<String>,
+        ackedSet: MutableSet<String>
+    ) {
         val currentIds = ringing.map { it.callId }.toSet()
 
         // Round 11 (item 3): stamp the callee-side ringing ack for every
@@ -260,25 +298,25 @@ class WesalListenerService : Service() {
         // callee-only), so a duplicate ack from IncomingCallActivity is a
         // no-op.
         for (call in ringing) {
-            if (ringAckedCallIds.add(call.callId)) {
+            if (ackedSet.add(call.callId)) {
                 serviceScope.launch {
                     runCatching { callRepository.acknowledgeIncomingRing(call.callId) }
                 }
             }
         }
-        ringAckedCallIds.retainAll(currentIds)
+        ackedSet.retainAll(currentIds)
 
         // Calls that stopped ringing (answered, rejected, timed out, caller hung up):
         // their notification must go away.
         val manager = getSystemService(NotificationManager::class.java)
-        for (endedId in seenCallIds - currentIds) {
+        for (endedId in seenSet - currentIds) {
             runCatching { manager?.cancel(endedId.hashCode()) }
         }
-        seenCallIds.retainAll(currentIds)
+        seenSet.retainAll(currentIds)
 
         for (call in ringing) {
-            if (call.callId in seenCallIds) continue
-            seenCallIds += call.callId
+            if (call.callId in seenSet) continue
+            seenSet += call.callId
             if (!latestSettings.notificationsCalls) continue
             if (isAppInForeground()) continue // MainActivity drives the in-app ringing UI.
             val ringtoneUri = latestSettings.callRingtoneUri.trim()
@@ -296,6 +334,91 @@ class WesalListenerService : Service() {
                 }
             }
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Failover stage 4 (r25): Supabase-plane call poller.
+    //
+    // Calls homed on the Supabase signaling plane never touch a
+    // Firestore call doc, so the calls listener above cannot ring
+    // them. While the call class is ENGAGED on the plane (Firestore
+    // signaling unroutable, a plane call known on this device, or
+    // the class pinned to the plane) this loop polls the call inbox
+    // on the ClassPlaneRouter cadence — 10 s during an outage, so a
+    // call placed into a quota-dead Firestore still rings inside the
+    // 60 s no-answer window — and feeds the rows through the very
+    // same processRingingCalls tail as the Firestore listener. While
+    // disengaged the loop only re-checks the gate once a minute:
+    // zero function invocations on a healthy day.
+    // ------------------------------------------------------------------
+
+    private fun startPlaneCallPoller(uid: String) {
+        planeCallPollerJob?.cancel()
+        planeCallPollerJob = serviceScope.launch {
+            var unchangedMs = 0L
+            while (isActive) {
+                val config = ClassPlaneRouter.currentConfig(
+                    ClassPlaneRouter.TrafficClass.CALL_SIGNALING
+                )
+                val health = BackendHealthStore.currentState()
+                val engaged = ClassPlaneRouter.callPollEngaged(
+                    config, health, callHomeRegistry.hasAnyPlaneCall()
+                )
+                if (!engaged) {
+                    delay(ClassPlaneRouter.POLLER_DISENGAGED_MS)
+                    continue
+                }
+                val changed = runCatching { pollPlaneCallsOnce(uid) }
+                    .getOrDefault(false)
+                val interval = ClassPlaneRouter.callInboxPollIntervalMs(health, unchangedMs)
+                unchangedMs = if (changed) 0L else unchangedMs + interval
+                delay(interval)
+            }
+        }
+    }
+
+    /**
+     * One plane-call poll round. Returns true when the actionable
+     * ringing set is non-empty (keeps the cadence tight). Every row
+     * addressed to me is home-registered BEFORE the ack/presentation
+     * tail runs — both route through the registry.
+     */
+    private suspend fun pollPlaneCallsOnce(uid: String): Boolean {
+        val rows = callSignaling.pollInboxRows()
+        val now = System.currentTimeMillis()
+        val ringing = rows.mapNotNull { row ->
+            if (row.calleeId != uid) return@mapNotNull null
+            if (!callHomeRegistry.isPlaneCall(row.callId)) {
+                callHomeRegistry.registerPlaneCall(
+                    callId = row.callId,
+                    peerUid = row.callerId,
+                    isCaller = false,
+                    startedAtMs = row.startedAtMs
+                )
+            }
+            val record = row.toCallRecord()
+            if (!isActionableIncomingCall(
+                    calleeId = record.calleeId,
+                    callerId = record.callerId,
+                    status = record.status,
+                    startedAt = record.startedAt,
+                    uid = uid,
+                    nowMs = now
+                )
+            ) {
+                return@mapNotNull null
+            }
+            RingingCall(
+                callId = row.callId,
+                callerId = row.callerId,
+                callerName = row.callerName,
+                callerAvatar = row.callerAvatarUrl,
+                callerVerified = row.callerVerified,
+                isVideo = row.isVideo
+            )
+        }
+        processRingingCalls(ringing, planeSeenCallIds, planeRingAckedCallIds)
+        return ringing.isNotEmpty()
     }
 
     /** Mirrors the FCM path: exactly one audible ringing source per call. */
@@ -500,8 +623,11 @@ class WesalListenerService : Service() {
             val callback = object : android.net.ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: android.net.Network) {
                     // Connectivity regain → immediate poll: restarting
-                    // the loop runs its first iteration at once.
-                    boundUid?.let { startPlaneInboxPoller(it) }
+                    // the loops runs their first iteration at once.
+                    boundUid?.let {
+                        startPlaneInboxPoller(it)
+                        startPlaneCallPoller(it)
+                    }
                 }
             }
             planeConnectivityCallback = callback

@@ -1,7 +1,7 @@
 package com.wesal.messenger.core.di
 
 import com.wesal.messenger.data.repository.AuthRepositoryImpl
-import com.wesal.messenger.data.repository.CallRepositoryImpl
+import com.wesal.messenger.data.repository.RoutedCallRepository
 import com.wesal.messenger.data.repository.ChannelRepositoryImpl
 import com.wesal.messenger.data.repository.ChatRepositoryImpl
 import com.wesal.messenger.data.repository.GroupRepositoryImpl
@@ -50,5 +50,5 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindCallRepository(impl: CallRepositoryImpl): CallRepository
+    abstract fun bindCallRepository(impl: RoutedCallRepository): CallRepository
 }
