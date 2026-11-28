@@ -68,6 +68,25 @@ class R25LogicTest {
     }
 
     @Test
+    fun adminControlWireValuesRoundTripExactly() {
+        // The admin controls (Settings cards + admin-panel cards) may
+        // write exactly three values; the strict normalizer the
+        // repository applies must accept exactly wireName's range,
+        // and every accepted value must parse back to its posture —
+        // UI → DataStore → fleet doc → router with zero name drift.
+        for (posture in ClassPlaneRouter.Posture.entries) {
+            val wire = ClassPlaneRouter.wireName(posture)
+            assertEquals(wire, ClassPlaneRouter.normalizeWireValue(wire))
+            assertEquals(posture, ClassPlaneRouter.configFromWire(wire).posture)
+        }
+        assertEquals("auto", ClassPlaneRouter.normalizeWireValue(" AUTO "))
+        assertNull(ClassPlaneRouter.normalizeWireValue(null))
+        assertNull(ClassPlaneRouter.normalizeWireValue(""))
+        assertNull(ClassPlaneRouter.normalizeWireValue("banana"))
+        assertNull(ClassPlaneRouter.normalizeWireValue("firebase"))
+    }
+
+    @Test
     fun presenceMirrorArmIsKilledOnlyByFirestorePosture() {
         assertTrue(ClassPlaneRouter.presenceMirrorArmed(config(ClassPlaneRouter.Posture.AUTO)))
         assertTrue(ClassPlaneRouter.presenceMirrorArmed(config(ClassPlaneRouter.Posture.SUPABASE)))

@@ -80,6 +80,23 @@ object ClassPlaneRouter {
         Posture.SUPABASE -> "supabase"
     }
 
+    /**
+     * Strict wire parsing for the admin controls (round 25 owner
+     * addition): the three values the UI may write — "auto" /
+     * "firestore" / "supabase" — or null for anything else. Unlike
+     * [configFromWire] (which defaults garbage to AUTO for fleet-doc
+     * tolerance), a control write must never silently reinterpret an
+     * invalid pick. The accepted set is exactly [wireName]'s range,
+     * so UI → DataStore → fleet doc → router can never drift.
+     */
+    fun normalizeWireValue(raw: String?): String? =
+        when (raw?.trim()?.lowercase()) {
+            "auto" -> "auto"
+            "firestore" -> "firestore"
+            "supabase" -> "supabase"
+            else -> null
+        }
+
     // ------------------------------------------------------------------
     // Presence + profiles class
     // ------------------------------------------------------------------

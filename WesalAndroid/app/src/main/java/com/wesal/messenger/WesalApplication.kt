@@ -127,15 +127,22 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
         // from their DataStore cache the same way, then follow the
         // SAME fleet doc live (the listener below reads the
         // presencePlane / callPlane fields alongside `plane`).
+        // Round 25 (owner addition): an outstanding local admin pick
+        // (desired) wins over the cached doc value at cold start —
+        // the message plane's rule, per class.
         appScope.launch {
             runCatching {
-                userPrefs.cachedPresencePlaneValue()?.let {
+                val presenceDesired = userPrefs.desiredPresencePlaneValue()
+                val presenceCached = presenceDesired ?: userPrefs.cachedPresencePlaneValue()
+                presenceCached?.let {
                     ClassPlaneRouter.hydrateConfig(
                         ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES,
                         ClassPlaneRouter.configFromWire(it)
                     )
                 }
-                userPrefs.cachedCallPlaneValue()?.let {
+                val callDesired = userPrefs.desiredCallPlaneValue()
+                val callCached = callDesired ?: userPrefs.cachedCallPlaneValue()
+                callCached?.let {
                     ClassPlaneRouter.hydrateConfig(
                         ClassPlaneRouter.TrafficClass.CALL_SIGNALING,
                         ClassPlaneRouter.configFromWire(it)
@@ -156,6 +163,10 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
                     // (a doc carrying only a class kill switch must
                     // still land). Absent field = AUTO (the router's
                     // default), so only explicit values are cached.
+                    // Round 25 (owner addition): the per-class picks
+                    // get the message plane's desired-guard below —
+                    // an outstanding local pick is never stomped by a
+                    // stale doc value; a landed pick settles.
                     runCatching {
                         val presenceWire = snap.getString("presencePlane")
                         val callWire = snap.getString("callPlane")
@@ -167,16 +178,18 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
                                 if (callWire != null) {
                                     userPrefs.setCachedCallPlaneValue(callWire)
                                 }
+                                applyClassPlaneFromDoc(
+                                    ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES,
+                                    presenceWire,
+                                    userPrefs.desiredPresencePlaneValue()
+                                )
+                                applyClassPlaneFromDoc(
+                                    ClassPlaneRouter.TrafficClass.CALL_SIGNALING,
+                                    callWire,
+                                    userPrefs.desiredCallPlaneValue()
+                                )
                             }
                         }
-                        ClassPlaneRouter.hydrateConfig(
-                            ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES,
-                            ClassPlaneRouter.configFromWire(presenceWire)
-                        )
-                        ClassPlaneRouter.hydrateConfig(
-                            ClassPlaneRouter.TrafficClass.CALL_SIGNALING,
-                            ClassPlaneRouter.configFromWire(callWire)
-                        )
                     }
                     val value = MessagePlaneRouter.normalizeWireValue(
                         snap.getString("plane")
@@ -266,6 +279,51 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
             .crossfade(false)
             .respectCacheHeaders(false)
             .build()
+    }
+
+    /**
+     * Round 25 (owner addition): one class's fleet-doc application —
+     * the message plane's desired-guard (see the `plane` handling in
+     * the config listener), per class. A null doc field leaves the
+     * class on its current config; the AUTO default for a never-set
+     * field comes from the router itself.
+     */
+    private suspend fun applyClassPlaneFromDoc(
+        trafficClass: ClassPlaneRouter.TrafficClass,
+        docWire: String?,
+        desiredWire: String?
+    ) {
+        val docValue = ClassPlaneRouter.normalizeWireValue(docWire) ?: return
+        val desired = ClassPlaneRouter.normalizeWireValue(desiredWire)
+        when {
+            desired == null -> ClassPlaneRouter.hydrateConfig(
+                trafficClass, ClassPlaneRouter.configFromWire(docValue)
+            )
+            desired == docValue -> {
+                // The pick landed in the fleet doc: settle locally.
+                runCatching {
+                    when (trafficClass) {
+                        ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES ->
+                            userPrefs.clearDesiredPresencePlaneValue()
+                        ClassPlaneRouter.TrafficClass.CALL_SIGNALING ->
+                            userPrefs.clearDesiredCallPlaneValue()
+                    }
+                }
+                ClassPlaneRouter.hydrateConfig(
+                    trafficClass, ClassPlaneRouter.configFromWire(docValue)
+                )
+            }
+            else -> {
+                // Outstanding local pick beats the stale doc value on
+                // this device; the repository re-asserts the write.
+                ClassPlaneRouter.hydrateConfig(
+                    trafficClass, ClassPlaneRouter.configFromWire(desired)
+                )
+                runCatching {
+                    userRepositoryProvider.get().bootstrapAndReassertClassPlanes()
+                }
+            }
+        }
     }
 
     private fun configureFirestoreOfflinePersistence() {
@@ -419,6 +477,11 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
             appScope.launch {
                 runCatching {
                     userRepositoryProvider.get().bootstrapAndReassertMessagePlane()
+                }
+                // Round 25 (owner addition): the per-class picks
+                // re-assert on the same sign-in beat.
+                runCatching {
+                    userRepositoryProvider.get().bootstrapAndReassertClassPlanes()
                 }
             }
             appScope.launch {

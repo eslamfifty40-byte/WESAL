@@ -147,6 +147,12 @@ class SettingsViewModel @Inject constructor(
             refreshMessagePlanePreference()
         }
         viewModelScope.launch {
+            // Round 25 (owner addition): the per-class controls ride
+            // the same maintenance beat as the message switch.
+            runCatching { userRepository.bootstrapAndReassertClassPlanes() }
+            refreshClassPlanePreferences()
+        }
+        viewModelScope.launch {
             runCatching { userRepository.isPlaneAdminOnDevice() }
                 .onSuccess { _isPlaneAdmin.value = it }
         }
@@ -181,6 +187,76 @@ class SettingsViewModel @Inject constructor(
                             e,
                             if (isEnglish) "Could not switch the message server"
                             else "تعذر تبديل خادم الرسائل"
+                        )
+                    )
+                }
+        }
+    }
+
+    // Round 25 (owner addition): the per-class plane switches —
+    // presence+profiles and call signaling get the SAME control as
+    // messages (same repository methods, same on-device gate), so
+    // every traffic class can be flipped from Settings too.
+    private val _presencePlanePreference = MutableStateFlow(MessagePlanePreference())
+    val presencePlanePreference: StateFlow<MessagePlanePreference> =
+        _presencePlanePreference.asStateFlow()
+
+    private val _callPlanePreference = MutableStateFlow(MessagePlanePreference())
+    val callPlanePreference: StateFlow<MessagePlanePreference> =
+        _callPlanePreference.asStateFlow()
+
+    fun refreshClassPlanePreferences() {
+        viewModelScope.launch {
+            runCatching {
+                userRepository.classPlanePreference(
+                    com.wesal.messenger.core.util.ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES
+                )
+            }.onSuccess { _presencePlanePreference.value = it }
+            runCatching {
+                userRepository.classPlanePreference(
+                    com.wesal.messenger.core.util.ClassPlaneRouter.TrafficClass.CALL_SIGNALING
+                )
+            }.onSuccess { _callPlanePreference.value = it }
+        }
+    }
+
+    fun setClassPlane(
+        trafficClass: com.wesal.messenger.core.util.ClassPlaneRouter.TrafficClass,
+        wireValue: String,
+        isEnglish: Boolean
+    ) {
+        val names = when (trafficClass) {
+            com.wesal.messenger.core.util.ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES ->
+                (if (isEnglish) "presence & profiles server" else "خادم الحضور والملفات")
+            com.wesal.messenger.core.util.ClassPlaneRouter.TrafficClass.CALL_SIGNALING ->
+                (if (isEnglish) "call signaling server" else "خادم إشارات المكالمات")
+        }
+        viewModelScope.launch {
+            userRepository.setClassPlanePreference(trafficClass, wireValue)
+                .onSuccess { pref ->
+                    when (trafficClass) {
+                        com.wesal.messenger.core.util.ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES ->
+                            _presencePlanePreference.value = pref
+                        com.wesal.messenger.core.util.ClassPlaneRouter.TrafficClass.CALL_SIGNALING ->
+                            _callPlanePreference.value = pref
+                    }
+                    showMessage(
+                        when {
+                            pref.fleetSynced ->
+                                if (isEnglish) "The $names was updated for everyone ✓"
+                                else "تم تفعيل $names للكل ✓"
+                            else ->
+                                if (isEnglish) "Active on your device now — it will apply to everyone as soon as Firebase accepts writes"
+                                else "مفعّل على جهازك الآن — هيتعمم على الكل أول ما فايربيز يقبل الكتابة"
+                        }
+                    )
+                }
+                .onFailure { e ->
+                    showMessage(
+                        ErrorCopy.friendly(
+                            e,
+                            if (isEnglish) "Could not switch the $names"
+                            else "تعذر تبديل $names"
                         )
                     )
                 }
@@ -639,6 +715,8 @@ fun SettingsScreen(
     val isSuperAdmin by viewModel.isSuperAdmin.collectAsStateWithLifecycle()
     val adminPermissions by viewModel.adminPermissions.collectAsStateWithLifecycle()
     val messagePlanePreference by viewModel.messagePlanePreference.collectAsStateWithLifecycle()
+    val presencePlanePreference by viewModel.presencePlanePreference.collectAsStateWithLifecycle()
+    val callPlanePreference by viewModel.callPlanePreference.collectAsStateWithLifecycle()
     val isPlaneAdmin by viewModel.isPlaneAdmin.collectAsStateWithLifecycle()
     val mySubscriptionRequests by viewModel.mySubscriptionRequests.collectAsStateWithLifecycle()
     val appSettings by viewModel.appSettings.collectAsStateWithLifecycle()
@@ -1361,6 +1439,49 @@ fun SettingsScreen(
                         )
                     }
                 }
+                // Round 25 (owner addition): the same three-state
+                // control for the other two traffic classes —
+                // presence+profiles and call signaling — behind the
+                // same on-device admin gate, driving the same shared
+                // repository control as the admin-panel cards.
+                ClassPlaneSwitchCard(
+                    title = if (strings.isEnglish) "Presence & profiles server" else "خادم الحضور والملفات",
+                    subtitle = if (strings.isEnglish)
+                        "Automatic failover always runs. Pick a server only to override it manually."
+                    else
+                        "التحويل التلقائي بين الخوادم شغال دايماً. اختار خادم بس لو عايز تفرضه يدوياً.",
+                    autoHint = if (strings.isEnglish) "The system routes to the working server" else "النظام بيحوّل للخادم الشغال",
+                    firestoreHint = if (strings.isEnglish) "Presence & profiles on Firebase first" else "الحضور والملفات على فايربيز أولاً",
+                    supabaseHint = if (strings.isEnglish) "Presence & profiles on Supabase first" else "الحضور والملفات على Supabase أولاً",
+                    preference = presencePlanePreference,
+                    isEnglish = strings.isEnglish,
+                    onPick = { wire ->
+                        viewModel.setClassPlane(
+                            com.wesal.messenger.core.util.ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES,
+                            wire,
+                            strings.isEnglish
+                        )
+                    }
+                )
+                ClassPlaneSwitchCard(
+                    title = if (strings.isEnglish) "Call signaling server" else "خادم إشارات المكالمات",
+                    subtitle = if (strings.isEnglish)
+                        "Automatic failover always runs. Pick a server only to override it manually."
+                    else
+                        "التحويل التلقائي بين الخوادم شغال دايماً. اختار خادم بس لو عايز تفرضه يدوياً.",
+                    autoHint = if (strings.isEnglish) "The system routes to the working server" else "النظام بيحوّل للخادم الشغال",
+                    firestoreHint = if (strings.isEnglish) "Call signaling on Firebase first" else "إشارات المكالمات على فايربيز أولاً",
+                    supabaseHint = if (strings.isEnglish) "Call signaling on Supabase first" else "إشارات المكالمات على Supabase أولاً",
+                    preference = callPlanePreference,
+                    isEnglish = strings.isEnglish,
+                    onPick = { wire ->
+                        viewModel.setClassPlane(
+                            com.wesal.messenger.core.util.ClassPlaneRouter.TrafficClass.CALL_SIGNALING,
+                            wire,
+                            strings.isEnglish
+                        )
+                    }
+                )
             }
 
             SettingsRow(
@@ -2606,6 +2727,112 @@ fun SettingsScreen(
             onDismiss = { showSupportDialog = false },
             onOpenDirectAdminChat = { viewModel.openSupportChatWith10001(strings.isEnglish, onOpenChat) }
         )
+    }
+}
+
+/**
+ * Round 25 (owner addition): one per-class plane switch card for
+ * Settings — the message card's exact shape, parameterized by class,
+ * so presence+profiles and call signaling present the identical
+ * three-state control (تلقائي / Firebase / Supabase) with the
+ * identical honest fleet-sync line. The wire values written here
+ * ("auto" / "firestore" / "supabase") are exactly the set
+ * ClassPlaneRouter.normalizeWireValue accepts — no drift possible.
+ */
+@Composable
+private fun ClassPlaneSwitchCard(
+    title: String,
+    subtitle: String,
+    autoHint: String,
+    firestoreHint: String,
+    supabaseHint: String,
+    preference: MessagePlanePreference,
+    isEnglish: Boolean,
+    onPick: (String) -> Unit
+) {
+    val palette = WesalColors.current
+    Surface(
+        color = palette.surface,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, palette.border),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = palette.turquoise)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.textPrimary,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            val planeOptions = listOf(
+                Triple("auto", if (isEnglish) "Automatic" else "تلقائي", autoHint),
+                Triple("firestore", "Firebase", firestoreHint),
+                Triple("supabase", "Supabase", supabaseHint)
+            )
+            planeOptions.forEach { (wire, label, hint) ->
+                val selected = preference.selectedWire == wire
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onPick(wire) }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        if (selected) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (selected) palette.emerald else palette.iconTint
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = palette.textPrimary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = hint,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (selected) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = palette.emerald)
+                    }
+                }
+            }
+            Text(
+                text = if (preference.fleetSynced) {
+                    if (isEnglish) "Active for everyone" else "مفعّل للكل"
+                } else {
+                    if (isEnglish)
+                        "Active on your device now — it will apply to everyone as soon as Firebase accepts writes"
+                    else
+                        "مفعّل على جهازك الآن — هيتعمم على الكل أول ما فايربيز يقبل الكتابة"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (preference.fleetSynced) palette.emerald else palette.warning,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
     }
 }
 

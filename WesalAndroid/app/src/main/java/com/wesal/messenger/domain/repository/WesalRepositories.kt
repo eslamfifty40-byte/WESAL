@@ -3,6 +3,7 @@ package com.wesal.messenger.domain.repository
 import android.app.Activity
 import android.net.Uri
 import com.google.firebase.auth.PhoneAuthProvider
+import com.wesal.messenger.core.util.ClassPlaneRouter
 import com.wesal.messenger.core.util.ReferralGiftLogic
 import com.wesal.messenger.domain.model.*
 import kotlinx.coroutines.flow.Flow
@@ -252,6 +253,42 @@ interface UserRepository {
      * local choice into the fleet doc. Best-effort and silent.
      */
     suspend fun bootstrapAndReassertMessagePlane()
+
+    /**
+     * Round 25 (owner addition): the per-class twin of
+     * [messagePlanePreference] — the shared control state behind the
+     * Settings cards and admin-panel cards for the presence+profiles
+     * and call-signaling classes. Same view type, same semantics:
+     * [MessagePlanePreference.selectedWire] is what THIS device
+     * routes the class on; [MessagePlanePreference.fleetSynced] is
+     * whether the fleet doc carries it yet.
+     */
+    suspend fun classPlanePreference(
+        trafficClass: ClassPlaneRouter.TrafficClass
+    ): MessagePlanePreference
+
+    /**
+     * Round 25 (owner addition): the per-class twin of
+     * [setMessagePlanePreference] — local-first flip (DataStore +
+     * [ClassPlaneRouter] hydration, no Firestore round trip), then a
+     * best-effort fleet write of the class's field
+     * (`presencePlane` / `callPlane`) in the same
+     * `system_config/message_plane` doc, re-asserted on later
+     * launches until it lands. Gated by the same on-device
+     * [isPlaneAdminOnDevice] verdict as the message switch.
+     */
+    suspend fun setClassPlanePreference(
+        trafficClass: ClassPlaneRouter.TrafficClass,
+        wireValue: String
+    ): Result<MessagePlanePreference>
+
+    /**
+     * Round 25 (owner addition): the per-class twin of
+     * [bootstrapAndReassertMessagePlane] — seeds «تلقائي» per class on
+     * an admin's device when neither a fleet value nor a local choice
+     * exists, and re-asserts outstanding per-class picks.
+     */
+    suspend fun bootstrapAndReassertClassPlanes()
 
     /**
      * Round 24: whether the signed-in account may see and use the

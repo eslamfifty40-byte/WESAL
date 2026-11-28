@@ -68,12 +68,14 @@ import com.wesal.messenger.core.util.WesalFeatureFlags
 import com.wesal.messenger.core.util.WesalFrameCatalog
 import com.wesal.messenger.core.util.WesalFrameLibrary
 import com.wesal.messenger.core.util.WesalIdUtils
+import com.wesal.messenger.core.util.ClassPlaneRouter
 import com.wesal.messenger.domain.model.AdminDashboardStats
 import com.wesal.messenger.domain.model.AdminPermissions
 import com.wesal.messenger.domain.model.AppUpdateConfig
 import com.wesal.messenger.domain.model.AdminReportRecord
 import com.wesal.messenger.domain.model.ChannelPostType
 import com.wesal.messenger.domain.model.GlobalAppearanceConfig
+import com.wesal.messenger.domain.model.MessagePlanePreference
 import com.wesal.messenger.domain.model.OfficialAnnouncement
 import com.wesal.messenger.domain.model.SubscriptionRequest
 import com.wesal.messenger.domain.model.SupportTicket
@@ -242,6 +244,40 @@ class AdminVerificationViewModel @Inject constructor(
     // doc write is outstanding — e.g. quota-dead Firestore).
     private val _messagePlaneSynced = MutableStateFlow(true)
     val messagePlaneSynced: StateFlow<Boolean> = _messagePlaneSynced.asStateFlow()
+
+    // Round 25 (owner addition): the message card's full three-state
+    // wire (the Store above cannot express «تلقائي»), plus the
+    // per-class preferences — every traffic class gets the same
+    // three-state control in the panel, driven by the same shared
+    // repository control as Settings.
+    private val _messagePlaneWire = MutableStateFlow(MessagePlaneRouter.WIRE_AUTO)
+    val messagePlaneWire: StateFlow<String> = _messagePlaneWire.asStateFlow()
+
+    private val _presencePlanePreference = MutableStateFlow(MessagePlanePreference())
+    val presencePlanePreference: StateFlow<MessagePlanePreference> =
+        _presencePlanePreference.asStateFlow()
+
+    private val _callPlanePreference = MutableStateFlow(MessagePlanePreference())
+    val callPlanePreference: StateFlow<MessagePlanePreference> =
+        _callPlanePreference.asStateFlow()
+
+    /** Loads the shared plane-control state for all three classes. */
+    private suspend fun refreshPlanePreferences() {
+        runCatching { userRepository.bootstrapAndReassertClassPlanes() }
+        runCatching { userRepository.messagePlanePreference() }
+            .onSuccess { pref ->
+                _messagePlaneWire.value = pref.selectedWire
+                _messagePlaneSynced.value = pref.fleetSynced
+                _messagePlane.value =
+                    MessagePlaneRouter.configFromPlaneValue(pref.selectedWire).primary
+            }
+        runCatching {
+            userRepository.classPlanePreference(ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES)
+        }.onSuccess { _presencePlanePreference.value = it }
+        runCatching {
+            userRepository.classPlanePreference(ClassPlaneRouter.TrafficClass.CALL_SIGNALING)
+        }.onSuccess { _callPlanePreference.value = it }
+    }
 
     private val _refreshedSubscriptionRequests = MutableStateFlow<List<SubscriptionRequest>?>(null)
 
@@ -444,6 +480,7 @@ class AdminVerificationViewModel @Inject constructor(
                 if (_searchQuery.value.isBlank()) _searchResults.value = allUsers
             }
             runCatching { _welcomeConfig.value = userRepository.getWelcomeConfig() }
+            runCatching { refreshPlanePreferences() }
             runCatching { _globalCustomerFrameEnabled.value = userRepository.getGlobalCustomerFrameEnabled() }
             runCatching {
                 val fresh = userRepository.refreshSubscriptionRequests()
@@ -683,6 +720,7 @@ class AdminVerificationViewModel @Inject constructor(
             // follows best-effort with re-assert. No divergence.
             userRepository.setMessagePlanePreference(MessagePlaneRouter.wireName(store))
                 .onSuccess { pref ->
+                    _messagePlaneWire.value = pref.selectedWire
                     _messagePlane.value =
                         MessagePlaneRouter.configFromPlaneValue(pref.selectedWire).primary
                     _messagePlaneSynced.value = pref.fleetSynced
@@ -696,6 +734,64 @@ class AdminVerificationViewModel @Inject constructor(
                     }
                 }
                 .onFailure { _statusMessage.value = ErrorCopy.friendly(it, "تعذر حفظ مستوى الرسائل") }
+            _busy.value = false
+        }
+    }
+
+    /** Round 25 (owner addition): the messages card's third state — back to «تلقائي». */
+    fun saveMessagePlaneAuto() {
+        runOp("message_plane_save") {
+            _busy.value = true
+            userRepository.setMessagePlanePreference(MessagePlaneRouter.WIRE_AUTO)
+                .onSuccess { pref ->
+                    _messagePlaneWire.value = pref.selectedWire
+                    _messagePlane.value =
+                        MessagePlaneRouter.configFromPlaneValue(pref.selectedWire).primary
+                    _messagePlaneSynced.value = pref.fleetSynced
+                    _statusMessage.value = if (!pref.fleetSynced) {
+                        "مفعّل على جهازك الآن — هيتعمم على الكل أول ما فايربيز يقبل الكتابة"
+                    } else {
+                        "تمت إعادة مستوى الرسائل إلى التلقائي ✓ (النظام يحوّل للخادم الشغال)"
+                    }
+                }
+                .onFailure { _statusMessage.value = ErrorCopy.friendly(it, "تعذر حفظ مستوى الرسائل") }
+            _busy.value = false
+        }
+    }
+
+    /**
+     * Round 25 (owner addition): the per-class save — presence+profiles
+     * and call signaling driven through the SAME shared control as
+     * Settings (setClassPlanePreference): local-first flip, fleet
+     * write best-effort, honest sync state per class.
+     */
+    fun saveClassPlane(trafficClass: ClassPlaneRouter.TrafficClass, wireValue: String) {
+        runOp("class_plane_save") {
+            _busy.value = true
+            val className = when (trafficClass) {
+                ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES -> "الحضور والملفات"
+                ClassPlaneRouter.TrafficClass.CALL_SIGNALING -> "إشارات المكالمات"
+            }
+            userRepository.setClassPlanePreference(trafficClass, wireValue)
+                .onSuccess { pref ->
+                    when (trafficClass) {
+                        ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES ->
+                            _presencePlanePreference.value = pref
+                        ClassPlaneRouter.TrafficClass.CALL_SIGNALING ->
+                            _callPlanePreference.value = pref
+                    }
+                    _statusMessage.value = when {
+                        !pref.fleetSynced ->
+                            "مفعّل على جهازك الآن — هيتعمم على الكل أول ما فايربيز يقبل الكتابة"
+                        pref.selectedWire == "supabase" ->
+                            "تم فرض مستوى $className: Supabase ✓ (التحويل التلقائي يظل هو الأساس عند تعطل أي خادم)"
+                        pref.selectedWire == "firestore" ->
+                            "تم فرض مستوى $className: Firestore ✓ (التحويل التلقائي يظل هو الأساس عند تعطل أي خادم)"
+                        else ->
+                            "تمت إعادة مستوى $className إلى التلقائي ✓ (النظام يحوّل للخادم الشغال)"
+                    }
+                }
+                .onFailure { _statusMessage.value = ErrorCopy.friendly(it, "تعذر حفظ مستوى $className") }
             _busy.value = false
         }
     }
@@ -1298,6 +1394,9 @@ fun AdminVerificationScreen(
     val appUpdateConfig by viewModel.appUpdateConfig.collectAsStateWithLifecycle()
     val messagePlane by viewModel.messagePlane.collectAsStateWithLifecycle()
     val messagePlaneSynced by viewModel.messagePlaneSynced.collectAsStateWithLifecycle()
+    val messagePlaneWire by viewModel.messagePlaneWire.collectAsStateWithLifecycle()
+    val presencePlanePreference by viewModel.presencePlanePreference.collectAsStateWithLifecycle()
+    val callPlanePreference by viewModel.callPlanePreference.collectAsStateWithLifecycle()
     val subscriptionRequests by viewModel.subscriptionRequests.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val users by viewModel.users.collectAsStateWithLifecycle()
@@ -1792,6 +1891,11 @@ fun AdminVerificationScreen(
                     messagePlane = messagePlane,
                     messagePlaneSynced = messagePlaneSynced,
                     onSaveMessagePlane = viewModel::saveMessagePlane,
+                    messagePlaneWire = messagePlaneWire,
+                    onSaveMessagePlaneAuto = viewModel::saveMessagePlaneAuto,
+                    presencePlanePreference = presencePlanePreference,
+                    callPlanePreference = callPlanePreference,
+                    onSaveClassPlane = viewModel::saveClassPlane,
                     onRefreshAll = viewModel::refreshAll
                 )
 
@@ -3900,6 +4004,73 @@ private fun AdminAuditLogsListSection(
     }
 }
 
+/**
+ * Round 25 (owner addition): one per-class plane card for the admin
+ * panel's settings section — the messages card's shape, parameterized
+ * by class: current posture, honest fleet-sync line, and the three
+ * states (تلقائي / Firestore / Supabase) writing the exact wire
+ * values ClassPlaneRouter.normalizeWireValue accepts.
+ */
+@Composable
+private fun AdminClassPlaneCard(
+    title: String,
+    preference: MessagePlanePreference,
+    busy: Boolean,
+    onSave: (String) -> Unit
+) {
+    val palette = WesalColors.current
+    Card(colors = CardDefaults.cardColors(containerColor = palette.surface), shape = RoundedCornerShape(16.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, color = palette.textPrimary, fontWeight = FontWeight.Bold)
+            Text(
+                "التحويل تلقائي بالكامل: عند تعطل أي خادم ينتقل هذا النوع من الحركة إلى الآخر فوراً ويعود عند تعافيه. هذا التحكم اليدوي ثانوي — يفرض الخادم الأساسي فقط، ولا يوقف التحويل التلقائي أبداً.",
+                color = palette.textSecondary,
+                style = MaterialTheme.typography.labelSmall
+            )
+            AdminInfoLine(
+                "الوضع الحالي",
+                when (preference.selectedWire) {
+                    "firestore" -> "Firestore (مفروض يدوياً)"
+                    "supabase" -> "Supabase (مفروض يدوياً)"
+                    else -> "تلقائي"
+                }
+            )
+            Text(
+                if (preference.fleetSynced) "مفعّل للكل"
+                else "مفعّل على جهازك الآن — هيتعمم على الكل أول ما فايربيز يقبل الكتابة",
+                color = if (preference.fleetSynced) palette.emerald else palette.warning,
+                style = MaterialTheme.typography.labelSmall
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { onSave("auto") },
+                    enabled = !busy && preference.selectedWire != "auto",
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("تلقائي")
+                }
+                Button(
+                    onClick = { onSave("firestore") },
+                    enabled = !busy && preference.selectedWire != "firestore",
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Firestore")
+                }
+                Button(
+                    onClick = { onSave("supabase") },
+                    enabled = !busy && preference.selectedWire != "supabase",
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Supabase")
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AdminSettingsSection(
     busyOps: Set<String> = emptySet(),
@@ -3910,6 +4081,12 @@ private fun AdminSettingsSection(
     messagePlane: MessagePlaneRouter.Store,
     messagePlaneSynced: Boolean = true,
     onSaveMessagePlane: (MessagePlaneRouter.Store) -> Unit,
+    // Round 25 (owner addition): three-state parity for every class.
+    messagePlaneWire: String = MessagePlaneRouter.WIRE_AUTO,
+    onSaveMessagePlaneAuto: () -> Unit = {},
+    presencePlanePreference: MessagePlanePreference = MessagePlanePreference(),
+    callPlanePreference: MessagePlanePreference = MessagePlanePreference(),
+    onSaveClassPlane: (ClassPlaneRouter.TrafficClass, String) -> Unit = { _, _ -> },
     onRefreshAll: () -> Unit
 ) {
     val palette = WesalColors.current
@@ -4054,6 +4231,14 @@ private fun AdminSettingsSection(
                         style = MaterialTheme.typography.labelSmall
                     )
                     AdminInfoLine(
+                        "الوضع الحالي",
+                        when (messagePlaneWire) {
+                            "firestore" -> "Firestore (مفروض يدوياً)"
+                            "supabase" -> "Supabase (مفروض يدوياً)"
+                            else -> "تلقائي"
+                        }
+                    )
+                    AdminInfoLine(
                         "الأساسي المفروض حالياً",
                         when (messagePlane) {
                             MessagePlaneRouter.Store.SUPABASE -> "Supabase"
@@ -4073,6 +4258,14 @@ private fun AdminSettingsSection(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
+                            onClick = { onSaveMessagePlaneAuto() },
+                            enabled = "message_plane_save" !in busyOps &&
+                                messagePlaneWire != MessagePlaneRouter.WIRE_AUTO,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("تلقائي")
+                        }
+                        Button(
                             onClick = { onSaveMessagePlane(MessagePlaneRouter.Store.FIRESTORE) },
                             enabled = "message_plane_save" !in busyOps &&
                                 messagePlane != MessagePlaneRouter.Store.FIRESTORE,
@@ -4091,6 +4284,26 @@ private fun AdminSettingsSection(
                     }
                 }
             }
+        }
+        item {
+            AdminClassPlaneCard(
+                title = "مستوى الحضور والملفات الشخصية — التحويل بين الخوادم",
+                preference = presencePlanePreference,
+                busy = "class_plane_save" in busyOps,
+                onSave = { wire ->
+                    onSaveClassPlane(ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES, wire)
+                }
+            )
+        }
+        item {
+            AdminClassPlaneCard(
+                title = "مستوى إشارات المكالمات — التحويل بين الخوادم",
+                preference = callPlanePreference,
+                busy = "class_plane_save" in busyOps,
+                onSave = { wire ->
+                    onSaveClassPlane(ClassPlaneRouter.TrafficClass.CALL_SIGNALING, wire)
+                }
+            )
         }
         item {
             Button(

@@ -19,6 +19,7 @@ import com.google.firebase.firestore.Source
 import com.google.firebase.functions.FirebaseFunctions
 import com.wesal.messenger.BuildConfig
 import com.wesal.messenger.core.util.BackendHealthStore
+import com.wesal.messenger.core.util.ClassPlaneRouter
 import com.wesal.messenger.core.util.Constants
 import com.wesal.messenger.core.util.MessagePlaneRouter
 import com.wesal.messenger.core.util.PlaneAdminGate
@@ -2684,6 +2685,218 @@ class UserRepositoryImpl @Inject constructor(
                     prefs.setCachedMessagePlaneValue(desired)
                     prefs.clearDesiredMessagePlaneValue()
                 }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // Round 25 (owner addition): the per-class plane controls — the
+    // message-plane control above generalized per traffic class, so
+    // presence+profiles and call signaling get the SAME admin switch
+    // (Settings card + admin-panel card), the SAME on-device gate,
+    // the SAME local-first flip and the SAME fleet re-assert. The
+    // class values ride the SAME fleet doc in their own fields.
+    // -------------------------------------------------------------------
+
+    /** The fleet-doc field a class's posture rides in — the ONE mapping every read/write below uses. */
+    private fun classPlaneDocField(trafficClass: ClassPlaneRouter.TrafficClass): String =
+        when (trafficClass) {
+            ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES -> "presencePlane"
+            ClassPlaneRouter.TrafficClass.CALL_SIGNALING -> "callPlane"
+        }
+
+    private suspend fun classDesiredValue(
+        trafficClass: ClassPlaneRouter.TrafficClass
+    ): String? = when (trafficClass) {
+        ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES -> prefs.desiredPresencePlaneValue()
+        ClassPlaneRouter.TrafficClass.CALL_SIGNALING -> prefs.desiredCallPlaneValue()
+    }
+
+    private suspend fun classCachedValue(
+        trafficClass: ClassPlaneRouter.TrafficClass
+    ): String? = when (trafficClass) {
+        ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES -> prefs.cachedPresencePlaneValue()
+        ClassPlaneRouter.TrafficClass.CALL_SIGNALING -> prefs.cachedCallPlaneValue()
+    }
+
+    private suspend fun setClassDesired(
+        trafficClass: ClassPlaneRouter.TrafficClass,
+        value: String,
+        bootstrap: Boolean
+    ) {
+        when (trafficClass) {
+            ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES ->
+                prefs.setDesiredPresencePlaneValue(value, bootstrap)
+            ClassPlaneRouter.TrafficClass.CALL_SIGNALING ->
+                prefs.setDesiredCallPlaneValue(value, bootstrap)
+        }
+    }
+
+    private suspend fun clearClassDesired(trafficClass: ClassPlaneRouter.TrafficClass) {
+        when (trafficClass) {
+            ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES ->
+                prefs.clearDesiredPresencePlaneValue()
+            ClassPlaneRouter.TrafficClass.CALL_SIGNALING ->
+                prefs.clearDesiredCallPlaneValue()
+        }
+    }
+
+    private suspend fun classDesiredIsBootstrap(
+        trafficClass: ClassPlaneRouter.TrafficClass
+    ): Boolean = when (trafficClass) {
+        ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES ->
+            prefs.desiredPresencePlaneIsBootstrap()
+        ClassPlaneRouter.TrafficClass.CALL_SIGNALING ->
+            prefs.desiredCallPlaneIsBootstrap()
+    }
+
+    private suspend fun setClassCached(
+        trafficClass: ClassPlaneRouter.TrafficClass,
+        value: String
+    ) {
+        when (trafficClass) {
+            ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES ->
+                prefs.setCachedPresencePlaneValue(value)
+            ClassPlaneRouter.TrafficClass.CALL_SIGNALING ->
+                prefs.setCachedCallPlaneValue(value)
+        }
+    }
+
+    /** Applies a class pick on THIS device only: persist + route. No Firestore. */
+    private suspend fun applyClassPlaneLocally(
+        trafficClass: ClassPlaneRouter.TrafficClass,
+        wireValue: String,
+        bootstrap: Boolean
+    ) {
+        setClassDesired(trafficClass, wireValue, bootstrap)
+        ClassPlaneRouter.hydrateConfig(
+            trafficClass,
+            ClassPlaneRouter.configFromWire(wireValue)
+        )
+    }
+
+    override suspend fun classPlanePreference(
+        trafficClass: ClassPlaneRouter.TrafficClass
+    ): MessagePlanePreference {
+        val desired = ClassPlaneRouter.normalizeWireValue(
+            runCatching { classDesiredValue(trafficClass) }.getOrNull()
+        )
+        val docValue = ClassPlaneRouter.normalizeWireValue(
+            runCatching { classCachedValue(trafficClass) }.getOrNull()
+        )
+        return MessagePlanePreference(
+            selectedWire = desired ?: docValue ?: "auto",
+            fleetSynced = docValue != null && (desired == null || desired == docValue)
+        )
+    }
+
+    /** Fleet write for one class's field — the gated twin of [updateMessagePlaneConfig]. */
+    private suspend fun updateClassPlaneConfig(
+        trafficClass: ClassPlaneRouter.TrafficClass,
+        wireValue: String
+    ): Result<Unit> = runCatching {
+        val admin = auth.currentUser ?: error("Not authenticated")
+        val perms = getCurrentAdminPermissions()
+        require(perms.isFullSuperAdmin) { "صلاحية إدارة مستويات الخوادم مطلوبة" }
+        val normalized = ClassPlaneRouter.normalizeWireValue(wireValue)
+            ?: error("قيمة غير صالحة")
+        val now = System.currentTimeMillis()
+        firestore.collection(Constants.COLLECTION_SYSTEM_CONFIG)
+            .document("message_plane")
+            .set(
+                mapOf(
+                    classPlaneDocField(trafficClass) to normalized,
+                    "updatedAt" to now,
+                    "updatedByUid" to admin.uid
+                ),
+                SetOptions.merge()
+            ).await()
+        writeAdminActionLog(
+            action = "CLASS_PLANE_UPDATED",
+            details = "فرض مستوى ${classPlaneDocField(trafficClass)} يدوياً: $normalized"
+        )
+    }
+
+    override suspend fun setClassPlanePreference(
+        trafficClass: ClassPlaneRouter.TrafficClass,
+        wireValue: String
+    ): Result<MessagePlanePreference> = runCatching {
+        val normalized = ClassPlaneRouter.normalizeWireValue(wireValue)
+            ?: error("قيمة غير صالحة")
+        val uid = auth.currentUser?.uid ?: error("Not authenticated")
+        // Same on-device gate as the message switch (round 24).
+        val numericId = ownNumericIdLocal(uid)
+        require(PlaneAdminGate.isPlaneAdmin(numericId)) {
+            "صلاحية إدارة مستويات الخوادم مطلوبة"
+        }
+        // 1) LOCAL EFFECT FIRST — this device routes the class on the
+        //    pick now, even if every Firestore write is failing.
+        applyClassPlaneLocally(trafficClass, normalized, bootstrap = false)
+        // 2) Fleet write, best-effort (same settle/re-assert contract
+        //    as the message switch).
+        updateClassPlaneConfig(trafficClass, normalized).onSuccess {
+            runCatching {
+                setClassCached(trafficClass, normalized)
+                clearClassDesired(trafficClass)
+            }
+        }
+        classPlanePreference(trafficClass)
+    }
+
+    override suspend fun bootstrapAndReassertClassPlanes() {
+        for (trafficClass in ClassPlaneRouter.TrafficClass.entries) {
+            runCatching { bootstrapAndReassertClassPlane(trafficClass) }
+        }
+    }
+
+    /** Per-class twin of [bootstrapAndReassertMessagePlane]. */
+    private suspend fun bootstrapAndReassertClassPlane(
+        trafficClass: ClassPlaneRouter.TrafficClass
+    ) {
+        val uid = auth.currentUser?.uid ?: return
+        val desired0 = ClassPlaneRouter.normalizeWireValue(classDesiredValue(trafficClass))
+        val docCached = ClassPlaneRouter.normalizeWireValue(classCachedValue(trafficClass))
+        if (desired0 == null && docCached == null) {
+            // Bootstrap: seed «تلقائي» on an ADMIN's device only (the
+            // message bootstrap's rule), per class.
+            val numericId = ownNumericIdLocal(uid) ?: return
+            if (!PlaneAdminGate.isPlaneAdmin(numericId)) return
+            applyClassPlaneLocally(trafficClass, "auto", bootstrap = true)
+        }
+        val desired = ClassPlaneRouter.normalizeWireValue(
+            classDesiredValue(trafficClass)
+        ) ?: return
+        if (desired == ClassPlaneRouter.normalizeWireValue(classCachedValue(trafficClass))) {
+            clearClassDesired(trafficClass)
+            return
+        }
+        if (classDesiredIsBootstrap(trafficClass)) {
+            // A seeded pick yields to a live fleet doc (message rule).
+            val liveSnap = runCatching {
+                firestore.collection(Constants.COLLECTION_SYSTEM_CONFIG)
+                    .document("message_plane")
+                    .get()
+                    .await()
+            }.getOrNull()
+            val liveValue = liveSnap?.takeIf { it.exists() }?.let {
+                ClassPlaneRouter.normalizeWireValue(
+                    it.getString(classPlaneDocField(trafficClass))
+                )
+            }
+            if (liveValue != null) {
+                setClassCached(trafficClass, liveValue)
+                clearClassDesired(trafficClass)
+                ClassPlaneRouter.hydrateConfig(
+                    trafficClass,
+                    ClassPlaneRouter.configFromWire(liveValue)
+                )
+                return
+            }
+        }
+        updateClassPlaneConfig(trafficClass, desired).onSuccess {
+            runCatching {
+                setClassCached(trafficClass, desired)
+                clearClassDesired(trafficClass)
             }
         }
     }

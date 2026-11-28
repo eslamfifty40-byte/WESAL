@@ -207,6 +207,14 @@ class UserPreferencesDataStore @Inject constructor(
         // listener lands, exactly like MESSAGE_PLANE_VALUE.
         val PRESENCE_PLANE_VALUE = stringPreferencesKey("presence_plane_value")
         val CALL_PLANE_VALUE = stringPreferencesKey("call_plane_value")
+        // Round 25 (owner addition): the admin's OWN per-class choice
+        // on this device — the exact MESSAGE_PLANE_DESIRED pattern per
+        // class (local-first flip + fleet re-assert; BOOTSTRAP marks a
+        // seeded «تلقائي» vs a deliberate pick).
+        val PRESENCE_PLANE_DESIRED = stringPreferencesKey("presence_plane_desired")
+        val PRESENCE_PLANE_DESIRED_BOOTSTRAP = booleanPreferencesKey("presence_plane_desired_bootstrap")
+        val CALL_PLANE_DESIRED = stringPreferencesKey("call_plane_desired")
+        val CALL_PLANE_DESIRED_BOOTSTRAP = booleanPreferencesKey("call_plane_desired_bootstrap")
         val PENDING_INVITE_ID = stringPreferencesKey("pending_invite_id")
         val PENDING_PROFILE_JSON = stringPreferencesKey("pending_profile_json")
         val MANUAL_INVITE_ID = stringPreferencesKey("manual_invite_id")
@@ -639,6 +647,57 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setCachedCallPlaneValue(value: String) {
         context.wesalDataStore.edit { prefs ->
             prefs[GlobalKeys.CALL_PLANE_VALUE] = value
+        }
+    }
+
+    // Round 25 (owner addition): per-class desired values — the
+    // admin's local pick per class, mirroring the message-plane
+    // desired accessors above one-for-one.
+    suspend fun desiredPresencePlaneValue(): String? {
+        val prefs = context.wesalDataStore.data.first()
+        return prefs[GlobalKeys.PRESENCE_PLANE_DESIRED]?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun desiredPresencePlaneIsBootstrap(): Boolean {
+        val prefs = context.wesalDataStore.data.first()
+        return prefs[GlobalKeys.PRESENCE_PLANE_DESIRED_BOOTSTRAP] ?: false
+    }
+
+    suspend fun setDesiredPresencePlaneValue(value: String, bootstrap: Boolean) {
+        context.wesalDataStore.edit { prefs ->
+            prefs[GlobalKeys.PRESENCE_PLANE_DESIRED] = value
+            prefs[GlobalKeys.PRESENCE_PLANE_DESIRED_BOOTSTRAP] = bootstrap
+        }
+    }
+
+    suspend fun clearDesiredPresencePlaneValue() {
+        context.wesalDataStore.edit { prefs ->
+            prefs.remove(GlobalKeys.PRESENCE_PLANE_DESIRED)
+            prefs.remove(GlobalKeys.PRESENCE_PLANE_DESIRED_BOOTSTRAP)
+        }
+    }
+
+    suspend fun desiredCallPlaneValue(): String? {
+        val prefs = context.wesalDataStore.data.first()
+        return prefs[GlobalKeys.CALL_PLANE_DESIRED]?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun desiredCallPlaneIsBootstrap(): Boolean {
+        val prefs = context.wesalDataStore.data.first()
+        return prefs[GlobalKeys.CALL_PLANE_DESIRED_BOOTSTRAP] ?: false
+    }
+
+    suspend fun setDesiredCallPlaneValue(value: String, bootstrap: Boolean) {
+        context.wesalDataStore.edit { prefs ->
+            prefs[GlobalKeys.CALL_PLANE_DESIRED] = value
+            prefs[GlobalKeys.CALL_PLANE_DESIRED_BOOTSTRAP] = bootstrap
+        }
+    }
+
+    suspend fun clearDesiredCallPlaneValue() {
+        context.wesalDataStore.edit { prefs ->
+            prefs.remove(GlobalKeys.CALL_PLANE_DESIRED)
+            prefs.remove(GlobalKeys.CALL_PLANE_DESIRED_BOOTSTRAP)
         }
     }
 
