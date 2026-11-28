@@ -39,3 +39,29 @@ verify_jwt = false
 
 [functions.chat-typing]
 verify_jwt = false
+
+# Failover Stages 3A + 4 (r25): presence + profile mirrors and call
+# signaling. Same posture as the message plane — every function
+# verifies the caller's Firebase ID token itself via _shared/phone.ts
+# and works through the service role, so Supabase's own JWT gate must
+# stay OFF for them as well.
+[functions.profile-mirror]
+verify_jwt = false
+
+[functions.presence-set]
+verify_jwt = false
+
+[functions.presence-get]
+verify_jwt = false
+
+[functions.call-create]
+verify_jwt = false
+
+[functions.call-update]
+verify_jwt = false
+
+[functions.call-candidates]
+verify_jwt = false
+
+[functions.call-poll]
+verify_jwt = false

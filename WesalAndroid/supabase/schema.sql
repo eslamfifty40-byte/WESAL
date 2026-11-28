@@ -416,3 +416,164 @@ grant execute on function public.rpc_ack_messages(text, text, text[], text)
   to service_role;
 grant execute on function public.rpc_set_typing(text, text, boolean)
   to service_role;
+
+-- =====================================================================
+-- Stages 3A + 4 (r25, owner-approved 2026-11-28): presence + profile
+-- mirrors, and call signaling — the remaining Firestore-homed traffic
+-- classes each gain a Supabase home with an automatic fallback, per
+-- the owner's binding condition that the app must never be tied to a
+-- single service. Firestore stays the account registry of record;
+-- everything below is a read-accelerator / outage home, kept fresh by
+-- the client write paths. Same posture as the message plane: RLS
+-- enabled, NO anon/authenticated policies — service role only, behind
+-- Edge Functions that verify the caller's Firebase ID token.
+-- =====================================================================
+
+-- Stage 3A: profile_mirrors (created in stage 0 with the cold-login
+-- completeness/gate fields) gains the DISPLAY columns the profile
+-- read paths render (names, avatars, badges, frames), so a profile
+-- can render from the mirror while Firestore reads are quota-dead.
+-- phone_hash stays self-only: the profile-mirror function returns it
+-- solely to the row's owner (the §3.4 cold-login path), never to
+-- peers. The two *_hidden flags carry the owner's own privacy choices
+-- (online / last-seen visibility = NOBODY) into the mirror so the
+-- read-side merge can keep honouring them during an outage.
+alter table public.profile_mirrors
+  add column if not exists display_name        text not null default '',
+  add column if not exists photo_url           text not null default '',
+  add column if not exists cover_url           text not null default '',
+  add column if not exists public_id           text not null default '',
+  add column if not exists numeric_id          text not null default '',
+  add column if not exists bio                 text not null default '',
+  add column if not exists is_verified         boolean not null default false,
+  add column if not exists verification_type   text not null default 'BLUE',
+  add column if not exists verification_glow_color   text not null default '',
+  add column if not exists verification_glow_enabled boolean not null default true,
+  add column if not exists verification_glow_intensity real not null default 0.7,
+  add column if not exists frame_id            text not null default '',
+  add column if not exists frame_expires_at    bigint not null default 0,
+  add column if not exists icon_id             text not null default '',
+  add column if not exists icon_url            text not null default '',
+  add column if not exists neon_color          text not null default '',
+  add column if not exists neon_enabled        boolean not null default false,
+  add column if not exists neon_glow_intensity real not null default 0.7,
+  add column if not exists nameplate_color     text not null default '',
+  add column if not exists photo_user_framed   boolean not null default false,
+  add column if not exists photo_removed_bg    boolean not null default false,
+  add column if not exists online_hidden       boolean not null default false,
+  add column if not exists last_seen_hidden    boolean not null default false;
+
+-- Stage 3A: presence state. One row per user, written by presence-set
+-- at exactly the cadence the client's PresenceWriteGate already
+-- allows (change-only + <=5 min heartbeat) — moving the METER, not
+-- multiplying writes. Readers batch via presence-get.
+create table if not exists public.presence_state (
+  firebase_uid    text primary key,
+  is_online       boolean not null default false,
+  last_seen_ms    bigint not null default 0,
+  heartbeat_ms    bigint not null default 0,
+  activity_type   text not null default '',
+  activity_chat_id text not null default '',
+  updated_at      timestamptz not null default now()
+);
+alter table public.presence_state enable row level security;
+
+-- Stage 4: call signaling. One row per call, mirroring the Firestore
+-- calls/{callId} document field-for-field so the client mapper is a
+-- transliteration. A call lives on exactly ONE home (Firestore or
+-- here); the row is created by the caller through call-create and
+-- mutated only by its two participants through call-update /
+-- call-candidates (participant checks live in the functions).
+create table if not exists public.call_signals (
+  call_id          text primary key,
+  caller_id        text not null,
+  callee_id        text not null,
+  caller_name      text not null default '',
+  caller_avatar_url text not null default '',
+  caller_verified  boolean not null default false,
+  callee_name      text not null default '',
+  callee_avatar_url text not null default '',
+  callee_verified  boolean not null default false,
+  is_video         boolean not null default false,
+  status           text not null default 'CONNECTING',
+  callee_ringing_ack boolean not null default false,
+  ringing_at_ms    bigint not null default 0,
+  offer_sdp        text not null default '',
+  answer_sdp       text not null default '',
+  ice_restart_generation bigint not null default 0,
+  ice_restart_requested_at_ms bigint not null default 0,
+  started_at_ms    bigint not null default 0,
+  ended_at_ms      bigint not null default 0,
+  duration_seconds bigint not null default 0,
+  updated_at       timestamptz not null default now()
+);
+create index if not exists call_signals_callee_inbox_idx
+  on public.call_signals (callee_id, status, started_at_ms desc);
+alter table public.call_signals enable row level security;
+
+-- Stage 4: ICE candidates for plane-homed calls. seq is the delta
+-- cursor each side polls with (per direction: readers filter on
+-- from_caller and take seq > their cursor). Rows are pure signaling:
+-- call-update deletes them when the call reaches a terminal status,
+-- mirroring the Firestore path's subcollection cleanup.
+create table if not exists public.call_candidates (
+  call_id       text not null references public.call_signals(call_id),
+  seq           bigint generated always as identity,
+  from_caller   boolean not null,
+  sdp_mid       text not null default '',
+  sdp_mline_index int not null default 0,
+  candidate     text not null default '',
+  created_at    timestamptz not null default now(),
+  primary key (call_id, seq)
+);
+alter table public.call_candidates enable row level security;
+
+-- Stage 4: the ICE-restart offer transition must be atomic and
+-- guarded (caller-only, never resurrecting a terminal call, the
+-- generation bump and the answer clear in one statement) — the same
+-- contract the Firestore path implements as a transaction.
+create or replace function public.rpc_call_restart_offer(
+  p_call_id text,
+  p_caller  text,
+  p_offer   text
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_status text;
+  v_caller text;
+  v_gen    bigint;
+begin
+  select status, caller_id, ice_restart_generation
+    into v_status, v_caller, v_gen
+    from public.call_signals
+   where call_id = p_call_id
+   for update;
+  if not found then
+    return -1;
+  end if;
+  if v_caller <> p_caller then
+    return -1;
+  end if;
+  if v_status in ('ENDED', 'REJECTED', 'MISSED') then
+    return -1;
+  end if;
+  v_gen := v_gen + 1;
+  update public.call_signals
+     set offer_sdp = p_offer,
+         answer_sdp = '',
+         ice_restart_generation = v_gen,
+         ice_restart_requested_at_ms = 0,
+         updated_at = now()
+   where call_id = p_call_id;
+  return v_gen;
+end;
+$$;
+
+revoke all on function public.rpc_call_restart_offer(text, text, text)
+  from public, anon, authenticated;
+grant execute on function public.rpc_call_restart_offer(text, text, text)
+  to service_role;
