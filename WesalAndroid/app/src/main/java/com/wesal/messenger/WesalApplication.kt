@@ -50,6 +50,9 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
     // clear). Provider.get() at first actual use keeps behaviour identical.
     @Inject lateinit var chatRepositoryProvider: Provider<com.wesal.messenger.domain.repository.ChatRepository>
     @Inject lateinit var wesalDaoProvider: Provider<com.wesal.messenger.data.local.dao.WesalDao>
+    // Round 23: lazy like the others — the plane bootstrap/re-assert
+    // runs on sign-in, off the cold-start path.
+    @Inject lateinit var userRepositoryProvider: Provider<com.wesal.messenger.domain.repository.UserRepository>
     // Round 20: lazy for the same cold-start reason — constructing the
     // call-session controller at process start lets it reconcile a
     // stale active-call marker left by a process that died mid-call.
@@ -100,12 +103,17 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
         // lifetime. Fail-open in the SAFE direction: a missing doc or a
         // listener error keeps the current config — the dark default
         // is Firestore primary, and the plane lights only on the
-        // doc's explicit "supabase" value.
+        // doc's explicit value.
+        // Round 23: an admin's LOCAL pick (the Settings switch) wins
+        // over the cached doc value on this device until the doc
+        // carries it — hydration prefers the persisted desired value.
         appScope.launch {
             runCatching {
-                userPrefs.cachedMessagePlaneValue()?.let { cached ->
+                val desired = userPrefs.desiredMessagePlaneValue()
+                val cached = desired ?: userPrefs.cachedMessagePlaneValue()
+                cached?.let {
                     MessagePlaneRouter.hydrateConfig(
-                        MessagePlaneRouter.configFromPlaneValue(cached)
+                        MessagePlaneRouter.configFromPlaneValue(it)
                     )
                 }
             }
@@ -117,15 +125,46 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
                     if (err != null || snap == null || !snap.exists()) {
                         return@addSnapshotListener
                     }
-                    val value = snap.getString("plane")
-                        ?.trim()?.lowercase()
-                        ?.takeIf { it == "supabase" || it == "firestore" }
-                        ?: return@addSnapshotListener
-                    MessagePlaneRouter.hydrateConfig(
-                        MessagePlaneRouter.configFromPlaneValue(value)
-                    )
+                    val value = MessagePlaneRouter.normalizeWireValue(
+                        snap.getString("plane")
+                    ) ?: return@addSnapshotListener
                     appScope.launch {
                         runCatching { userPrefs.setCachedMessagePlaneValue(value) }
+                        val desired = MessagePlaneRouter.normalizeWireValue(
+                            runCatching { userPrefs.desiredMessagePlaneValue() }
+                                .getOrNull()
+                        )
+                        when {
+                            desired == null ->
+                                MessagePlaneRouter.hydrateConfig(
+                                    MessagePlaneRouter.configFromPlaneValue(value)
+                                )
+                            desired == value -> {
+                                // The admin's pick has landed in the
+                                // fleet doc: settle the local state and
+                                // follow the doc from here on.
+                                runCatching {
+                                    userPrefs.clearDesiredMessagePlaneValue()
+                                }
+                                MessagePlaneRouter.hydrateConfig(
+                                    MessagePlaneRouter.configFromPlaneValue(value)
+                                )
+                            }
+                            else -> {
+                                // A local pick is outstanding and the
+                                // doc still carries something else:
+                                // this device keeps routing on its pick
+                                // and the repository re-asserts the
+                                // fleet write.
+                                MessagePlaneRouter.hydrateConfig(
+                                    MessagePlaneRouter.configFromPlaneValue(desired)
+                                )
+                                runCatching {
+                                    userRepositoryProvider.get()
+                                        .bootstrapAndReassertMessagePlane()
+                                }
+                            }
+                        }
                     }
                 }
         }
@@ -319,6 +358,16 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
             }
             lastKnownSignedInUid = u.uid
             flushOutboxOnce(u.uid)
+            // Round 23: plane bootstrap + re-assert on every sign-in
+            // (covers app launches with a persisted session): seeds
+            // «تلقائي» on an admin's device when no fleet doc exists
+            // yet, and retries an outstanding Settings-switch pick
+            // until the fleet doc carries it. Best-effort and silent.
+            appScope.launch {
+                runCatching {
+                    userRepositoryProvider.get().bootstrapAndReassertMessagePlane()
+                }
+            }
             appScope.launch {
                 runCatching {
                     val known = userPrefs.savedAccountsFlow.first().any { it.uid == u.uid }

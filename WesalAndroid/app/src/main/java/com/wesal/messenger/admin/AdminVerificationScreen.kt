@@ -237,6 +237,12 @@ class AdminVerificationViewModel @Inject constructor(
     )
     val messagePlane: StateFlow<MessagePlaneRouter.Store> = _messagePlane.asStateFlow()
 
+    // Round 23: whether the fleet doc carries the current selection
+    // yet (false while a pick lives only on this device because the
+    // doc write is outstanding — e.g. quota-dead Firestore).
+    private val _messagePlaneSynced = MutableStateFlow(true)
+    val messagePlaneSynced: StateFlow<Boolean> = _messagePlaneSynced.asStateFlow()
+
     private val _refreshedSubscriptionRequests = MutableStateFlow<List<SubscriptionRequest>?>(null)
 
     val subscriptionRequests: StateFlow<List<SubscriptionRequest>> = kotlinx.coroutines.flow.combine(
@@ -670,13 +676,22 @@ class AdminVerificationViewModel @Inject constructor(
     fun saveMessagePlane(store: MessagePlaneRouter.Store) {
         runOp("message_plane_save") {
             _busy.value = true
-            userRepository.updateMessagePlaneConfig(MessagePlaneRouter.wireName(store))
-                .onSuccess {
-                    _messagePlane.value = store
-                    _statusMessage.value = when (store) {
-                        MessagePlaneRouter.Store.SUPABASE ->
+            // Round 23: the card now drives the SAME shared control as
+            // the Settings switch (setMessagePlanePreference): the
+            // pick applies on this device immediately — even while
+            // Firestore writes are quota-dead — and the fleet doc write
+            // follows best-effort with re-assert. No divergence.
+            userRepository.setMessagePlanePreference(MessagePlaneRouter.wireName(store))
+                .onSuccess { pref ->
+                    _messagePlane.value =
+                        MessagePlaneRouter.configFromPlaneValue(pref.selectedWire).primary
+                    _messagePlaneSynced.value = pref.fleetSynced
+                    _statusMessage.value = when {
+                        !pref.fleetSynced ->
+                            "مفعّل على جهازك الآن — هيتعمم على الكل أول ما فايربيز يقبل الكتابة"
+                        store == MessagePlaneRouter.Store.SUPABASE ->
                             "تم فرض مستوى الرسائل: Supabase ✓ (التحويل التلقائي يظل هو الأساس عند تعطل أي خادم)"
-                        MessagePlaneRouter.Store.FIRESTORE ->
+                        else ->
                             "تم فرض مستوى الرسائل: Firestore ✓ (التحويل التلقائي يظل هو الأساس عند تعطل أي خادم)"
                     }
                 }
@@ -1282,6 +1297,7 @@ fun AdminVerificationScreen(
     val globalAppearance by viewModel.globalAppearance.collectAsStateWithLifecycle()
     val appUpdateConfig by viewModel.appUpdateConfig.collectAsStateWithLifecycle()
     val messagePlane by viewModel.messagePlane.collectAsStateWithLifecycle()
+    val messagePlaneSynced by viewModel.messagePlaneSynced.collectAsStateWithLifecycle()
     val subscriptionRequests by viewModel.subscriptionRequests.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val users by viewModel.users.collectAsStateWithLifecycle()
@@ -1774,6 +1790,7 @@ fun AdminVerificationScreen(
                     appUpdateConfig = appUpdateConfig,
                     onSaveAppUpdateConfig = viewModel::saveAppUpdateConfig,
                     messagePlane = messagePlane,
+                    messagePlaneSynced = messagePlaneSynced,
                     onSaveMessagePlane = viewModel::saveMessagePlane,
                     onRefreshAll = viewModel::refreshAll
                 )
@@ -3891,6 +3908,7 @@ private fun AdminSettingsSection(
     appUpdateConfig: AppUpdateConfig,
     onSaveAppUpdateConfig: (AppUpdateConfig) -> Unit,
     messagePlane: MessagePlaneRouter.Store,
+    messagePlaneSynced: Boolean = true,
     onSaveMessagePlane: (MessagePlaneRouter.Store) -> Unit,
     onRefreshAll: () -> Unit
 ) {
@@ -4041,6 +4059,14 @@ private fun AdminSettingsSection(
                             MessagePlaneRouter.Store.SUPABASE -> "Supabase"
                             MessagePlaneRouter.Store.FIRESTORE -> "Firestore"
                         }
+                    )
+                    // Round 23: honest propagation state, shared with
+                    // the Settings switch (same underlying control).
+                    Text(
+                        if (messagePlaneSynced) "مفعّل للكل"
+                        else "مفعّل على جهازك الآن — هيتعمم على الكل أول ما فايربيز يقبل الكتابة",
+                        color = if (messagePlaneSynced) palette.emerald else palette.warning,
+                        style = MaterialTheme.typography.labelSmall
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),

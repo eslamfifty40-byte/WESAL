@@ -223,6 +223,35 @@ interface UserRepository {
      * changes the configured primary it consults.
      */
     suspend fun updateMessagePlaneConfig(plane: String): Result<Unit>
+
+    /**
+     * Round 23: the shared plane control behind BOTH the Settings
+     * switch and the admin-panel card. Reads the current
+     * [MessagePlanePreference] (this device's effective selection +
+     * whether the fleet doc carries it yet).
+     */
+    suspend fun messagePlanePreference(): MessagePlanePreference
+
+    /**
+     * Round 23: the admin picks a plane ("auto" / "firestore" /
+     * "supabase"). The pick applies on THIS device immediately —
+     * persisted locally and fed to the router with NO Firestore round
+     * trip gating it (it must work while Firestore writes are
+     * quota-dead; that is precisely when it gets used) — and the
+     * fleet doc write follows best-effort through
+     * [updateMessagePlaneConfig]; while that write is outstanding the
+     * pick stays persisted and is re-asserted on later launches until
+     * it lands. Returns the resulting preference.
+     */
+    suspend fun setMessagePlanePreference(wireValue: String): Result<MessagePlanePreference>
+
+    /**
+     * Round 23: launch/foreground maintenance for the plane control —
+     * seeds the «تلقائي» bootstrap on an admin's device when no fleet
+     * doc and no local choice exist yet, and re-asserts an outstanding
+     * local choice into the fleet doc. Best-effort and silent.
+     */
+    suspend fun bootstrapAndReassertMessagePlane()
     fun observeSubscriptionRequests(): Flow<List<SubscriptionRequest>>
     suspend fun refreshSubscriptionRequests(): List<SubscriptionRequest>
     fun observeMySubscriptionRequests(): Flow<List<SubscriptionRequest>>

@@ -152,4 +152,74 @@ class MessagePlaneRouterTest {
             MessagePlaneRouter.other(MessagePlaneRouter.Store.SUPABASE)
         )
     }
+
+    // ---------------------------------------------------------------
+    // Round 23: the «تلقائي» posture + wire normalization
+    // ---------------------------------------------------------------
+
+    private val autoConfig = MessagePlaneRouter.configFromPlaneValue("auto")
+
+    @Test
+    fun configFromPlaneValue_parsesTheThreeWireValues() {
+        assertEquals(
+            MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.SUPABASE, auto = true),
+            autoConfig
+        )
+        assertEquals(
+            MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.SUPABASE),
+            MessagePlaneRouter.configFromPlaneValue("supabase")
+        )
+        assertEquals(
+            MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.FIRESTORE),
+            MessagePlaneRouter.configFromPlaneValue("firestore")
+        )
+        // Dark default: absent / unrecognized stays Firestore primary.
+        assertEquals(
+            MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.FIRESTORE),
+            MessagePlaneRouter.configFromPlaneValue(null)
+        )
+        assertEquals(
+            MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.FIRESTORE),
+            MessagePlaneRouter.configFromPlaneValue("cloudflare")
+        )
+        // Case/space tolerant, like the doc listener's raw field.
+        assertEquals(autoConfig, MessagePlaneRouter.configFromPlaneValue(" Auto "))
+    }
+
+    @Test
+    fun autoConfig_healthRulesTheRouting() {
+        // Both healthy: the designed posture — Supabase carries
+        // message traffic (no daily cap), Firestore is the fallback.
+        assertEquals(
+            MessagePlaneRouter.Store.SUPABASE,
+            MessagePlaneRouter.effectivePrimary(autoConfig, healthy)
+        )
+        // Firestore quota-dead (the owner's nightly wall): Supabase.
+        assertEquals(
+            MessagePlaneRouter.Store.SUPABASE,
+            MessagePlaneRouter.effectivePrimary(autoConfig, firestoreDead)
+        )
+        // Supabase down: Firestore carries until it recovers.
+        assertEquals(
+            MessagePlaneRouter.Store.FIRESTORE,
+            MessagePlaneRouter.effectivePrimary(autoConfig, supabaseDown)
+        )
+        // Both dead: attempts discover/report against the posture's
+        // primary, exactly like an explicit Supabase pin.
+        assertEquals(
+            MessagePlaneRouter.Store.SUPABASE,
+            MessagePlaneRouter.effectivePrimary(autoConfig, bothDead)
+        )
+    }
+
+    @Test
+    fun normalizeWireValue_acceptsOnlyTheThreeValues() {
+        assertEquals("auto", MessagePlaneRouter.normalizeWireValue("auto"))
+        assertEquals("auto", MessagePlaneRouter.normalizeWireValue(" AUTO "))
+        assertEquals("firestore", MessagePlaneRouter.normalizeWireValue("Firestore"))
+        assertEquals("supabase", MessagePlaneRouter.normalizeWireValue("supabase"))
+        assertNull(MessagePlaneRouter.normalizeWireValue(null))
+        assertNull(MessagePlaneRouter.normalizeWireValue(""))
+        assertNull(MessagePlaneRouter.normalizeWireValue("cloudflare"))
+    }
 }

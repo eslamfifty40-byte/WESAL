@@ -19,6 +19,7 @@ import com.google.firebase.firestore.Source
 import com.google.firebase.functions.FirebaseFunctions
 import com.wesal.messenger.BuildConfig
 import com.wesal.messenger.core.util.Constants
+import com.wesal.messenger.core.util.MessagePlaneRouter
 import com.wesal.messenger.core.util.ErrorCopy
 import com.wesal.messenger.core.util.GiftGrantLogic
 import com.wesal.messenger.core.util.WelcomeGiftLogic
@@ -2373,8 +2374,10 @@ class UserRepositoryImpl @Inject constructor(
         val admin = auth.currentUser ?: error("Not authenticated")
         val perms = getCurrentAdminPermissions()
         require(perms.isFullSuperAdmin) { "صلاحية إدارة مستوى الرسائل مطلوبة" }
-        val normalized = plane.trim().lowercase()
-        require(normalized == "supabase" || normalized == "firestore") { "قيمة غير صالحة" }
+        // Round 23: "auto" (the «تلقائي» router posture) is a valid
+        // fleet value alongside the two admin pins.
+        val normalized = MessagePlaneRouter.normalizeWireValue(plane)
+            ?: error("قيمة غير صالحة")
         val now = System.currentTimeMillis()
         firestore.collection(Constants.COLLECTION_SYSTEM_CONFIG)
             .document("message_plane")
@@ -2390,6 +2393,150 @@ class UserRepositoryImpl @Inject constructor(
             action = "MESSAGE_PLANE_UPDATED",
             details = "فرض مستوى الرسائل يدوياً: $normalized"
         )
+    }
+
+    // -------------------------------------------------------------------
+    // Round 23: the shared plane control (Settings switch + admin
+    // card). The local half NEVER touches Firestore before applying:
+    // the admin's pick is persisted in DataStore and fed to the router
+    // first, so flipping works while Firestore writes are quota-dead —
+    // the exact moment the owner asked for this switch. The fleet doc
+    // write then follows best-effort through the fully-gated
+    // updateMessagePlaneConfig above; while it is outstanding, the
+    // pick stays persisted and bootstrapAndReassertMessagePlane
+    // retries it on later launches/foregrounds until it lands.
+    // -------------------------------------------------------------------
+
+    /**
+     * The signed-in account's numeric ID, read CACHE-FIRST: the local
+     * admin gate for the plane switch must answer while the server is
+     * quota-dead, and the Firestore persistent cache on any used
+     * device holds the account's own doc. A server read is only the
+     * fallback for a cold cache. Null when unreadable.
+     */
+    private suspend fun ownNumericIdLocal(uid: String): String? {
+        val ref = firestore.collection(Constants.COLLECTION_USERS).document(uid)
+        val fromCache = runCatching { ref.get(Source.CACHE).await() }
+            .getOrNull()?.takeIf { it.exists() }
+        val snap = fromCache ?: runCatching { ref.get().await() }
+            .getOrNull()?.takeIf { it.exists() } ?: return null
+        return (snap.getString("numericId") ?: snap.getLong("numericId")?.toString())
+            ?.trim()?.takeIf { it.isNotBlank() }
+    }
+
+    /** Applies a plane pick on THIS device only: persist + route. No Firestore. */
+    private suspend fun applyMessagePlaneLocally(wireValue: String, bootstrap: Boolean) {
+        prefs.setDesiredMessagePlaneValue(wireValue, bootstrap)
+        MessagePlaneRouter.hydrateConfig(
+            MessagePlaneRouter.configFromPlaneValue(wireValue)
+        )
+    }
+
+    override suspend fun messagePlanePreference(): MessagePlanePreference {
+        val desired = MessagePlaneRouter.normalizeWireValue(
+            runCatching { prefs.desiredMessagePlaneValue() }.getOrNull()
+        )
+        val docValue = MessagePlaneRouter.normalizeWireValue(
+            runCatching { prefs.cachedMessagePlaneValue() }.getOrNull()
+        )
+        return MessagePlanePreference(
+            selectedWire = desired ?: docValue ?: MessagePlaneRouter.WIRE_AUTO,
+            fleetSynced = docValue != null && (desired == null || desired == docValue)
+        )
+    }
+
+    override suspend fun setMessagePlanePreference(
+        wireValue: String
+    ): Result<MessagePlanePreference> = runCatching {
+        val normalized = MessagePlaneRouter.normalizeWireValue(wireValue)
+            ?: error("قيمة غير صالحة")
+        val uid = auth.currentUser?.uid ?: error("Not authenticated")
+        // Local gate: numeric-ID admin (10001/10002), answered from
+        // the on-device cache — never a server round trip.
+        val numericId = ownNumericIdLocal(uid)
+        require(numericId in Constants.ADMIN_NUMERIC_IDS) {
+            "صلاحية إدارة مستوى الرسائل مطلوبة"
+        }
+        // 1) LOCAL EFFECT FIRST — this device routes on the pick now,
+        //    even if every Firestore write is failing this minute.
+        applyMessagePlaneLocally(normalized, bootstrap = false)
+        // 2) Fleet write, best-effort. Success also refreshes the
+        //    cached doc value and clears the outstanding pick (the
+        //    Application listener would do both on the snapshot; doing
+        //    them here makes the state honest immediately). Failure
+        //    leaves the pick persisted for the re-assert loop.
+        updateMessagePlaneConfig(normalized).onSuccess {
+            runCatching {
+                prefs.setCachedMessagePlaneValue(normalized)
+                prefs.clearDesiredMessagePlaneValue()
+            }
+        }
+        messagePlanePreference()
+    }
+
+    override suspend fun bootstrapAndReassertMessagePlane() {
+        runCatching {
+            val uid = auth.currentUser?.uid ?: return
+            val desired0 = MessagePlaneRouter.normalizeWireValue(
+                prefs.desiredMessagePlaneValue()
+            )
+            val docCached = MessagePlaneRouter.normalizeWireValue(
+                prefs.cachedMessagePlaneValue()
+            )
+            if (desired0 == null && docCached == null) {
+                // BOOTSTRAP (round 23): no fleet doc has ever been
+                // seen and no local choice exists. On an ADMIN's
+                // device only, seed the designed default posture
+                // «تلقائي» locally — his device routes on it at once —
+                // and let the re-assert below make the one attempt to
+                // create system_config/message_plane = "auto" through
+                // the app-side path (the gated admin write). Regular
+                // users never seed anything.
+                val numericId = ownNumericIdLocal(uid) ?: return
+                if (numericId !in Constants.ADMIN_NUMERIC_IDS) return
+                applyMessagePlaneLocally(MessagePlaneRouter.WIRE_AUTO, bootstrap = true)
+            }
+            val desired = MessagePlaneRouter.normalizeWireValue(
+                prefs.desiredMessagePlaneValue()
+            ) ?: return
+            if (desired == MessagePlaneRouter.normalizeWireValue(
+                    prefs.cachedMessagePlaneValue()
+                )
+            ) {
+                prefs.clearDesiredMessagePlaneValue()
+                return
+            }
+            if (prefs.desiredMessagePlaneIsBootstrap()) {
+                // A seeded (not deliberate) pick yields to a live
+                // fleet doc: another admin's landed choice is the
+                // fleet state; adopt it instead of stomping it.
+                val liveSnap = runCatching {
+                    firestore.collection(Constants.COLLECTION_SYSTEM_CONFIG)
+                        .document("message_plane")
+                        .get()
+                        .await()
+                }.getOrNull()
+                val liveValue = liveSnap?.takeIf { it.exists() }?.let {
+                    MessagePlaneRouter.normalizeWireValue(it.getString("plane"))
+                }
+                if (liveValue != null) {
+                    prefs.setCachedMessagePlaneValue(liveValue)
+                    prefs.clearDesiredMessagePlaneValue()
+                    MessagePlaneRouter.hydrateConfig(
+                        MessagePlaneRouter.configFromPlaneValue(liveValue)
+                    )
+                    return
+                }
+            }
+            // Deliberate pick (or bootstrap with no fleet doc yet):
+            // retry the gated fleet write; success settles the state.
+            updateMessagePlaneConfig(desired).onSuccess {
+                runCatching {
+                    prefs.setCachedMessagePlaneValue(desired)
+                    prefs.clearDesiredMessagePlaneValue()
+                }
+            }
+        }
     }
 
     private suspend fun setDocWithRestFallback(

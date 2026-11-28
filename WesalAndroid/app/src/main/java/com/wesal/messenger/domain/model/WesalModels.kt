@@ -88,6 +88,24 @@ data class CachedOwnProfile(
     val savedAtMs: Long = 0L
 )
 
+/**
+ * Round 23: the admin plane switch's view of the world (Settings +
+ * admin panel share it — one control, no divergence).
+ *
+ * [selectedWire] is the value THIS device routes on: the admin's
+ * local choice when one is outstanding, else the fleet doc's value,
+ * else the r23 posture default "auto". [fleetSynced] is the honest
+ * propagation state: true when the fleet doc carries the selected
+ * value (every device follows it), false while the choice lives only
+ * on this device because the doc write has not landed yet (e.g.
+ * Firestore's daily quota is exhausted — the exact moment the switch
+ * exists for).
+ */
+data class MessagePlanePreference(
+    val selectedWire: String = "auto",
+    val fleetSynced: Boolean = false
+)
+
 enum class PrivacyVisibility(val key: String) {
     EVERYONE("everyone"),
     CONTACTS("contacts"),

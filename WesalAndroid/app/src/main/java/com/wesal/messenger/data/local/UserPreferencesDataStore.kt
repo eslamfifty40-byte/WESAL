@@ -184,6 +184,15 @@ class UserPreferencesDataStore @Inject constructor(
         // value, cached so a cold start routes on the same config before the
         // doc listener lands.
         val MESSAGE_PLANE_VALUE = stringPreferencesKey("message_plane_value")
+        // Round 23: the admin's OWN plane choice on this device (the
+        // Settings switch / admin-panel card), applied locally at once
+        // and re-asserted into the fleet doc until the doc matches it.
+        // MESSAGE_PLANE_DESIRED_BOOTSTRAP marks a value the r23
+        // bootstrap seeded (the «تلقائي» default) as opposed to one the
+        // admin deliberately picked: a seeded value yields to a live
+        // fleet doc; a deliberate one is written over it.
+        val MESSAGE_PLANE_DESIRED = stringPreferencesKey("message_plane_desired")
+        val MESSAGE_PLANE_DESIRED_BOOTSTRAP = booleanPreferencesKey("message_plane_desired_bootstrap")
         val PENDING_INVITE_ID = stringPreferencesKey("pending_invite_id")
         val PENDING_PROFILE_JSON = stringPreferencesKey("pending_profile_json")
         val MANUAL_INVITE_ID = stringPreferencesKey("manual_invite_id")
@@ -553,6 +562,33 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setCachedMessagePlaneValue(value: String) {
         context.wesalDataStore.edit { prefs ->
             prefs[GlobalKeys.MESSAGE_PLANE_VALUE] = value
+        }
+    }
+
+    // Round 23: the admin's local plane choice (see GlobalKeys). The
+    // desired value is device-local state: it drives this device's
+    // routing immediately and is cleared once the fleet doc matches it.
+    suspend fun desiredMessagePlaneValue(): String? {
+        val prefs = context.wesalDataStore.data.first()
+        return prefs[GlobalKeys.MESSAGE_PLANE_DESIRED]?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun desiredMessagePlaneIsBootstrap(): Boolean {
+        val prefs = context.wesalDataStore.data.first()
+        return prefs[GlobalKeys.MESSAGE_PLANE_DESIRED_BOOTSTRAP] ?: false
+    }
+
+    suspend fun setDesiredMessagePlaneValue(value: String, bootstrap: Boolean) {
+        context.wesalDataStore.edit { prefs ->
+            prefs[GlobalKeys.MESSAGE_PLANE_DESIRED] = value
+            prefs[GlobalKeys.MESSAGE_PLANE_DESIRED_BOOTSTRAP] = bootstrap
+        }
+    }
+
+    suspend fun clearDesiredMessagePlaneValue() {
+        context.wesalDataStore.edit { prefs ->
+            prefs.remove(GlobalKeys.MESSAGE_PLANE_DESIRED)
+            prefs.remove(GlobalKeys.MESSAGE_PLANE_DESIRED_BOOTSTRAP)
         }
     }
 

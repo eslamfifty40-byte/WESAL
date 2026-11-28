@@ -17,8 +17,27 @@ object MessagePlaneRouter {
 
     enum class Store { FIRESTORE, SUPABASE }
 
-    /** The plane doc's value; Firestore primary until stage 2 creates the doc. */
-    data class PlaneConfig(val primary: Store = Store.FIRESTORE)
+    /**
+     * The plane config the router consults.
+     *
+     * Round 23: [auto] marks the «تلقائي» posture — the designed
+     * failover default (design §5.1/§9.3): no admin-pinned preference;
+     * the system runs the failover design as intended, i.e. Supabase
+     * carries message traffic while it is routable (it has no daily
+     * cap) and Firestore is the fallback. [primary] therefore carries
+     * SUPABASE for an auto config; the flag exists so surfaces can
+     * tell "the system posture" apart from an admin's explicit
+     * Supabase pin, and so later stages can extend auto per data kind.
+     * Routing math is [effectivePrimary] either way — health always
+     * rules: a down primary falls to the other store.
+     */
+    data class PlaneConfig(
+        val primary: Store = Store.FIRESTORE,
+        val auto: Boolean = false
+    )
+
+    /** Wire value of the «تلقائي» posture in the plane doc / cache. */
+    const val WIRE_AUTO: String = "auto"
 
     fun other(store: Store): Store = when (store) {
         Store.FIRESTORE -> Store.SUPABASE
@@ -81,13 +100,32 @@ object MessagePlaneRouter {
     }
 
     /**
+     * Normalizes a raw plane wire value (doc field, DataStore cache,
+     * switch selection) to one of "auto" / "firestore" / "supabase",
+     * or null when unrecognized.
+     */
+    fun normalizeWireValue(raw: String?): String? =
+        when (raw?.trim()?.lowercase()) {
+            WIRE_AUTO -> WIRE_AUTO
+            "firestore" -> "firestore"
+            "supabase" -> "supabase"
+            else -> null
+        }
+
+    /**
      * Parses the `system_config/message_plane` doc's `plane` field
      * (§9.3). Anything unrecognized — including a missing doc, the
      * dark-launch state — means Firestore primary: the plane lights
-     * only on the exact "supabase" value.
+     * only on an explicit value. Round 23 adds "auto" (§9.3's router
+     * mode): the designed failover posture, Supabase-preferred under
+     * the same health rules as an explicit Supabase pin.
      */
     fun configFromPlaneValue(raw: String?): PlaneConfig =
-        PlaneConfig(storeFromWire(raw) ?: Store.FIRESTORE)
+        when (normalizeWireValue(raw)) {
+            WIRE_AUTO -> PlaneConfig(primary = Store.SUPABASE, auto = true)
+            "supabase" -> PlaneConfig(primary = Store.SUPABASE)
+            else -> PlaneConfig(primary = Store.FIRESTORE)
+        }
 
     // ---- process-wide live config (storage only; decisions stay pure) ----
     //
