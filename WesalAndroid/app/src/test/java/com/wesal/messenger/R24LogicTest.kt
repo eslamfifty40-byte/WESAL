@@ -5,6 +5,8 @@ import com.wesal.messenger.core.util.OwnProfileSnapshot
 import com.wesal.messenger.core.util.PlaneAdminGate
 import com.wesal.messenger.domain.model.CachedOwnProfile
 import com.wesal.messenger.domain.model.WesalUser
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -107,7 +109,8 @@ class R24LogicTest {
     @Test
     fun `snapshot json round-trips the numeric id`() {
         val original = CachedOwnProfile(uid = "uidA", numericId = "10001")
-        val encoded = Json.encodeToString<Map<String, CachedOwnProfile>>(
+        val encoded = Json.encodeToString(
+            MapSerializer(String.serializer(), CachedOwnProfile.serializer()),
             mapOf("uidA" to original)
         )
         val decoded = Json.decodeFromString<Map<String, CachedOwnProfile>>(encoded)
