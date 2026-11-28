@@ -252,6 +252,18 @@ interface UserRepository {
      * local choice into the fleet doc. Best-effort and silent.
      */
     suspend fun bootstrapAndReassertMessagePlane()
+
+    /**
+     * Round 24: whether the signed-in account may see and use the
+     * plane switch, answered from ON-DEVICE knowledge of the account
+     * (its numeric ID as stored locally by sign-in — the DataStore
+     * account vault / own-profile snapshot — or the Firestore cache).
+     * Never blocked by a Firestore server read: under a fully
+     * quota-dead Firestore a genuine admin (10001/10002) still gets
+     * the switch. This is the LOCAL gate only; the fleet write keeps
+     * its own full-super-admin gate in [updateMessagePlaneConfig].
+     */
+    suspend fun isPlaneAdminOnDevice(): Boolean
     fun observeSubscriptionRequests(): Flow<List<SubscriptionRequest>>
     suspend fun refreshSubscriptionRequests(): List<SubscriptionRequest>
     fun observeMySubscriptionRequests(): Flow<List<SubscriptionRequest>>

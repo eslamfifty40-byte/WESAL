@@ -20,6 +20,7 @@ import com.google.firebase.functions.FirebaseFunctions
 import com.wesal.messenger.BuildConfig
 import com.wesal.messenger.core.util.Constants
 import com.wesal.messenger.core.util.MessagePlaneRouter
+import com.wesal.messenger.core.util.PlaneAdminGate
 import com.wesal.messenger.core.util.ErrorCopy
 import com.wesal.messenger.core.util.GiftGrantLogic
 import com.wesal.messenger.core.util.WelcomeGiftLogic
@@ -2408,13 +2409,28 @@ class UserRepositoryImpl @Inject constructor(
     // -------------------------------------------------------------------
 
     /**
-     * The signed-in account's numeric ID, read CACHE-FIRST: the local
-     * admin gate for the plane switch must answer while the server is
-     * quota-dead, and the Firestore persistent cache on any used
-     * device holds the account's own doc. A server read is only the
-     * fallback for a cold cache. Null when unreadable.
+     * The signed-in account's numeric ID, resolved from ON-DEVICE
+     * knowledge first (round 24): the plane switch's admin gate must
+     * answer while the server is quota-dead, and the account's ID is
+     * already stored locally by sign-in — the DataStore account vault
+     * ([SavedWesalAccount], written at sign-in / profile save) and
+     * the Stage-1 own-profile snapshot both carry it with no
+     * Firestore involvement at all. The Firestore persistent cache
+     * (which holds the account's own doc on any used device) is next,
+     * and a server read is only the last resort for a cold device.
+     * Null when no source can answer.
      */
     private suspend fun ownNumericIdLocal(uid: String): String? {
+        val onDevice = PlaneAdminGate.resolveNumericId(
+            listOf(
+                runCatching {
+                    prefs.savedAccountsFlow.first()
+                        .firstOrNull { it.uid == uid }?.numericId
+                }.getOrNull(),
+                runCatching { prefs.ownProfileSnapshot(uid)?.numericId }.getOrNull()
+            )
+        )
+        if (onDevice != null) return onDevice
         val ref = firestore.collection(Constants.COLLECTION_USERS).document(uid)
         val fromCache = runCatching { ref.get(Source.CACHE).await() }
             .getOrNull()?.takeIf { it.exists() }
@@ -2422,6 +2438,11 @@ class UserRepositoryImpl @Inject constructor(
             .getOrNull()?.takeIf { it.exists() } ?: return null
         return (snap.getString("numericId") ?: snap.getLong("numericId")?.toString())
             ?.trim()?.takeIf { it.isNotBlank() }
+    }
+
+    override suspend fun isPlaneAdminOnDevice(): Boolean {
+        val uid = auth.currentUser?.uid ?: return false
+        return PlaneAdminGate.isPlaneAdmin(ownNumericIdLocal(uid))
     }
 
     /** Applies a plane pick on THIS device only: persist + route. No Firestore. */
@@ -2454,7 +2475,7 @@ class UserRepositoryImpl @Inject constructor(
         // Local gate: numeric-ID admin (10001/10002), answered from
         // the on-device cache — never a server round trip.
         val numericId = ownNumericIdLocal(uid)
-        require(numericId in Constants.ADMIN_NUMERIC_IDS) {
+        require(PlaneAdminGate.isPlaneAdmin(numericId)) {
             "صلاحية إدارة مستوى الرسائل مطلوبة"
         }
         // 1) LOCAL EFFECT FIRST — this device routes on the pick now,
@@ -2493,7 +2514,7 @@ class UserRepositoryImpl @Inject constructor(
                 // the app-side path (the gated admin write). Regular
                 // users never seed anything.
                 val numericId = ownNumericIdLocal(uid) ?: return
-                if (numericId !in Constants.ADMIN_NUMERIC_IDS) return
+                if (!PlaneAdminGate.isPlaneAdmin(numericId)) return
                 applyMessagePlaneLocally(MessagePlaneRouter.WIRE_AUTO, bootstrap = true)
             }
             val desired = MessagePlaneRouter.normalizeWireValue(

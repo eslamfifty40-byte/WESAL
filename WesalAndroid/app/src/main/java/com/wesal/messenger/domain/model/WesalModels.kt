@@ -77,6 +77,12 @@ data class SavedWesalAccount(
 @Serializable
 data class CachedOwnProfile(
     val uid: String = "",
+    // Round 24: the account's numeric ID, carried so the plane-switch
+    // admin gate (PlaneAdminGate) can be answered from on-device
+    // knowledge alone. Default "" keeps snapshots persisted by older
+    // builds decodable — they simply contribute no candidate until
+    // the next own-doc emission refreshes them.
+    val numericId: String = "",
     val profileCompleted: Boolean = false,
     val phoneHash: String = "",
     val phoneVerifiedMirror: Boolean = false,

@@ -58,6 +58,7 @@ object OwnProfileSnapshot {
      */
     fun fromUser(user: WesalUser, nowMs: Long): CachedOwnProfile = CachedOwnProfile(
         uid = user.uid,
+        numericId = user.numericId,
         profileCompleted = user.profileCompleted ||
             (user.displayName.isNotBlank() && user.phoneNumber.isNotBlank() &&
                 user.birthDate.isNotBlank()),

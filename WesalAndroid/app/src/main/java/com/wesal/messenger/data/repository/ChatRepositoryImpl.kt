@@ -17,6 +17,7 @@ import com.wesal.messenger.core.util.Constants
 import com.wesal.messenger.core.util.BackendHealthStore
 import com.wesal.messenger.core.util.InboxMergeLogic
 import com.wesal.messenger.core.util.MessageMergeLogic
+import com.wesal.messenger.core.util.MessageSyncErrorLogic
 import com.wesal.messenger.core.util.MessagePlaneRouter
 import com.wesal.messenger.core.util.ErrorCopy
 import com.wesal.messenger.core.util.DirectChatRequestLogic
@@ -1019,6 +1020,12 @@ class ChatRepositoryImpl @Inject constructor(
         } else {
             callbackFlow {
                 val hasRemoteMessages = AtomicBoolean(false)
+                // Round 24: whether this chat has EVER had visible
+                // content in this subscription (Room cache, a live
+                // Firestore page, or plane rows). It decides whether a
+                // listener failure may raise the red sync banner —
+                // see MessageSyncErrorLogic.
+                val hasVisibleContent = AtomicBoolean(false)
                 // Failover stage 2 (§5.3): merged reads. latestFirestore
                 // is the newest Firestore-listener list; latestCached is
                 // the Room placeholder; the chat's Supabase-plane list
@@ -1036,6 +1043,25 @@ class ChatRepositoryImpl @Inject constructor(
                             if (firestoreReady) latestFirestore else latestCached,
                             planeMessagesFlow(chatId).value
                         )
+                    }
+                    if (merged.isNotEmpty()) {
+                        hasVisibleContent.set(true)
+                        // Round 24: content reaching a chat whose sync
+                        // state is the loud ERROR (e.g. the plane
+                        // delivering into a chat opened while Firestore
+                        // is quota-dead) retires the banner quietly —
+                        // the error was only ever honest while the
+                        // chat had nothing to show.
+                        val syncNow = _messageSyncState.value
+                        if (syncNow.status == ChatListSyncStatus.ERROR &&
+                            syncNow.chatId == chatId
+                        ) {
+                            _messageSyncState.value = ChatListSyncState(
+                                status = ChatListSyncStatus.READY,
+                                fromCache = true,
+                                chatId = chatId
+                            )
+                        }
                     }
                     trySend(merged)
                 }
@@ -1082,12 +1108,31 @@ class ChatRepositoryImpl @Inject constructor(
                             // Failover design §5.1 (stage 1, observing).
                             if (error != null) BackendHealthStore.reportFirestoreError(error)
                             // Spec §§1.2/13.4: surface the failure (the chat screen
-                            // renders it with retry) instead of silently freezing.
-                            _messageSyncState.value = ChatListSyncState(
-                                status = ChatListSyncStatus.ERROR,
-                                errorMessage = ErrorCopy.friendly(error, "تعذر مزامنة الرسائل"),
-                                chatId = chatId
-                            )
+                            // renders it with retry) instead of silently freezing —
+                            // Round 24: ONLY when the chat has nothing to show.
+                            // With cached/plane content on screen, a dead
+                            // Firestore degrades quietly to the cached
+                            // presentation (MessageSyncErrorLogic): on
+                            // r23 the red daily-limit banner + retry sat
+                            // over perfectly readable chats and read as
+                            // "messages are broken".
+                            _messageSyncState.value = if (
+                                MessageSyncErrorLogic.shouldSurfaceError(
+                                    hasVisibleContent.get()
+                                )
+                            ) {
+                                ChatListSyncState(
+                                    status = ChatListSyncStatus.ERROR,
+                                    errorMessage = ErrorCopy.friendly(error, "تعذر مزامنة الرسائل"),
+                                    chatId = chatId
+                                )
+                            } else {
+                                ChatListSyncState(
+                                    status = ChatListSyncStatus.READY,
+                                    fromCache = true,
+                                    chatId = chatId
+                                )
+                            }
                             return@addSnapshotListener
                         }
                         hasRemoteMessages.set(true)

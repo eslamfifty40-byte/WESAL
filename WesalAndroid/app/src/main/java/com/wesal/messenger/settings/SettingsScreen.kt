@@ -131,10 +131,24 @@ class SettingsViewModel @Inject constructor(
     val messagePlanePreference: StateFlow<MessagePlanePreference> =
         _messagePlanePreference.asStateFlow()
 
+    // Round 24: the switch card's visibility gate, answered from
+    // ON-DEVICE knowledge of the signed-in account (repository:
+    // account vault / profile snapshot / Firestore cache). The live
+    // `currentUser` flow cannot be the only source: its own-doc
+    // listener emits null the moment Firestore errors (quota death),
+    // which hid the card from the owner in exactly the conditions
+    // the switch exists for.
+    private val _isPlaneAdmin = MutableStateFlow(false)
+    val isPlaneAdmin: StateFlow<Boolean> = _isPlaneAdmin.asStateFlow()
+
     init {
         viewModelScope.launch {
             runCatching { userRepository.bootstrapAndReassertMessagePlane() }
             refreshMessagePlanePreference()
+        }
+        viewModelScope.launch {
+            runCatching { userRepository.isPlaneAdminOnDevice() }
+                .onSuccess { _isPlaneAdmin.value = it }
         }
     }
 
@@ -625,6 +639,7 @@ fun SettingsScreen(
     val isSuperAdmin by viewModel.isSuperAdmin.collectAsStateWithLifecycle()
     val adminPermissions by viewModel.adminPermissions.collectAsStateWithLifecycle()
     val messagePlanePreference by viewModel.messagePlanePreference.collectAsStateWithLifecycle()
+    val isPlaneAdmin by viewModel.isPlaneAdmin.collectAsStateWithLifecycle()
     val mySubscriptionRequests by viewModel.mySubscriptionRequests.collectAsStateWithLifecycle()
     val appSettings by viewModel.appSettings.collectAsStateWithLifecycle()
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
@@ -1243,7 +1258,11 @@ fun SettingsScreen(
             // are quota-dead) and generalizes to the fleet once the
             // config doc write lands. The automatic router remains the
             // primary mechanism in «تلقائي».
-            if ((user?.numericId ?: "") in Constants.ADMIN_NUMERIC_IDS) {
+            // Round 24: the gate is the on-device verdict OR the live
+            // profile's numeric ID — the live flow alone nulls out
+            // under a dead Firestore and hid this card from the owner
+            // on r23 in exactly the quota conditions it exists for.
+            if (isPlaneAdmin || (user?.numericId ?: "") in Constants.ADMIN_NUMERIC_IDS) {
                 Surface(
                     color = palette.surface,
                     shape = RoundedCornerShape(14.dp),
