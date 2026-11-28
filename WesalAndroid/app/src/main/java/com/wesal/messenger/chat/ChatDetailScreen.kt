@@ -202,10 +202,17 @@ fun ChatDetailScreen(
     val screenshotToggleOn = currentUser?.privacySettings?.screenshotProtectionEnabled ?: true
     val viewOnceViewerOpen = fullscreenImageState?.second?.isViewOnce == true ||
         playingVideoState?.second?.isViewOnce == true
-    val secureThisChat = ScreenshotProtectionPolicy.shouldSecureChat(
-        toggleEnabled = screenshotToggleOn,
-        isHiddenChat = isCurrentChatHidden,
-        viewOnceViewerOpen = viewOnceViewerOpen
+    // Round 27: the policy decision passes through the ONE admin
+    // gate — an on-device admin (10001/10002) is never FLAG_SECUREd,
+    // even in a hidden chat or a view-once viewer.
+    val isAdminOnDevice by viewModel.isAdminOnDevice.collectAsStateWithLifecycle()
+    val secureThisChat = ScreenshotProtectionPolicy.applySecureFlag(
+        isAdmin = isAdminOnDevice,
+        protectionToggleOn = ScreenshotProtectionPolicy.shouldSecureChat(
+            toggleEnabled = screenshotToggleOn,
+            isHiddenChat = isCurrentChatHidden,
+            viewOnceViewerOpen = viewOnceViewerOpen
+        )
     )
     DisposableEffect(activity, secureThisChat) {
         if (secureThisChat) {

@@ -26,4 +26,22 @@ object ScreenshotProtectionPolicy {
         isHiddenChat: Boolean,
         viewOnceViewerOpen: Boolean
     ): Boolean = toggleEnabled || isHiddenChat || viewOnceViewerOpen
+
+    /**
+     * Round 27 (owner rule, 2026-11-29): the ONE gate every
+     * FLAG_SECURE call site in the app goes through. Admin accounts
+     * (numeric IDs 10001/10002, resolved ON-DEVICE — see
+     * UserRepository.observeIsAdminOnDevice) are EXEMPT everywhere:
+     * for an admin the flag is never applied, whatever the toggle
+     * says, so the owner can screenshot a problem and send it.
+     * Non-admins keep exactly the previous behavior: [shouldSecureChat]
+     * (or a surface's own always-on decision) decides, and callers
+     * pass that decision as [protectionToggleOn].
+     *
+     * Fail-secure: [isAdmin] is false until an admin identity is
+     * positively established from the on-device sources, so a cold
+     * start or a quota-dead Firestore keeps protection ON.
+     */
+    fun applySecureFlag(isAdmin: Boolean, protectionToggleOn: Boolean): Boolean =
+        !isAdmin && protectionToggleOn
 }

@@ -275,7 +275,6 @@ fun WesalNavHost(
                 onOpenCameraHub = { navController.navigate(Routes.CAMERA_HUB) },
                 onOpenChannel = { channelId -> navController.navigate("channel_detail/$channelId") },
                 onOpenAdminVerification = { navController.navigate(Routes.ADMIN_VERIFICATION) },
-                onOpenPlaneSwitch = { navController.navigate(Routes.PLANE_SWITCH) },
                 onOpenAssistant = { navController.navigate(Routes.AI_ASSISTANT) },
                 onOpenAddAccount = { email ->
                     val encoded = Uri.encode(email.orEmpty())
@@ -414,8 +413,10 @@ fun WesalNavHost(
         }
 
         // Round 26: the dedicated «تحويل» screen — the one home of
-        // the three plane controls, reached from the Settings
-        // «تحويل» row and from the admin panel's entry alike.
+        // the three plane controls. Round 27 (owner placement
+        // ruling): reached ONLY from the admin panel's «فتح التحويل»
+        // entry above — the general Settings row is gone, so nothing
+        // outside the admin panel leads here.
         composable(Routes.PLANE_SWITCH) {
             PlaneSwitchScreen(
                 onBack = { navController.popBackStack() }

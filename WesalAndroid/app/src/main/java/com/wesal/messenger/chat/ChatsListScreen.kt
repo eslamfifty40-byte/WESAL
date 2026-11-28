@@ -88,14 +88,20 @@ fun ChatsListScreen(
     // Spec §8.3: while the hidden-chats list is unlocked and visible, FLAG_SECURE keeps it
     // out of Android Recents thumbnails and screenshots. Cleared as soon as the hidden
     // view closes or this screen leaves composition (normal list stays unprotected).
+    // Round 27: through the ONE admin gate (applySecureFlag) — an
+    // on-device admin sees the hidden list unsecured; the effect is
+    // keyed on the verdict so an account switch re-applies live.
     val secureContext = LocalContext.current
     val secureActivity = remember(secureContext) { secureContext as? Activity }
-    DisposableEffect(showHiddenChats, secureActivity) {
-        if (showHiddenChats) {
+    val isAdminOnDevice by viewModel.isAdminOnDevice.collectAsStateWithLifecycle()
+    val secureHiddenList = com.wesal.messenger.core.util.ScreenshotProtectionPolicy
+        .applySecureFlag(isAdminOnDevice, showHiddenChats)
+    DisposableEffect(secureHiddenList, secureActivity) {
+        if (secureHiddenList) {
             secureActivity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
         onDispose {
-            if (showHiddenChats) {
+            if (secureHiddenList) {
                 secureActivity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
         }

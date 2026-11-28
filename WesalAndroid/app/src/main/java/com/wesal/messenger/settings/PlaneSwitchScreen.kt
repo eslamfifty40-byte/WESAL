@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,23 +55,33 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Round 26 (owner placement ruling, 2026-11-29): the dedicated
- * «تحويل» screen — the ONE home of the three backend-plane controls
- * (messages / presence+profiles / call signaling). Settings carries
- * a single admin-only «تحويل» row and the admin panel a single
- * entry; both open THIS screen. The sprawled cards in the general
- * Settings list are gone.
+ * The dedicated «تحويل» screen — the ONE home of the three
+ * backend-plane controls (messages / presence+profiles / call
+ * signaling).
  *
- * Marking contract (the r25 defects, fixed here):
- *  - A tap marks IMMEDIATELY: the tapped option becomes the
- *    selection in the same frame via [PlaneSwitchLogic
- *    .optimisticPreference], before the repository call resolves.
- *  - The marked value always comes from the ON-DEVICE stored
- *    preference (repository: local pick → cached fleet value),
- *    never from a Firestore listener.
- *  - A refused tap (the on-device admin gate) reverts the mark to
- *    the stored preference and says so IN THE CARD, in Arabic —
- *    no silent dead taps, no banner at the top of another screen.
+ * Round 26: created per the owner's placement ruling (Settings row +
+ * admin-panel entry). Round 27 (owner verdict on r26, 2026-11-29):
+ *  - PLACEMENT: the general Settings row is GONE — this screen is
+ *    reachable ONLY from inside the admin panel («فتح التحويل»).
+ *  - SAVE MODEL: each card now holds a STAGED selection over the
+ *    SAVED (stored) preference, with its own «حفظ» (Save) button
+ *    under the options (pure model: [PlaneSwitchLogic.PlaneCardState]).
+ *    Tapping an option moves only the staging; pressing «حفظ» calls
+ *    the repository setter and commits — the pick then STAYS, and
+ *    re-entering the screen shows it. Leaving without saving changes
+ *    nothing; a refused save keeps the saved value and says why, in
+ *    the card.
+ *  - NO REVERT: the r26 screen initialized its state from the
+ *    hard-coded `MessagePlanePreference()` default («تلقائي») and
+ *    refreshed only AFTER the bootstrap/re-assert pass, whose fleet
+ *    write awaits unbounded Firestore SERVER reads — under the
+ *    quota-dead conditions the switch exists for, the refresh never
+ *    landed while the owner watched and the pick LOOKED reverted.
+ *    This ViewModel refreshes FIRST (local DataStore reads only) in
+ *    its own launch, and runs bootstrap/re-assert in a separate one.
+ *    The persistence layer additionally guards every settle with
+ *    [PlaneSwitchLogic.settleApplies], so a stale fleet write can
+ *    never clear a newer local pick (see FIXLOG_R27).
  */
 @HiltViewModel
 class PlaneSwitchViewModel @Inject constructor(
@@ -79,17 +91,20 @@ class PlaneSwitchViewModel @Inject constructor(
     private val _isPlaneAdmin = MutableStateFlow(false)
     val isPlaneAdmin: StateFlow<Boolean> = _isPlaneAdmin.asStateFlow()
 
-    private val _messagePlanePreference = MutableStateFlow(MessagePlanePreference())
-    val messagePlanePreference: StateFlow<MessagePlanePreference> =
-        _messagePlanePreference.asStateFlow()
+    private val _messageCard = MutableStateFlow(
+        PlaneSwitchLogic.cardStateFrom(MessagePlanePreference())
+    )
+    val messageCard: StateFlow<PlaneSwitchLogic.PlaneCardState> = _messageCard.asStateFlow()
 
-    private val _presencePlanePreference = MutableStateFlow(MessagePlanePreference())
-    val presencePlanePreference: StateFlow<MessagePlanePreference> =
-        _presencePlanePreference.asStateFlow()
+    private val _presenceCard = MutableStateFlow(
+        PlaneSwitchLogic.cardStateFrom(MessagePlanePreference())
+    )
+    val presenceCard: StateFlow<PlaneSwitchLogic.PlaneCardState> = _presenceCard.asStateFlow()
 
-    private val _callPlanePreference = MutableStateFlow(MessagePlanePreference())
-    val callPlanePreference: StateFlow<MessagePlanePreference> =
-        _callPlanePreference.asStateFlow()
+    private val _callCard = MutableStateFlow(
+        PlaneSwitchLogic.cardStateFrom(MessagePlanePreference())
+    )
+    val callCard: StateFlow<PlaneSwitchLogic.PlaneCardState> = _callCard.asStateFlow()
 
     /** Per-card refusal line (null = no refusal to show). */
     private val _messageError = MutableStateFlow<String?>(null)
@@ -99,11 +114,33 @@ class PlaneSwitchViewModel @Inject constructor(
     private val _callError = MutableStateFlow<String?>(null)
     val callError: StateFlow<String?> = _callError.asStateFlow()
 
+    /** Per-card «تم الحفظ» confirmation (true after a successful save, until the next staging). */
+    private val _messageSaved = MutableStateFlow(false)
+    val messageSaved: StateFlow<Boolean> = _messageSaved.asStateFlow()
+    private val _presenceSaved = MutableStateFlow(false)
+    val presenceSaved: StateFlow<Boolean> = _presenceSaved.asStateFlow()
+    private val _callSaved = MutableStateFlow(false)
+    val callSaved: StateFlow<Boolean> = _callSaved.asStateFlow()
+
+    /** Per-card save-in-flight flag (disables the Save button against double taps). */
+    private val _messageSaving = MutableStateFlow(false)
+    val messageSaving: StateFlow<Boolean> = _messageSaving.asStateFlow()
+    private val _presenceSaving = MutableStateFlow(false)
+    val presenceSaving: StateFlow<Boolean> = _presenceSaving.asStateFlow()
+    private val _callSaving = MutableStateFlow(false)
+    val callSaving: StateFlow<Boolean> = _callSaving.asStateFlow()
+
     init {
         viewModelScope.launch {
             runCatching { userRepository.isPlaneAdminOnDevice() }
                 .onSuccess { _isPlaneAdmin.value = it }
         }
+        // Refresh FIRST, in its own launch: the saved preferences are
+        // local DataStore reads, so the cards open on the SAVED picks
+        // immediately — never on a default held hostage by the
+        // bootstrap's network work (the r27 revert fix).
+        viewModelScope.launch { refreshAll() }
+        // Bootstrap / re-assert separately; re-read once it settles.
         viewModelScope.launch {
             runCatching { userRepository.bootstrapAndReassertMessagePlane() }
             runCatching { userRepository.bootstrapAndReassertClassPlanes() }
@@ -111,66 +148,131 @@ class PlaneSwitchViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Re-reads the saved preferences into the cards. A card with an
+     * UNSAVED staged pick keeps the owner's staging untouched (only a
+     * save or a refusal may move it); settled cards follow the store.
+     */
     private suspend fun refreshAll() {
         runCatching { userRepository.messagePlanePreference() }
-            .onSuccess { _messagePlanePreference.value = it }
+            .onSuccess { pref ->
+                if (!PlaneSwitchLogic.hasUnsavedPick(_messageCard.value)) {
+                    _messageCard.value = PlaneSwitchLogic.cardStateFrom(pref)
+                }
+            }
         runCatching {
             userRepository.classPlanePreference(
                 ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES
             )
-        }.onSuccess { _presencePlanePreference.value = it }
+        }.onSuccess { pref ->
+            if (!PlaneSwitchLogic.hasUnsavedPick(_presenceCard.value)) {
+                _presenceCard.value = PlaneSwitchLogic.cardStateFrom(pref)
+            }
+        }
         runCatching {
             userRepository.classPlanePreference(
                 ClassPlaneRouter.TrafficClass.CALL_SIGNALING
             )
-        }.onSuccess { _callPlanePreference.value = it }
+        }.onSuccess { pref ->
+            if (!PlaneSwitchLogic.hasUnsavedPick(_callCard.value)) {
+                _callCard.value = PlaneSwitchLogic.cardStateFrom(pref)
+            }
+        }
     }
 
-    fun setMessagePlane(wireValue: String, isEnglish: Boolean) {
-        // Optimistic mark — same frame, before any repository work.
-        _messagePlanePreference.value = PlaneSwitchLogic.optimisticPreference(
-            _messagePlanePreference.value, wireValue, MessagePlaneRouter::normalizeWireValue
+    /** A tap on an option: stages it (the saved value does not move). */
+    fun stageMessagePlane(wireValue: String) {
+        _messageCard.value = PlaneSwitchLogic.stagePick(
+            _messageCard.value, wireValue, MessagePlaneRouter::normalizeWireValue
         )
         _messageError.value = null
+        _messageSaved.value = false
+    }
+
+    /** A tap on an option in a class card: stages it only. */
+    fun stageClassPlane(trafficClass: ClassPlaneRouter.TrafficClass, wireValue: String) {
+        val flow = cardFlow(trafficClass)
+        flow.value = PlaneSwitchLogic.stagePick(
+            flow.value, wireValue, ClassPlaneRouter::normalizeWireValue
+        )
+        errorFlow(trafficClass).value = null
+        savedFlow(trafficClass).value = false
+    }
+
+    /** «حفظ» on the messages card: commits the staged pick through the repository setter. */
+    fun saveMessagePlane(isEnglish: Boolean) {
+        if (_messageSaving.value) return
+        val staged = _messageCard.value.stagedWire
+        _messageSaving.value = true
         viewModelScope.launch {
-            userRepository.setMessagePlanePreference(wireValue)
-                .onSuccess { _messagePlanePreference.value = it }
+            userRepository.setMessagePlanePreference(staged)
+                .onSuccess { pref ->
+                    _messageCard.value =
+                        PlaneSwitchLogic.commitSaved(_messageCard.value, pref)
+                    _messageSaved.value = true
+                    _messageError.value = null
+                }
                 .onFailure { e ->
-                    // Revert the mark to the stored truth and say why,
-                    // in the card.
-                    runCatching { userRepository.messagePlanePreference() }
-                        .onSuccess { _messagePlanePreference.value = it }
+                    // Refused: the saved value stands, the staging
+                    // reverts to it, and the card says why.
+                    _messageCard.value = PlaneSwitchLogic.revertStaged(_messageCard.value)
                     _messageError.value = refusalText(e, isEnglish)
                 }
+            _messageSaving.value = false
         }
     }
 
-    fun setClassPlane(
+    /** «حفظ» on a class card: commits the staged pick through the repository setter. */
+    fun saveClassPlane(
         trafficClass: ClassPlaneRouter.TrafficClass,
-        wireValue: String,
         isEnglish: Boolean
     ) {
-        val flow = when (trafficClass) {
-            ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES -> _presencePlanePreference
-            ClassPlaneRouter.TrafficClass.CALL_SIGNALING -> _callPlanePreference
-        }
-        val errorFlow = when (trafficClass) {
-            ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES -> _presenceError
-            ClassPlaneRouter.TrafficClass.CALL_SIGNALING -> _callError
-        }
-        flow.value = PlaneSwitchLogic.optimisticPreference(
-            flow.value, wireValue, ClassPlaneRouter::normalizeWireValue
-        )
-        errorFlow.value = null
+        val savingFlow = savingFlow(trafficClass)
+        if (savingFlow.value) return
+        val flow = cardFlow(trafficClass)
+        val staged = flow.value.stagedWire
+        savingFlow.value = true
         viewModelScope.launch {
-            userRepository.setClassPlanePreference(trafficClass, wireValue)
-                .onSuccess { flow.value = it }
-                .onFailure { e ->
-                    runCatching { userRepository.classPlanePreference(trafficClass) }
-                        .onSuccess { flow.value = it }
-                    errorFlow.value = refusalText(e, isEnglish)
+            userRepository.setClassPlanePreference(trafficClass, staged)
+                .onSuccess { pref ->
+                    flow.value = PlaneSwitchLogic.commitSaved(flow.value, pref)
+                    savedFlow(trafficClass).value = true
+                    errorFlow(trafficClass).value = null
                 }
+                .onFailure { e ->
+                    flow.value = PlaneSwitchLogic.revertStaged(flow.value)
+                    errorFlow(trafficClass).value = refusalText(e, isEnglish)
+                }
+            savingFlow.value = false
         }
+    }
+
+    private fun cardFlow(
+        trafficClass: ClassPlaneRouter.TrafficClass
+    ): MutableStateFlow<PlaneSwitchLogic.PlaneCardState> = when (trafficClass) {
+        ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES -> _presenceCard
+        ClassPlaneRouter.TrafficClass.CALL_SIGNALING -> _callCard
+    }
+
+    private fun errorFlow(
+        trafficClass: ClassPlaneRouter.TrafficClass
+    ): MutableStateFlow<String?> = when (trafficClass) {
+        ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES -> _presenceError
+        ClassPlaneRouter.TrafficClass.CALL_SIGNALING -> _callError
+    }
+
+    private fun savedFlow(
+        trafficClass: ClassPlaneRouter.TrafficClass
+    ): MutableStateFlow<Boolean> = when (trafficClass) {
+        ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES -> _presenceSaved
+        ClassPlaneRouter.TrafficClass.CALL_SIGNALING -> _callSaved
+    }
+
+    private fun savingFlow(
+        trafficClass: ClassPlaneRouter.TrafficClass
+    ): MutableStateFlow<Boolean> = when (trafficClass) {
+        ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES -> _presenceSaving
+        ClassPlaneRouter.TrafficClass.CALL_SIGNALING -> _callSaving
     }
 
     /**
@@ -184,13 +286,13 @@ class PlaneSwitchViewModel @Inject constructor(
         val gateRefusal = e.message?.contains("صلاحية") == true
         return when {
             gateRefusal && isEnglish ->
-                "Not applied: this device does not recognize the signed-in account as an admin account (10001/10002), so the switch was refused and nothing changed."
+                "Not saved: this device does not recognize the signed-in account as an admin account (10001/10002), so the switch was refused and nothing changed."
             gateRefusal ->
-                "ما اتفعّلش: الجهاز ده مش شايف الحساب اللي داخل بيه كحساب إدارة (10001/10002)، فالتحويل اترفض ومفيش حاجة اتغيرت."
+                "ما اتحفظش: الجهاز ده مش شايف الحساب اللي داخل بيه كحساب إدارة (10001/10002)، فالتحويل اترفض ومفيش حاجة اتغيرت."
             isEnglish ->
-                ErrorCopy.friendly(e, "Could not switch the server — nothing changed")
+                ErrorCopy.friendly(e, "Could not save the switch — nothing changed")
             else ->
-                ErrorCopy.friendly(e, "تعذر تبديل الخادم — مفيش حاجة اتغيرت")
+                ErrorCopy.friendly(e, "تعذر حفظ التحويل — مفيش حاجة اتغيرت")
         }
     }
 }
@@ -206,12 +308,18 @@ fun PlaneSwitchScreen(
     val isEnglish = strings.isEnglish
 
     val isPlaneAdmin by viewModel.isPlaneAdmin.collectAsStateWithLifecycle()
-    val messagePlanePreference by viewModel.messagePlanePreference.collectAsStateWithLifecycle()
-    val presencePlanePreference by viewModel.presencePlanePreference.collectAsStateWithLifecycle()
-    val callPlanePreference by viewModel.callPlanePreference.collectAsStateWithLifecycle()
+    val messageCard by viewModel.messageCard.collectAsStateWithLifecycle()
+    val presenceCard by viewModel.presenceCard.collectAsStateWithLifecycle()
+    val callCard by viewModel.callCard.collectAsStateWithLifecycle()
     val messageError by viewModel.messageError.collectAsStateWithLifecycle()
     val presenceError by viewModel.presenceError.collectAsStateWithLifecycle()
     val callError by viewModel.callError.collectAsStateWithLifecycle()
+    val messageSaved by viewModel.messageSaved.collectAsStateWithLifecycle()
+    val presenceSaved by viewModel.presenceSaved.collectAsStateWithLifecycle()
+    val callSaved by viewModel.callSaved.collectAsStateWithLifecycle()
+    val messageSaving by viewModel.messageSaving.collectAsStateWithLifecycle()
+    val presenceSaving by viewModel.presenceSaving.collectAsStateWithLifecycle()
+    val callSaving by viewModel.callSaving.collectAsStateWithLifecycle()
 
     Scaffold(
         containerColor = palette.background,
@@ -250,9 +358,9 @@ fun PlaneSwitchScreen(
             item {
                 Text(
                     text = if (isEnglish)
-                        "Automatic failover always runs. Pick a server only to override it manually — the pick applies on your device immediately and generalizes once Firebase accepts the config write."
+                        "Automatic failover always runs. To override it manually: pick a server in a card, then press Save under that card — the saved pick stays on your device and generalizes once Firebase accepts the config write. Leaving without saving changes nothing."
                     else
-                        "التحويل التلقائي بين الخوادم شغال دايماً. اختار خادم بس لو عايز تفرضه يدوياً — اختيارك بيتنفذ على جهازك فوراً وبيتعمم على الكل أول ما فايربيز يقبل كتابة الإعدادات.",
+                        "التحويل التلقائي بين الخوادم شغال دايماً. لو عايز تفرض خادم يدوياً: اختاره في الكارت وبعدين دوس «حفظ» تحت الكارت — اختيارك المحفوظ بيفضل ثابت على جهازك وبيتعمم على الكل أول ما فايربيز يقبل كتابة الإعدادات. الخروج من غير حفظ مش بيغيّر حاجة.",
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.textSecondary,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -283,10 +391,13 @@ fun PlaneSwitchScreen(
                         title = if (isEnglish) "Message server" else "خادم الرسائل",
                         firestoreHint = if (isEnglish) "Messages on Firebase first" else "الرسائل على فايربيز أولاً",
                         supabaseHint = if (isEnglish) "Messages on Supabase first" else "الرسائل على Supabase أولاً",
-                        preference = messagePlanePreference,
+                        cardState = messageCard,
                         error = messageError,
+                        savedNotice = messageSaved,
+                        saving = messageSaving,
                         isEnglish = isEnglish,
-                        onPick = { wire -> viewModel.setMessagePlane(wire, isEnglish) }
+                        onStage = { wire -> viewModel.stageMessagePlane(wire) },
+                        onSave = { viewModel.saveMessagePlane(isEnglish) }
                     )
                 }
                 item {
@@ -294,12 +405,19 @@ fun PlaneSwitchScreen(
                         title = if (isEnglish) "Presence & profiles server" else "خادم الحضور والملفات",
                         firestoreHint = if (isEnglish) "Presence & profiles on Firebase first" else "الحضور والملفات على فايربيز أولاً",
                         supabaseHint = if (isEnglish) "Presence & profiles on Supabase first" else "الحضور والملفات على Supabase أولاً",
-                        preference = presencePlanePreference,
+                        cardState = presenceCard,
                         error = presenceError,
+                        savedNotice = presenceSaved,
+                        saving = presenceSaving,
                         isEnglish = isEnglish,
-                        onPick = { wire ->
-                            viewModel.setClassPlane(
-                                ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES, wire, isEnglish
+                        onStage = { wire ->
+                            viewModel.stageClassPlane(
+                                ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES, wire
+                            )
+                        },
+                        onSave = {
+                            viewModel.saveClassPlane(
+                                ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES, isEnglish
                             )
                         }
                     )
@@ -309,12 +427,19 @@ fun PlaneSwitchScreen(
                         title = if (isEnglish) "Call signaling server" else "خادم إشارات المكالمات",
                         firestoreHint = if (isEnglish) "Call signaling on Firebase first" else "إشارات المكالمات على فايربيز أولاً",
                         supabaseHint = if (isEnglish) "Call signaling on Supabase first" else "إشارات المكالمات على Supabase أولاً",
-                        preference = callPlanePreference,
+                        cardState = callCard,
                         error = callError,
+                        savedNotice = callSaved,
+                        saving = callSaving,
                         isEnglish = isEnglish,
-                        onPick = { wire ->
-                            viewModel.setClassPlane(
-                                ClassPlaneRouter.TrafficClass.CALL_SIGNALING, wire, isEnglish
+                        onStage = { wire ->
+                            viewModel.stageClassPlane(
+                                ClassPlaneRouter.TrafficClass.CALL_SIGNALING, wire
+                            )
+                        },
+                        onSave = {
+                            viewModel.saveClassPlane(
+                                ClassPlaneRouter.TrafficClass.CALL_SIGNALING, isEnglish
                             )
                         }
                     )
@@ -325,20 +450,27 @@ fun PlaneSwitchScreen(
 }
 
 /**
- * One class's three-state control on the «تحويل» screen: radio rows
- * keyed on the preference's selected WIRE value (never on a router's
- * effective primary — the r25 admin-card defect), the honest
- * fleet-sync posture line, and an in-card refusal line.
+ * One class's three-state control on the «تحويل» screen (round 27
+ * save model): radio rows mark the STAGED wire; the «حفظ» button
+ * under the options commits it through the repository setter and is
+ * enabled only while a staged pick differs from the saved one; the
+ * posture line reports the SAVED value's fleet-sync state; a
+ * successful save shows «تم الحفظ» in the card; a refusal shows its
+ * honest Arabic explanation in the card and the staging reverts to
+ * the saved value.
  */
 @Composable
 private fun PlaneSwitchCard(
     title: String,
     firestoreHint: String,
     supabaseHint: String,
-    preference: MessagePlanePreference,
+    cardState: PlaneSwitchLogic.PlaneCardState,
     error: String?,
+    savedNotice: Boolean,
+    saving: Boolean,
     isEnglish: Boolean,
-    onPick: (String) -> Unit
+    onStage: (String) -> Unit,
+    onSave: () -> Unit
 ) {
     val palette = WesalColors.current
     Surface(
@@ -373,11 +505,11 @@ private fun PlaneSwitchCard(
                 Triple("supabase", "Supabase", supabaseHint)
             )
             planeOptions.forEach { (wire, label, hint) ->
-                val selected = PlaneSwitchLogic.isMarked(preference, wire)
+                val selected = cardState.stagedWire == wire
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onPick(wire) }
+                        .clickable { onStage(wire) }
                         .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -407,8 +539,32 @@ private fun PlaneSwitchCard(
                     }
                 }
             }
+            Button(
+                onClick = onSave,
+                enabled = PlaneSwitchLogic.hasUnsavedPick(cardState) && !saving,
+                colors = ButtonDefaults.buttonColors(containerColor = palette.emerald),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+            ) {
+                Text(
+                    text = if (isEnglish) "Save" else "حفظ",
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
+            if (savedNotice) {
+                Text(
+                    text = if (isEnglish) "Saved ✓" else "تم الحفظ ✓",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.emerald,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
             Text(
-                text = if (preference.fleetSynced) {
+                text = if (cardState.fleetSynced) {
                     if (isEnglish) "Active for everyone" else "مفعّل للكل"
                 } else {
                     if (isEnglish)
@@ -417,7 +573,7 @@ private fun PlaneSwitchCard(
                         "مفعّل على جهازك الآن — هيتعمم على الكل أول ما فايربيز يقبل الكتابة"
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = if (preference.fleetSynced) palette.emerald else palette.warning,
+                color = if (cardState.fleetSynced) palette.emerald else palette.warning,
                 modifier = Modifier.padding(top = 4.dp)
             )
             if (error != null) {

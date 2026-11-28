@@ -121,22 +121,6 @@ class SettingsViewModel @Inject constructor(
     val adminPermissions: StateFlow<AdminPermissions> = userRepository.observeMyAdminPermissions()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AdminPermissions(active = false))
 
-    // Round 26: the plane controls moved to the dedicated «تحويل»
-    // screen (PlaneSwitchScreen + PlaneSwitchViewModel). What stays
-    // here is only the VISIBILITY gate for the single «تحويل» row:
-    // the on-device admin verdict (round 24 — answered from the
-    // account vault / profile snapshot, never a Firestore listener
-    // that nulls out under quota death).
-    private val _isPlaneAdmin = MutableStateFlow(false)
-    val isPlaneAdmin: StateFlow<Boolean> = _isPlaneAdmin.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            runCatching { userRepository.isPlaneAdminOnDevice() }
-                .onSuccess { _isPlaneAdmin.value = it }
-        }
-    }
-
     val mySubscriptionRequests: StateFlow<List<SubscriptionRequest>> = userRepository.observeMySubscriptionRequests()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -570,7 +554,6 @@ fun SettingsScreen(
     onOpenProfile: () -> Unit,
     onOpenAccountShare: () -> Unit = {},
     onOpenAdminPanel: () -> Unit = {},
-    onOpenPlaneSwitch: () -> Unit = {},
     onOpenChat: (String) -> Unit = {},
     onOpenHiddenChatsTab: () -> Unit = {},
     onSignedOut: () -> Unit,
@@ -589,7 +572,6 @@ fun SettingsScreen(
     val blockedUserDetails by viewModel.blockedUserDetails.collectAsStateWithLifecycle()
     val isSuperAdmin by viewModel.isSuperAdmin.collectAsStateWithLifecycle()
     val adminPermissions by viewModel.adminPermissions.collectAsStateWithLifecycle()
-    val isPlaneAdmin by viewModel.isPlaneAdmin.collectAsStateWithLifecycle()
     val mySubscriptionRequests by viewModel.mySubscriptionRequests.collectAsStateWithLifecycle()
     val appSettings by viewModel.appSettings.collectAsStateWithLifecycle()
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
@@ -1198,26 +1180,6 @@ fun SettingsScreen(
                         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = palette.verifiedBlue)
                     }
                 }
-            }
-
-            // Round 26 (owner placement ruling, 2026-11-29): the
-            // plane controls no longer sprawl in this list. Settings
-            // carries ONE admin-only «تحويل» row; tapping it opens
-            // the dedicated PlaneSwitchScreen holding the three
-            // class controls (the admin panel reaches the same
-            // screen). Gate unchanged: the on-device verdict OR the
-            // live profile's numeric ID.
-            if (isPlaneAdmin || (user?.numericId ?: "") in Constants.ADMIN_NUMERIC_IDS) {
-                SettingsRow(
-                    icon = Icons.Default.SwapHoriz,
-                    title = if (strings.isEnglish) "Server switching" else "تحويل",
-                    subtitle = if (strings.isEnglish)
-                        "Choose the server for messages, presence & profiles, and call signaling"
-                    else
-                        "اختيار خادم الرسائل والحضور والملفات وإشارات المكالمات",
-                    tint = palette.turquoise,
-                    onClick = onOpenPlaneSwitch
-                )
             }
 
             SettingsRow(

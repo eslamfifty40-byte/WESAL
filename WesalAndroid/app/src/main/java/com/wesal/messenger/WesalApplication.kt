@@ -209,8 +209,22 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
                                 // The admin's pick has landed in the
                                 // fleet doc: settle the local state and
                                 // follow the doc from here on.
+                                // Round 27 no-stomp guard: clear only
+                                // if the desired is STILL this value —
+                                // a newer pick made since the read keeps
+                                // its desired (its own write follows).
                                 runCatching {
-                                    userPrefs.clearDesiredMessagePlaneValue()
+                                    if (com.wesal.messenger.core.util.PlaneSwitchLogic
+                                            .settleApplies(
+                                                currentDesiredWire =
+                                                    userPrefs.desiredMessagePlaneValue(),
+                                                writtenWire = value,
+                                                normalize =
+                                                    MessagePlaneRouter::normalizeWireValue
+                                            )
+                                    ) {
+                                        userPrefs.clearDesiredMessagePlaneValue()
+                                    }
                                 }
                                 MessagePlaneRouter.hydrateConfig(
                                     MessagePlaneRouter.configFromPlaneValue(value)
@@ -301,12 +315,27 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
             )
             desired == docValue -> {
                 // The pick landed in the fleet doc: settle locally.
+                // Round 27 no-stomp guard: clear only if the desired
+                // is STILL this value (a newer pick keeps its desired).
                 runCatching {
-                    when (trafficClass) {
+                    val currentDesired = when (trafficClass) {
                         ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES ->
-                            userPrefs.clearDesiredPresencePlaneValue()
+                            userPrefs.desiredPresencePlaneValue()
                         ClassPlaneRouter.TrafficClass.CALL_SIGNALING ->
-                            userPrefs.clearDesiredCallPlaneValue()
+                            userPrefs.desiredCallPlaneValue()
+                    }
+                    if (com.wesal.messenger.core.util.PlaneSwitchLogic.settleApplies(
+                            currentDesiredWire = currentDesired,
+                            writtenWire = docValue,
+                            normalize = ClassPlaneRouter::normalizeWireValue
+                        )
+                    ) {
+                        when (trafficClass) {
+                            ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES ->
+                                userPrefs.clearDesiredPresencePlaneValue()
+                            ClassPlaneRouter.TrafficClass.CALL_SIGNALING ->
+                                userPrefs.clearDesiredCallPlaneValue()
+                        }
                     }
                 }
                 ClassPlaneRouter.hydrateConfig(

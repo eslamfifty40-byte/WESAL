@@ -31,10 +31,12 @@ import androidx.lifecycle.lifecycleScope
 import com.wesal.messenger.core.theme.WesalColors
 import com.wesal.messenger.core.theme.WesalTheme
 import com.wesal.messenger.core.util.LocalWesalStrings
+import com.wesal.messenger.core.util.ScreenshotProtectionPolicy
 import com.wesal.messenger.data.local.AppUserSettings
 import com.wesal.messenger.data.local.UserPreferencesDataStore
 import com.wesal.messenger.domain.model.CallStatus
 import com.wesal.messenger.domain.repository.CallRepository
+import com.wesal.messenger.domain.repository.UserRepository
 import com.wesal.messenger.presentation.components.WesalAvatar
 import com.wesal.messenger.presentation.components.WesalNameWithBadge
 import dagger.hilt.android.AndroidEntryPoint
@@ -45,6 +47,7 @@ import javax.inject.Inject
 class IncomingCallActivity : AppCompatActivity() {
 
     @Inject lateinit var callRepository: CallRepository
+    @Inject lateinit var userRepository: UserRepository
     @Inject lateinit var prefs: UserPreferencesDataStore
     private var ringtone: Ringtone? = null
     private var vibrator: Vibrator? = null
@@ -58,6 +61,20 @@ class IncomingCallActivity : AppCompatActivity() {
             setTurnScreenOn(true)
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_SECURE)
+        // Round 27 (owner screenshot rule): admins (10001/10002,
+        // resolved on-device) are exempt in EVERY window — the
+        // FLAG_SECURE half follows the ONE decision (applySecureFlag)
+        // live; FLAG_KEEP_SCREEN_ON is untouched. Fail-secure until
+        // the verdict arrives.
+        lifecycleScope.launch {
+            userRepository.observeIsAdminOnDevice().collect { isAdmin ->
+                if (ScreenshotProtectionPolicy.applySecureFlag(isAdmin, true)) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+        }
 
         val callId = intent.getStringExtra(EXTRA_CALL_ID).orEmpty()
         val callerUid = intent.getStringExtra(EXTRA_CALLER_UID).orEmpty()

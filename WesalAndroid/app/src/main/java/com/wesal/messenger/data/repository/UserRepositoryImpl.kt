@@ -2574,6 +2574,35 @@ class UserRepositoryImpl @Inject constructor(
         return PlaneAdminGate.isPlaneAdmin(ownNumericIdLocal(uid))
     }
 
+    override fun observeIsAdminOnDevice(): Flow<Boolean> =
+        observeAuthUid().flatMapLatest { uid ->
+            if (uid == null) {
+                flowOf(false)
+            } else {
+                // The vault is the live source: it is rewritten on
+                // every sign-in / account switch, so collecting it
+                // re-resolves the verdict the moment the account
+                // changes. The snapshot is the second ordered source
+                // (the first stage of ownNumericIdLocal, minus its
+                // Firestore fallbacks — a flow must never hang on a
+                // server read). Fail-secure: anything unresolved
+                // resolves to NOT admin (protection stays ON).
+                channelFlow {
+                    prefs.savedAccountsFlow.collect { accounts ->
+                        val numericId = PlaneAdminGate.resolveNumericId(
+                            listOf(
+                                accounts.firstOrNull { it.uid == uid }?.numericId,
+                                runCatching {
+                                    prefs.ownProfileSnapshot(uid)?.numericId
+                                }.getOrNull()
+                            )
+                        )
+                        trySend(PlaneAdminGate.isPlaneAdmin(numericId))
+                    }
+                }
+            }
+        }
+
     /** Applies a plane pick on THIS device only: persist + route. No Firestore. */
     private suspend fun applyMessagePlaneLocally(wireValue: String, bootstrap: Boolean) {
         prefs.setDesiredMessagePlaneValue(wireValue, bootstrap)
@@ -2616,8 +2645,20 @@ class UserRepositoryImpl @Inject constructor(
         backgroundScope.launch {
             updateMessagePlaneConfig(normalized).onSuccess {
                 runCatching {
-                    prefs.setCachedMessagePlaneValue(normalized)
-                    prefs.clearDesiredMessagePlaneValue()
+                    // Round 27 no-stomp guard: settle ONLY if the
+                    // outstanding pick is still the value this write
+                    // carried. A newer pick applied after this write
+                    // launched keeps its desired (and its own write
+                    // follows) — a stale settle must never clear it.
+                    if (com.wesal.messenger.core.util.PlaneSwitchLogic.settleApplies(
+                            currentDesiredWire = prefs.desiredMessagePlaneValue(),
+                            writtenWire = normalized,
+                            normalize = MessagePlaneRouter::normalizeWireValue
+                        )
+                    ) {
+                        prefs.setCachedMessagePlaneValue(normalized)
+                        prefs.clearDesiredMessagePlaneValue()
+                    }
                 }
             }
         }
@@ -2670,20 +2711,44 @@ class UserRepositoryImpl @Inject constructor(
                     MessagePlaneRouter.normalizeWireValue(it.getString("plane"))
                 }
                 if (liveValue != null) {
-                    prefs.setCachedMessagePlaneValue(liveValue)
-                    prefs.clearDesiredMessagePlaneValue()
-                    MessagePlaneRouter.hydrateConfig(
-                        MessagePlaneRouter.configFromPlaneValue(liveValue)
-                    )
+                    // Round 27 no-stomp guard: adopt the fleet value
+                    // only if the outstanding desired is STILL that
+                    // same bootstrap seed — an explicit pick that
+                    // landed while the live read was in flight is
+                    // never yielded over; its own write follows.
+                    val stillSeed = runCatching {
+                        prefs.desiredMessagePlaneIsBootstrap() &&
+                            com.wesal.messenger.core.util.PlaneSwitchLogic
+                                .settleApplies(
+                                    currentDesiredWire = prefs.desiredMessagePlaneValue(),
+                                    writtenWire = desired,
+                                    normalize = MessagePlaneRouter::normalizeWireValue
+                                )
+                    }.getOrDefault(false)
+                    if (stillSeed) {
+                        prefs.setCachedMessagePlaneValue(liveValue)
+                        prefs.clearDesiredMessagePlaneValue()
+                        MessagePlaneRouter.hydrateConfig(
+                            MessagePlaneRouter.configFromPlaneValue(liveValue)
+                        )
+                    }
                     return
                 }
             }
             // Deliberate pick (or bootstrap with no fleet doc yet):
-            // retry the gated fleet write; success settles the state.
+            // retry the gated fleet write; success settles the state —
+            // round 27: under the same no-stomp guard as the setters.
             updateMessagePlaneConfig(desired).onSuccess {
                 runCatching {
-                    prefs.setCachedMessagePlaneValue(desired)
-                    prefs.clearDesiredMessagePlaneValue()
+                    if (com.wesal.messenger.core.util.PlaneSwitchLogic.settleApplies(
+                            currentDesiredWire = prefs.desiredMessagePlaneValue(),
+                            writtenWire = desired,
+                            normalize = MessagePlaneRouter::normalizeWireValue
+                        )
+                    ) {
+                        prefs.setCachedMessagePlaneValue(desired)
+                        prefs.clearDesiredMessagePlaneValue()
+                    }
                 }
             }
         }
@@ -2833,8 +2898,18 @@ class UserRepositoryImpl @Inject constructor(
         backgroundScope.launch {
             updateClassPlaneConfig(trafficClass, normalized).onSuccess {
                 runCatching {
-                    setClassCached(trafficClass, normalized)
-                    clearClassDesired(trafficClass)
+                    // Round 27 no-stomp guard (message twin above):
+                    // settle only while the outstanding pick is still
+                    // the value this write carried.
+                    if (com.wesal.messenger.core.util.PlaneSwitchLogic.settleApplies(
+                            currentDesiredWire = classDesiredValue(trafficClass),
+                            writtenWire = normalized,
+                            normalize = ClassPlaneRouter::normalizeWireValue
+                        )
+                    ) {
+                        setClassCached(trafficClass, normalized)
+                        clearClassDesired(trafficClass)
+                    }
                 }
             }
         }
@@ -2882,19 +2957,40 @@ class UserRepositoryImpl @Inject constructor(
                 )
             }
             if (liveValue != null) {
-                setClassCached(trafficClass, liveValue)
-                clearClassDesired(trafficClass)
-                ClassPlaneRouter.hydrateConfig(
-                    trafficClass,
-                    ClassPlaneRouter.configFromWire(liveValue)
-                )
+                // Round 27 no-stomp guard (message twin above): adopt
+                // the fleet value only while the outstanding desired
+                // is still that same bootstrap seed.
+                val stillSeed = runCatching {
+                    classDesiredIsBootstrap(trafficClass) &&
+                        com.wesal.messenger.core.util.PlaneSwitchLogic
+                            .settleApplies(
+                                currentDesiredWire = classDesiredValue(trafficClass),
+                                writtenWire = desired,
+                                normalize = ClassPlaneRouter::normalizeWireValue
+                            )
+                }.getOrDefault(false)
+                if (stillSeed) {
+                    setClassCached(trafficClass, liveValue)
+                    clearClassDesired(trafficClass)
+                    ClassPlaneRouter.hydrateConfig(
+                        trafficClass,
+                        ClassPlaneRouter.configFromWire(liveValue)
+                    )
+                }
                 return
             }
         }
         updateClassPlaneConfig(trafficClass, desired).onSuccess {
             runCatching {
-                setClassCached(trafficClass, desired)
-                clearClassDesired(trafficClass)
+                if (com.wesal.messenger.core.util.PlaneSwitchLogic.settleApplies(
+                        currentDesiredWire = classDesiredValue(trafficClass),
+                        writtenWire = desired,
+                        normalize = ClassPlaneRouter::normalizeWireValue
+                    )
+                ) {
+                    setClassCached(trafficClass, desired)
+                    clearClassDesired(trafficClass)
+                }
             }
         }
     }

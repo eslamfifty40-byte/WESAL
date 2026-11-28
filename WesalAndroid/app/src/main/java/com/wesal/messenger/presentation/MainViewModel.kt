@@ -69,6 +69,17 @@ class MainViewModel @Inject constructor(
         .map { it?.privacySettings?.screenshotProtectionEnabled ?: true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    /**
+     * Round 27 (owner screenshot rule): the live ON-DEVICE admin
+     * verdict (10001/10002 from the account vault / profile snapshot).
+     * MainActivity gates its FLAG_SECURE through
+     * ScreenshotProtectionPolicy.applySecureFlag with this — an admin
+     * is exempt even while Firestore is quota-dead; false (protected)
+     * until the identity is positively established locally.
+     */
+    val isAdminOnDevice: StateFlow<Boolean> = userRepository.observeIsAdminOnDevice()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     // Forced/soft update policy (system_config/app_update). Fail-open: the default
     // config is disabled, and the repository emits it on any error/missing doc, so
     // MainActivity shows an update dialog only on a positive, loaded policy.

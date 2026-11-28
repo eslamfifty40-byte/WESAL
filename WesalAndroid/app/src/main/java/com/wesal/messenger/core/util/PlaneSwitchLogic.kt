@@ -58,4 +58,96 @@ object PlaneSwitchLogic {
     /** True when [wireValue] is the option a row should render as marked. */
     fun isMarked(preference: MessagePlanePreference, wireValue: String): Boolean =
         preference.selectedWire == wireValue
+
+    // ------------------------------------------------------------------
+    // Round 27: the no-stomp rules (owner verdict on r26: a saved pick
+    // reverted to «تلقائي» on re-entry). An explicit LOCAL pick is
+    // authoritative on its device; stored state may move TOWARD the
+    // pick, never over it.
+    // ------------------------------------------------------------------
+
+    /**
+     * True when a fleet-doc value may SEED the local preference: only
+     * when NO local pick exists. A stored value that does not parse
+     * ([normalize] → null) is no pick at all, so seeding stays open.
+     * The doc is written FROM a local pick; it never writes OVER one.
+     */
+    fun docSeedApplies(
+        desiredWire: String?,
+        normalize: (String?) -> String?
+    ): Boolean = normalize(desiredWire) == null
+
+    /**
+     * True when the settle for a completed fleet write of
+     * [writtenWire] may run (cache the value + clear the desired):
+     * only while the outstanding local pick is STILL exactly the
+     * value that was written. If the admin has since picked something
+     * else (the desired now names a different wire), the stale settle
+     * must not clear the newer pick or cache the older value over it —
+     * the newer pick's own write/settle follows in its turn.
+     */
+    fun settleApplies(
+        currentDesiredWire: String?,
+        writtenWire: String,
+        normalize: (String?) -> String?
+    ): Boolean {
+        val written = normalize(writtenWire) ?: return false
+        return normalize(currentDesiredWire) == written
+    }
+
+    // ------------------------------------------------------------------
+    // Round 27: the per-card staged-vs-saved model behind the «حفظ»
+    // (Save) button. Tapping an option moves ONLY the staged value;
+    // the saved value (the repository's stored preference) changes
+    // only through a successful save. Leaving the screen without
+    // saving changes nothing; a refused save keeps the saved value
+    // and reverts the staging to it.
+    // ------------------------------------------------------------------
+
+    /** One card's state: the committed [savedWire] + the [stagedWire] being edited. */
+    data class PlaneCardState(
+        val savedWire: String,
+        val stagedWire: String,
+        val fleetSynced: Boolean = false
+    )
+
+    /** A card's opening state: staged starts exactly at the saved value. */
+    fun cardStateFrom(preference: MessagePlanePreference): PlaneCardState =
+        PlaneCardState(
+            savedWire = preference.selectedWire,
+            stagedWire = preference.selectedWire,
+            fleetSynced = preference.fleetSynced
+        )
+
+    /**
+     * A tap on an option: moves the STAGED value only — the saved
+     * value is untouched until «حفظ» commits. An unrecognized wire
+     * stages nothing (the same garbage-proofing as the r26 mark).
+     */
+    fun stagePick(
+        state: PlaneCardState,
+        wireValue: String,
+        normalize: (String?) -> String?
+    ): PlaneCardState {
+        val normalized = normalize(wireValue) ?: return state
+        return state.copy(stagedWire = normalized)
+    }
+
+    /** True when the staged value differs from the saved one (Save is meaningful). */
+    fun hasUnsavedPick(state: PlaneCardState): Boolean =
+        state.stagedWire != state.savedWire
+
+    /**
+     * A successful save: the repository's returned preference becomes
+     * BOTH the saved and the staged value — re-entering the screen
+     * (or re-reading the store) shows exactly this pick.
+     */
+    fun commitSaved(
+        state: PlaneCardState,
+        saved: MessagePlanePreference
+    ): PlaneCardState = cardStateFrom(saved)
+
+    /** A refused save: the saved value stands; the staging reverts to it. */
+    fun revertStaged(state: PlaneCardState): PlaneCardState =
+        state.copy(stagedWire = state.savedWire)
 }

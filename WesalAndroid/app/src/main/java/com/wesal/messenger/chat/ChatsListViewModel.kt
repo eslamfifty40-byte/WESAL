@@ -33,6 +33,12 @@ class ChatsListViewModel @Inject constructor(
     val currentUid: String
         get() = authRepository.currentUserId.orEmpty()
 
+    // Round 27: live on-device admin verdict for the FLAG_SECURE
+    // exemption on the hidden-chats list
+    // (ScreenshotProtectionPolicy.applySecureFlag).
+    val isAdminOnDevice: StateFlow<Boolean> = userRepository.observeIsAdminOnDevice()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     /**
      * Round 10 (item 6): the «مساعد وِصال» conversation as a chats-list row
      * summary — null until the first exchange exists. The store is local

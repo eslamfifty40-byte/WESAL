@@ -122,10 +122,16 @@ fun ChannelDetailScreen(
     // ON (no unprotected flash); the flag is removed on dispose, so profile /
     // settings screens stay screenshot-able.
     val channelActivity = context as? Activity
-    val secureChannel = ScreenshotProtectionPolicy.shouldSecureChat(
-        toggleEnabled = currentUser?.privacySettings?.screenshotProtectionEnabled ?: true,
-        isHiddenChat = false,
-        viewOnceViewerOpen = false
+    // Round 27: through the ONE admin gate (applySecureFlag) — an
+    // on-device admin is never FLAG_SECUREd; non-admins unchanged.
+    val isAdminOnDevice by viewModel.isAdminOnDevice.collectAsStateWithLifecycle()
+    val secureChannel = ScreenshotProtectionPolicy.applySecureFlag(
+        isAdmin = isAdminOnDevice,
+        protectionToggleOn = ScreenshotProtectionPolicy.shouldSecureChat(
+            toggleEnabled = currentUser?.privacySettings?.screenshotProtectionEnabled ?: true,
+            isHiddenChat = false,
+            viewOnceViewerOpen = false
+        )
     )
     DisposableEffect(channelActivity, secureChannel) {
         if (secureChannel) {

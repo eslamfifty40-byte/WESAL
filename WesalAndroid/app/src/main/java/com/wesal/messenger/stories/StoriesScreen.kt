@@ -149,6 +149,12 @@ class StoriesViewModel @Inject constructor(
     val myUid: String
         get() = myUidFlow.value
 
+    // Round 27: live on-device admin verdict for the FLAG_SECURE
+    // exemption in the story viewer
+    // (ScreenshotProtectionPolicy.applySecureFlag).
+    val isAdminOnDevice: StateFlow<Boolean> = userRepository.observeIsAdminOnDevice()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     val stories: StateFlow<List<StoryItem>> = storyRepository.observeActiveStories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -847,13 +853,19 @@ fun StoriesScreen(
         val isArchived = story.storyId in archivedStoryIds
         var storyReplyText by remember(story.storyId) { mutableStateOf("") }
         LaunchedEffect(story.storyId) { viewModel.markViewed(story) }
-        DisposableEffect(story.storyId, isOwner) {
-            if (!isOwner) {
+        // Round 27: through the ONE admin gate (applySecureFlag) —
+        // an on-device admin is exempt even on others' stories;
+        // non-owner non-admins stay secured exactly as before.
+        val isAdminOnDevice by viewModel.isAdminOnDevice.collectAsStateWithLifecycle()
+        val secureStory = com.wesal.messenger.core.util.ScreenshotProtectionPolicy
+            .applySecureFlag(isAdminOnDevice, !isOwner)
+        DisposableEffect(story.storyId, secureStory) {
+            if (secureStory) {
                 activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
             onDispose {
                 viewModel.stopAudioPlayback()
-                if (!isOwner) {
+                if (secureStory) {
                     activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
             }

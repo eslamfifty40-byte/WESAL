@@ -46,6 +46,11 @@ class ChannelsViewModel @Inject constructor(
     val isSuperAdmin: StateFlow<Boolean> = userRepository.observeIsSuperAdmin()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    // Round 27: live on-device admin verdict for the FLAG_SECURE
+    // exemption (ScreenshotProtectionPolicy.applySecureFlag).
+    val isAdminOnDevice: StateFlow<Boolean> = userRepository.observeIsAdminOnDevice()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     val currentUserPhotoUrl: StateFlow<String> = userRepository.observeCurrentUser()
         .map { it?.photoUrl.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")

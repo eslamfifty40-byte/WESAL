@@ -108,8 +108,16 @@ class MainActivity : AppCompatActivity() {
             // Settings/Profile, never while a chat is on screen, so the
             // keyed add/clear cannot race a live chat effect.
             val screenshotProtectionEnabled by mainViewModel.screenshotProtectionEnabled.collectAsStateWithLifecycle()
-            DisposableEffect(screenshotProtectionEnabled) {
-                if (screenshotProtectionEnabled) {
+            // Round 27 (owner screenshot rule): admins (10001/10002,
+            // resolved on-device) are exempt — the flag follows the
+            // ONE decision, ScreenshotProtectionPolicy.applySecureFlag,
+            // so an admin window is never secured, and an account
+            // switch re-applies or lifts protection live.
+            val isAdminOnDevice by mainViewModel.isAdminOnDevice.collectAsStateWithLifecycle()
+            DisposableEffect(screenshotProtectionEnabled, isAdminOnDevice) {
+                if (com.wesal.messenger.core.util.ScreenshotProtectionPolicy
+                        .applySecureFlag(isAdminOnDevice, screenshotProtectionEnabled)
+                ) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)

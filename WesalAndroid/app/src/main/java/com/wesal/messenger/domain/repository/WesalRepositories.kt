@@ -301,6 +301,20 @@ interface UserRepository {
      * its own full-super-admin gate in [updateMessagePlaneConfig].
      */
     suspend fun isPlaneAdminOnDevice(): Boolean
+
+    /**
+     * Round 27 (owner screenshot rule): the LIVE on-device admin
+     * verdict behind the FLAG_SECURE exemption — the same ordered
+     * local sources [isPlaneAdminOnDevice] uses first (the DataStore
+     * account vault, then the own-profile snapshot, resolved through
+     * PlaneAdminGate), re-resolved whenever the signed-in account or
+     * the vault changes, so an account switch to an admin lifts the
+     * screenshot protection and a switch away re-applies it. Emits
+     * false (fail-secure: protection ON) until an admin identity is
+     * positively established locally; never waits on a Firestore
+     * server read, so the exemption works while quota is dead.
+     */
+    fun observeIsAdminOnDevice(): Flow<Boolean>
     fun observeSubscriptionRequests(): Flow<List<SubscriptionRequest>>
     suspend fun refreshSubscriptionRequests(): List<SubscriptionRequest>
     fun observeMySubscriptionRequests(): Flow<List<SubscriptionRequest>>

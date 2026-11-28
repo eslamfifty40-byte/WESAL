@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
@@ -42,14 +43,17 @@ import com.wesal.messenger.core.theme.WesalTheme
 import com.wesal.messenger.core.util.CallPipLogic
 import com.wesal.messenger.core.util.DateTimeUtils
 import com.wesal.messenger.core.util.LocalWesalStrings
+import com.wesal.messenger.core.util.ScreenshotProtectionPolicy
 import com.wesal.messenger.data.local.AppUserSettings
 import com.wesal.messenger.data.local.UserPreferencesDataStore
 import com.wesal.messenger.data.repository.CallSignalingErrors
 import com.wesal.messenger.domain.model.WesalUser
+import com.wesal.messenger.domain.repository.UserRepository
 import com.wesal.messenger.presentation.components.WesalAvatar
 import com.wesal.messenger.presentation.components.WesalNameWithBadge
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.webrtc.PeerConnection
 import org.webrtc.SurfaceViewRenderer
 import javax.inject.Inject
@@ -71,6 +75,7 @@ class CallActivity : AppCompatActivity() {
     @Inject lateinit var webRtcManager: WebRtcCallManager
     @Inject lateinit var callController: CallSessionController
     @Inject lateinit var prefs: UserPreferencesDataStore
+    @Inject lateinit var userRepository: UserRepository
 
     /**
      * Round 21: the MediaProjection consent result is handled HERE,
@@ -260,6 +265,20 @@ class CallActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         // Strict screenshot & screen-recording protection during active calls
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Round 27 (owner screenshot rule): admins (10001/10002,
+        // resolved on-device) are exempt in EVERY window — the flag
+        // follows the ONE decision (applySecureFlag) live, so an
+        // admin's call window is never secured and a switch away
+        // re-secures it. Fail-secure until the verdict arrives.
+        lifecycleScope.launch {
+            userRepository.observeIsAdminOnDevice().collect { isAdmin ->
+                if (ScreenshotProtectionPolicy.applySecureFlag(isAdmin, true)) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+        }
         // Proximity governs the screen while the UI is attached; only
         // devices without proximity support keep the old keep-screen-on.
         acquireProximityLock()

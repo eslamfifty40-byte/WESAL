@@ -123,6 +123,11 @@ class ChatDetailViewModel @Inject constructor(
     val isSuperAdmin: StateFlow<Boolean> = userRepository.observeIsSuperAdmin()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    // Round 27: live on-device admin verdict for the FLAG_SECURE
+    // exemption (ScreenshotProtectionPolicy.applySecureFlag).
+    val isAdminOnDevice: StateFlow<Boolean> = userRepository.observeIsAdminOnDevice()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     // FIX 3 (round 5): the current user, for the screenshot-protection toggle
     // (privacySettings.screenshotProtectionEnabled). Null until the user doc
     // loads — the screen treats null as ON so there is no unprotected flash.
