@@ -28,6 +28,7 @@ import com.wesal.messenger.contacts.NewChatContactsScreen
 import com.wesal.messenger.groups.GroupInfoScreen
 import com.wesal.messenger.media.CameraHubScreen
 import com.wesal.messenger.profile.AccountShareScreen
+import com.wesal.messenger.settings.PlaneSwitchScreen
 import com.wesal.messenger.profile.ProfileScreen
 import com.wesal.messenger.profile.UserProfileDetailScreen
 
@@ -44,6 +45,7 @@ private object Routes {
     const val CHANNEL_DETAIL = "channel_detail/{channelId}"
     const val INVITE_LANDING = "invite_landing/{inviteId}"
     const val ADMIN_VERIFICATION = "admin_verification"
+    const val PLANE_SWITCH = "plane_switch"
     const val AI_ASSISTANT = "ai_assistant"
     const val PROFILE = "profile"
     const val ACCOUNT_SHARE = "account_share"
@@ -176,6 +178,7 @@ fun WesalNavHost(
             Routes.CHANNEL_DETAIL,
             Routes.INVITE_LANDING,
             Routes.ADMIN_VERIFICATION,
+            Routes.PLANE_SWITCH,
             Routes.AI_ASSISTANT,
             Routes.PROFILE,
             Routes.ACCOUNT_SHARE,
@@ -272,6 +275,7 @@ fun WesalNavHost(
                 onOpenCameraHub = { navController.navigate(Routes.CAMERA_HUB) },
                 onOpenChannel = { channelId -> navController.navigate("channel_detail/$channelId") },
                 onOpenAdminVerification = { navController.navigate(Routes.ADMIN_VERIFICATION) },
+                onOpenPlaneSwitch = { navController.navigate(Routes.PLANE_SWITCH) },
                 onOpenAssistant = { navController.navigate(Routes.AI_ASSISTANT) },
                 onOpenAddAccount = { email ->
                     val encoded = Uri.encode(email.orEmpty())
@@ -393,6 +397,7 @@ fun WesalNavHost(
                     navController.navigate("chat/$chatId") { launchSingleTop = true }
                 },
                 onOpenUserProfile = { uid -> navController.navigate("user_profile/$uid") },
+                onOpenPlaneSwitch = { navController.navigate(Routes.PLANE_SWITCH) },
                 onOpenChannel = { channelId ->
                     navController.navigate("channel_detail/$channelId") { launchSingleTop = true }
                 },
@@ -405,6 +410,15 @@ fun WesalNavHost(
                         launchSingleTop = true
                     }
                 }
+            )
+        }
+
+        // Round 26: the dedicated «تحويل» screen — the one home of
+        // the three plane controls, reached from the Settings
+        // «تحويل» row and from the admin panel's entry alike.
+        composable(Routes.PLANE_SWITCH) {
+            PlaneSwitchScreen(
+                onBack = { navController.popBackStack() }
             )
         }
 

@@ -113,6 +113,20 @@ object ClassPlaneRouter {
     fun presenceMirrorArmed(config: ClassConfig): Boolean =
         config.posture != Posture.FIRESTORE
 
+    /**
+     * Round 26: whether the plane is the PRIMARY home for this
+     * class's presence — true only under an explicit SUPABASE
+     * posture. In r25 AUTO and SUPABASE were behaviorally identical
+     * here (mirror armed, fresher stamp wins), so the owner's
+     * «Supabase» pick for presence/profiles switched nothing. Under
+     * the pin, a plane presence row speaks FIRST for a user (the
+     * merge applies it without the fresher-stamp comparison; the
+     * freshness window still gates "online"), while «تلقائي» keeps
+     * the fresher-stamp rule and «Firestore» keeps the kill switch.
+     */
+    fun presencePlanePrimary(config: ClassConfig): Boolean =
+        config.posture == Posture.SUPABASE
+
     // ------------------------------------------------------------------
     // Call signaling class
     // ------------------------------------------------------------------

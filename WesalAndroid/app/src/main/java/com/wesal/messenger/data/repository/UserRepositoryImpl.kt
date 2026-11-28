@@ -2582,18 +2582,12 @@ class UserRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun messagePlanePreference(): MessagePlanePreference {
-        val desired = MessagePlaneRouter.normalizeWireValue(
-            runCatching { prefs.desiredMessagePlaneValue() }.getOrNull()
+    override suspend fun messagePlanePreference(): MessagePlanePreference =
+        com.wesal.messenger.core.util.PlaneSwitchLogic.resolvedPreference(
+            desiredWire = runCatching { prefs.desiredMessagePlaneValue() }.getOrNull(),
+            docWire = runCatching { prefs.cachedMessagePlaneValue() }.getOrNull(),
+            normalize = MessagePlaneRouter::normalizeWireValue
         )
-        val docValue = MessagePlaneRouter.normalizeWireValue(
-            runCatching { prefs.cachedMessagePlaneValue() }.getOrNull()
-        )
-        return MessagePlanePreference(
-            selectedWire = desired ?: docValue ?: MessagePlaneRouter.WIRE_AUTO,
-            fleetSynced = docValue != null && (desired == null || desired == docValue)
-        )
-    }
 
     override suspend fun setMessagePlanePreference(
         wireValue: String
@@ -2610,15 +2604,21 @@ class UserRepositoryImpl @Inject constructor(
         // 1) LOCAL EFFECT FIRST — this device routes on the pick now,
         //    even if every Firestore write is failing this minute.
         applyMessagePlaneLocally(normalized, bootstrap = false)
-        // 2) Fleet write, best-effort. Success also refreshes the
-        //    cached doc value and clears the outstanding pick (the
-        //    Application listener would do both on the snapshot; doing
-        //    them here makes the state honest immediately). Failure
-        //    leaves the pick persisted for the re-assert loop.
-        updateMessagePlaneConfig(normalized).onSuccess {
-            runCatching {
-                prefs.setCachedMessagePlaneValue(normalized)
-                prefs.clearDesiredMessagePlaneValue()
+        // 2) Fleet write, best-effort — and, round 26, OFF this
+        //    call's return path. In r25 the setter awaited the fleet
+        //    write (behind getCurrentAdminPermissions' unbounded
+        //    Source.SERVER gets) before returning the preference, so
+        //    under a quota-dead Firestore the switch UI's mark hung
+        //    for tens of seconds and read as a dead tap. The write
+        //    now runs on the background scope; the bootstrap /
+        //    re-assert loop remains the delivery guarantee, and the
+        //    settle (cache + clear desired) happens there on success.
+        backgroundScope.launch {
+            updateMessagePlaneConfig(normalized).onSuccess {
+                runCatching {
+                    prefs.setCachedMessagePlaneValue(normalized)
+                    prefs.clearDesiredMessagePlaneValue()
+                }
             }
         }
         messagePlanePreference()
@@ -2777,18 +2777,12 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun classPlanePreference(
         trafficClass: ClassPlaneRouter.TrafficClass
-    ): MessagePlanePreference {
-        val desired = ClassPlaneRouter.normalizeWireValue(
-            runCatching { classDesiredValue(trafficClass) }.getOrNull()
+    ): MessagePlanePreference =
+        com.wesal.messenger.core.util.PlaneSwitchLogic.resolvedPreference(
+            desiredWire = runCatching { classDesiredValue(trafficClass) }.getOrNull(),
+            docWire = runCatching { classCachedValue(trafficClass) }.getOrNull(),
+            normalize = ClassPlaneRouter::normalizeWireValue
         )
-        val docValue = ClassPlaneRouter.normalizeWireValue(
-            runCatching { classCachedValue(trafficClass) }.getOrNull()
-        )
-        return MessagePlanePreference(
-            selectedWire = desired ?: docValue ?: "auto",
-            fleetSynced = docValue != null && (desired == null || desired == docValue)
-        )
-    }
 
     /** Fleet write for one class's field — the gated twin of [updateMessagePlaneConfig]. */
     private suspend fun updateClassPlaneConfig(
@@ -2832,12 +2826,16 @@ class UserRepositoryImpl @Inject constructor(
         // 1) LOCAL EFFECT FIRST — this device routes the class on the
         //    pick now, even if every Firestore write is failing.
         applyClassPlaneLocally(trafficClass, normalized, bootstrap = false)
-        // 2) Fleet write, best-effort (same settle/re-assert contract
-        //    as the message switch).
-        updateClassPlaneConfig(trafficClass, normalized).onSuccess {
-            runCatching {
-                setClassCached(trafficClass, normalized)
-                clearClassDesired(trafficClass)
+        // 2) Fleet write, best-effort — round 26: OFF the return path
+        //    (same RC-2 fix as the message switch): the caller gets
+        //    the new preference immediately; the write + settle run
+        //    on the background scope and the re-assert loop retries.
+        backgroundScope.launch {
+            updateClassPlaneConfig(trafficClass, normalized).onSuccess {
+                runCatching {
+                    setClassCached(trafficClass, normalized)
+                    clearClassDesired(trafficClass)
+                }
             }
         }
         classPlanePreference(trafficClass)

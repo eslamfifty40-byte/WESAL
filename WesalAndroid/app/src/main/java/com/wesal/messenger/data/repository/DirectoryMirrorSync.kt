@@ -138,7 +138,13 @@ class DirectoryMirrorSync @Inject constructor(
         val mirror = fetchMirror(uid, nowMs)
         val presence = fetchPresence(uid, nowMs)
         if (mirror == null && presence == null) return firestoreUser
-        return MirrorMergeLogic.merge(firestoreUser, mirror, presence, nowMs)
+        // Round 26: an explicit SUPABASE pin for this class makes the
+        // plane's presence speak first in the merge (see
+        // ClassPlaneRouter.presencePlanePrimary).
+        val planePrimary = ClassPlaneRouter.presencePlanePrimary(
+            ClassPlaneRouter.currentConfig(ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES)
+        )
+        return MirrorMergeLogic.merge(firestoreUser, mirror, presence, nowMs, planePrimary)
     }
 
     suspend fun fetchMirror(uid: String, nowMs: Long = System.currentTimeMillis()): ProfileMirrorRow? {

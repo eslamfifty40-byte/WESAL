@@ -50,12 +50,25 @@ object MessagePlaneRouter {
     }
 
     /**
-     * The effective primary for new writes: the configured primary
-     * while it is routable; else the other store while IT is routable;
-     * else the configured primary (attempts then discover and report,
-     * exactly as they do today — design §5.1).
+     * The effective primary for new writes.
+     *
+     * Round 26 (owner verdict on r25: «مش بيتحول عليه»): an
+     * admin's EXPLICIT pin ([PlaneConfig.auto] = false) is honored
+     * as the first attempt regardless of the health store — a plane
+     * once marked DOWN by a single transport failure no longer
+     * silently vetoes the owner's explicit «Supabase» pick until a
+     * probe happens to succeed. The pin is an attempt ORDER, not a
+     * death pact: the send path's per-send discovery (ChatRepository
+     * §5.2 rule 3) still falls through to the other store on an
+     * infrastructure failure, so a pinned-but-dead store costs one
+     * failed attempt, never a lost message. Under «تلقائي» the
+     * r23–r25 health rules below are unchanged: the configured
+     * primary while it is routable; else the other store while IT
+     * is routable; else the configured primary (attempts then
+     * discover and report, exactly as they do today — design §5.1).
      */
     fun effectivePrimary(config: PlaneConfig, health: BackendHealthStore.State): Store {
+        if (!config.auto) return config.primary
         if (BackendHealthStore.isRoutable(health, backendOf(config.primary))) {
             return config.primary
         }

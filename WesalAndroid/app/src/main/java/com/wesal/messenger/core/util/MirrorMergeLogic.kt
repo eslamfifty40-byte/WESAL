@@ -91,18 +91,28 @@ object MirrorMergeLogic {
      * registry fields untouched), with the presence group replaced by
      * the plane's when the plane's stamp is fresher. A null Firestore
      * user falls back to the mirror-built user; both null stays null.
+     *
+     * Round 26: [planePrimary] (the class's explicit SUPABASE pin —
+     * ClassPlaneRouter.presencePlanePrimary) makes a present plane
+     * presence row speak first WITHOUT the fresher-stamp comparison;
+     * the freshness window inside [applyPresence] still decides
+     * whether that row may call the user online. AUTO keeps the
+     * fresher-stamp rule (planePrimary = false, the default).
      */
     fun merge(
         firestore: WesalUser?,
         mirror: ProfileMirrorRow?,
         presence: PresenceRow?,
-        nowMs: Long
+        nowMs: Long,
+        planePrimary: Boolean = false
     ): WesalUser? {
         if (firestore == null) {
             return mirror?.let { userFromMirror(it, presence, nowMs) }
         }
         if (presence == null || presence.uid != firestore.uid) return firestore
-        if (planePresenceStamp(presence) <= firestorePresenceStamp(firestore)) {
+        if (!planePrimary &&
+            planePresenceStamp(presence) <= firestorePresenceStamp(firestore)
+        ) {
             return firestore
         }
         return applyPresence(firestore, presence, mirror, nowMs)
