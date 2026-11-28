@@ -33,7 +33,15 @@ object MessagePlaneRouter {
      */
     data class PlaneConfig(
         val primary: Store = Store.FIRESTORE,
-        val auto: Boolean = false
+        val auto: Boolean = false,
+        /**
+         * Round 26: true only when [primary] came from an admin's
+         * EXPLICIT wire pick ("firestore" / "supabase" via
+         * [configFromPlaneValue]). The dark default (missing doc)
+         * and bare constructions stay health-ruled — the stage-2
+         * semantics the router tests pin.
+         */
+        val explicit: Boolean = false
     )
 
     /** Wire value of the «تلقائي» posture in the plane doc / cache. */
@@ -53,22 +61,23 @@ object MessagePlaneRouter {
      * The effective primary for new writes.
      *
      * Round 26 (owner verdict on r25: «مش بيتحول عليه»): an
-     * admin's EXPLICIT pin ([PlaneConfig.auto] = false) is honored
-     * as the first attempt regardless of the health store — a plane
+     * admin's EXPLICIT pin ([PlaneConfig.explicit] — a config parsed
+     * from an actual "firestore" / "supabase" pick) is honored as
+     * the first attempt regardless of the health store — a plane
      * once marked DOWN by a single transport failure no longer
      * silently vetoes the owner's explicit «Supabase» pick until a
      * probe happens to succeed. The pin is an attempt ORDER, not a
      * death pact: the send path's per-send discovery (ChatRepository
      * §5.2 rule 3) still falls through to the other store on an
      * infrastructure failure, so a pinned-but-dead store costs one
-     * failed attempt, never a lost message. Under «تلقائي» the
-     * r23–r25 health rules below are unchanged: the configured
+     * failed attempt, never a lost message. «تلقائي» and the dark
+     * default keep the r23–r25 health rules below: the configured
      * primary while it is routable; else the other store while IT
      * is routable; else the configured primary (attempts then
      * discover and report, exactly as they do today — design §5.1).
      */
     fun effectivePrimary(config: PlaneConfig, health: BackendHealthStore.State): Store {
-        if (!config.auto) return config.primary
+        if (config.explicit) return config.primary
         if (BackendHealthStore.isRoutable(health, backendOf(config.primary))) {
             return config.primary
         }
@@ -136,7 +145,12 @@ object MessagePlaneRouter {
     fun configFromPlaneValue(raw: String?): PlaneConfig =
         when (normalizeWireValue(raw)) {
             WIRE_AUTO -> PlaneConfig(primary = Store.SUPABASE, auto = true)
-            "supabase" -> PlaneConfig(primary = Store.SUPABASE)
+            // Round 26: an admin's explicit wire pick is a PIN
+            // (explicit = true) — effectivePrimary honors it ahead
+            // of the health store. Anything unrecognized stays the
+            // health-ruled dark default.
+            "supabase" -> PlaneConfig(primary = Store.SUPABASE, explicit = true)
+            "firestore" -> PlaneConfig(primary = Store.FIRESTORE, explicit = true)
             else -> PlaneConfig(primary = Store.FIRESTORE)
         }
 

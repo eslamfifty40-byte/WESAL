@@ -207,9 +207,10 @@ class R26LogicTest {
     fun explicitSupabasePinBeatsPlaneDownMark() {
         // r25 defect: primary=SUPABASE (explicit) + plane marked
         // DOWN → effectivePrimary silently stayed on Firestore.
-        val pinned = MessagePlaneRouter.PlaneConfig(
-            primary = MessagePlaneRouter.Store.SUPABASE, auto = false
-        )
+        // Built through the production path: the config the router
+        // actually holds after an admin picks «Supabase».
+        val pinned = MessagePlaneRouter.configFromPlaneValue("supabase")
+        assertTrue(pinned.explicit)
         assertEquals(
             MessagePlaneRouter.Store.SUPABASE,
             MessagePlaneRouter.effectivePrimary(pinned, supabaseDown)
@@ -218,12 +219,24 @@ class R26LogicTest {
 
     @Test
     fun explicitFirestorePinBeatsQuotaDeath() {
-        val pinned = MessagePlaneRouter.PlaneConfig(
-            primary = MessagePlaneRouter.Store.FIRESTORE, auto = false
-        )
+        val pinned = MessagePlaneRouter.configFromPlaneValue("firestore")
+        assertTrue(pinned.explicit)
         assertEquals(
             MessagePlaneRouter.Store.FIRESTORE,
             MessagePlaneRouter.effectivePrimary(pinned, firestoreDead)
+        )
+    }
+
+    @Test
+    fun bareConfigKeepsStage2HealthRules() {
+        // A config that did NOT come from an admin's pick (the dark
+        // default shape) stays health-ruled — the stage-2 semantics
+        // MessagePlaneRouterTest pins must not move.
+        val bare = MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.SUPABASE)
+        assertFalse(bare.explicit)
+        assertEquals(
+            MessagePlaneRouter.Store.FIRESTORE,
+            MessagePlaneRouter.effectivePrimary(bare, supabaseDown)
         )
     }
 
