@@ -165,12 +165,15 @@ class MessagePlaneRouterTest {
             MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.SUPABASE, auto = true),
             autoConfig
         )
+        // Round 26: an explicit wire pick parses to a PIN
+        // (explicit = true) — effectivePrimary honors it ahead of
+        // the health store. The dark default below stays bare.
         assertEquals(
-            MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.SUPABASE),
+            MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.SUPABASE, explicit = true),
             MessagePlaneRouter.configFromPlaneValue("supabase")
         )
         assertEquals(
-            MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.FIRESTORE),
+            MessagePlaneRouter.PlaneConfig(MessagePlaneRouter.Store.FIRESTORE, explicit = true),
             MessagePlaneRouter.configFromPlaneValue("firestore")
         )
         // Dark default: absent / unrecognized stays Firestore primary.
