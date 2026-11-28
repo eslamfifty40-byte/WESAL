@@ -29,6 +29,7 @@ import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.PersistentCacheSettings
 import com.wesal.messenger.core.util.BackendHealthStore
 import com.wesal.messenger.core.util.Constants
+import com.wesal.messenger.core.util.ClassPlaneRouter
 import com.wesal.messenger.core.util.MessagePlaneRouter
 import com.wesal.messenger.core.util.PresenceWriteGate
 import com.wesal.messenger.core.util.PerfTrace
@@ -57,6 +58,10 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
     // call-session controller at process start lets it reconcile a
     // stale active-call marker left by a process that died mid-call.
     @Inject lateinit var callSessionControllerProvider: Provider<com.wesal.messenger.calls.CallSessionController>
+    // Failover stages 3A/4 (r25): lazy like the others — the directory
+    // mirror sync serves the Application's presence writer and is only
+    // touched on lifecycle transitions.
+    @Inject lateinit var directoryMirrorSyncProvider: Provider<com.wesal.messenger.data.repository.DirectoryMirrorSync>
     private val appScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
     )
@@ -118,12 +123,60 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
                 }
             }
         }
+        // Failover stages 3A + 4 (r25): the per-class configs hydrate
+        // from their DataStore cache the same way, then follow the
+        // SAME fleet doc live (the listener below reads the
+        // presencePlane / callPlane fields alongside `plane`).
+        appScope.launch {
+            runCatching {
+                userPrefs.cachedPresencePlaneValue()?.let {
+                    ClassPlaneRouter.hydrateConfig(
+                        ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES,
+                        ClassPlaneRouter.configFromWire(it)
+                    )
+                }
+                userPrefs.cachedCallPlaneValue()?.let {
+                    ClassPlaneRouter.hydrateConfig(
+                        ClassPlaneRouter.TrafficClass.CALL_SIGNALING,
+                        ClassPlaneRouter.configFromWire(it)
+                    )
+                }
+            }
+        }
         runCatching {
             firestore.collection(Constants.COLLECTION_SYSTEM_CONFIG)
                 .document("message_plane")
                 .addSnapshotListener { snap, err ->
                     if (err != null || snap == null || !snap.exists()) {
                         return@addSnapshotListener
+                    }
+                    // Failover stages 3A + 4 (r25): the per-class
+                    // fields ride the same doc and hydrate
+                    // independently of the `plane` field's validity
+                    // (a doc carrying only a class kill switch must
+                    // still land). Absent field = AUTO (the router's
+                    // default), so only explicit values are cached.
+                    runCatching {
+                        val presenceWire = snap.getString("presencePlane")
+                        val callWire = snap.getString("callPlane")
+                        appScope.launch {
+                            runCatching {
+                                if (presenceWire != null) {
+                                    userPrefs.setCachedPresencePlaneValue(presenceWire)
+                                }
+                                if (callWire != null) {
+                                    userPrefs.setCachedCallPlaneValue(callWire)
+                                }
+                            }
+                        }
+                        ClassPlaneRouter.hydrateConfig(
+                            ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES,
+                            ClassPlaneRouter.configFromWire(presenceWire)
+                        )
+                        ClassPlaneRouter.hydrateConfig(
+                            ClassPlaneRouter.TrafficClass.CALL_SIGNALING,
+                            ClassPlaneRouter.configFromWire(callWire)
+                        )
                     }
                     val value = MessagePlaneRouter.normalizeWireValue(
                         snap.getString("plane")
@@ -430,6 +483,20 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
         // presence/{uid} document that nothing in the app ever reads.
         if (!PresenceWriteGate.shouldWriteNow(uid, isOnline, "", "", now)) {
             return
+        }
+        // Failover stage 3A (r25): the gate-approved lifecycle stamp
+        // also lands on the Supabase presence plane (the repository
+        // heartbeat does the same for its stamps — one gate, both
+        // meters). Offline clears activity with the NONE stamp,
+        // exactly like the Firestore payload below; an online
+        // transition does not stamp activity.
+        runCatching {
+            directoryMirrorSyncProvider.get().publishPresence(
+                isOnline = isOnline,
+                lastSeenMs = now,
+                activityType = if (isOnline) null else "NONE",
+                activityChatId = if (isOnline) null else ""
+            )
         }
         val updates = hashMapOf<String, Any>(
             "isOnline" to isOnline,

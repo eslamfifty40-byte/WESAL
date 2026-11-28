@@ -15,6 +15,7 @@ import androidx.security.crypto.MasterKey
 import com.google.firebase.auth.FirebaseAuth
 import com.wesal.messenger.core.util.BackendHealthStore
 import com.wesal.messenger.domain.model.CachedOwnProfile
+import com.wesal.messenger.domain.model.PlaneCallHome
 import com.wesal.messenger.domain.model.SavedWesalAccount
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -109,6 +110,12 @@ data class AppUserSettings(
     }
 }
 
+/** Stage 4 (r25): plane-call home records older than this are pruned on every put. */
+private const val PLANE_CALL_HOME_MAX_AGE_MS: Long = 24L * 60L * 60L * 1000L
+
+/** Stage 4 (r25): the plane-call home map is capped at this many entries (newest kept). */
+private const val PLANE_CALL_HOME_MAX_ENTRIES: Int = 50
+
 @Singleton
 class UserPreferencesDataStore @Inject constructor(
     @ApplicationContext private val context: Context
@@ -193,6 +200,13 @@ class UserPreferencesDataStore @Inject constructor(
         // fleet doc; a deliberate one is written over it.
         val MESSAGE_PLANE_DESIRED = stringPreferencesKey("message_plane_desired")
         val MESSAGE_PLANE_DESIRED_BOOTSTRAP = booleanPreferencesKey("message_plane_desired_bootstrap")
+        // Failover stages 3A + 4 (r25): the per-class fleet values
+        // (presencePlane / callPlane fields of the same
+        // system_config/message_plane doc), cached for cold starts —
+        // the ClassPlaneRouter hydrates from these before the doc
+        // listener lands, exactly like MESSAGE_PLANE_VALUE.
+        val PRESENCE_PLANE_VALUE = stringPreferencesKey("presence_plane_value")
+        val CALL_PLANE_VALUE = stringPreferencesKey("call_plane_value")
         val PENDING_INVITE_ID = stringPreferencesKey("pending_invite_id")
         val PENDING_PROFILE_JSON = stringPreferencesKey("pending_profile_json")
         val MANUAL_INVITE_ID = stringPreferencesKey("manual_invite_id")
@@ -589,6 +603,83 @@ class UserPreferencesDataStore @Inject constructor(
         context.wesalDataStore.edit { prefs ->
             prefs.remove(GlobalKeys.MESSAGE_PLANE_DESIRED)
             prefs.remove(GlobalKeys.MESSAGE_PLANE_DESIRED_BOOTSTRAP)
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Failover stages 3A + 4 (r25): per-class plane config cache +
+    // plane-call homes.
+    // - presencePlane / callPlane values cached globally for cold
+    //   starts (ClassPlaneRouter hydrates from them, then the fleet
+    //   doc listener refines — the MESSAGE_PLANE_VALUE pattern).
+    // - Plane-call homes are per-account: the calls THIS account
+    //   placed or received on the Supabase signaling plane. A call's
+    //   home must survive process death mid-ring (the routed
+    //   repository, the listener service and the stale-marker
+    //   reconciliation all resolve homes from here). Entries are
+    //   pruned on terminal states and by age/size caps on every put.
+    // -----------------------------------------------------------------------
+
+    suspend fun cachedPresencePlaneValue(): String? {
+        val prefs = context.wesalDataStore.data.first()
+        return prefs[GlobalKeys.PRESENCE_PLANE_VALUE]?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun setCachedPresencePlaneValue(value: String) {
+        context.wesalDataStore.edit { prefs ->
+            prefs[GlobalKeys.PRESENCE_PLANE_VALUE] = value
+        }
+    }
+
+    suspend fun cachedCallPlaneValue(): String? {
+        val prefs = context.wesalDataStore.data.first()
+        return prefs[GlobalKeys.CALL_PLANE_VALUE]?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun setCachedCallPlaneValue(value: String) {
+        context.wesalDataStore.edit { prefs ->
+            prefs[GlobalKeys.CALL_PLANE_VALUE] = value
+        }
+    }
+
+    private fun decodePlaneCallHomes(raw: String?): Map<String, PlaneCallHome> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            json.decodeFromString<Map<String, PlaneCallHome>>(raw)
+        }.getOrDefault(emptyMap())
+    }
+
+    suspend fun planeCallHomes(): Map<String, PlaneCallHome> {
+        val prefs = context.wesalDataStore.data.first()
+        val uid = resolveActiveUid(prefs)
+        return decodePlaneCallHomes(prefs[strKey(uid, "plane_call_homes_json")])
+    }
+
+    suspend fun putPlaneCallHome(home: PlaneCallHome) {
+        if (home.callId.isBlank()) return
+        context.wesalDataStore.edit { prefs ->
+            val uid = resolveActiveUid(prefs)
+            val key = strKey(uid, "plane_call_homes_json")
+            val now = System.currentTimeMillis()
+            val current = decodePlaneCallHomes(prefs[key])
+                .filterValues { now - it.startedAtMs < PLANE_CALL_HOME_MAX_AGE_MS }
+            val updated = (current + (home.callId to home))
+                .entries.sortedByDescending { it.value.startedAtMs }
+                .take(PLANE_CALL_HOME_MAX_ENTRIES)
+                .associate { it.key to it.value }
+            prefs[key] = json.encodeToString(updated)
+        }
+    }
+
+    suspend fun removePlaneCallHome(callId: String) {
+        if (callId.isBlank()) return
+        context.wesalDataStore.edit { prefs ->
+            val uid = resolveActiveUid(prefs)
+            val key = strKey(uid, "plane_call_homes_json")
+            val current = decodePlaneCallHomes(prefs[key])
+            if (current.containsKey(callId)) {
+                prefs[key] = json.encodeToString(current - callId)
+            }
         }
     }
 

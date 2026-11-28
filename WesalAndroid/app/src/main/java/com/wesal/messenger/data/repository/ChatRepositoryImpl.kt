@@ -113,7 +113,8 @@ class ChatRepositoryImpl @Inject constructor(
     private val wesalDao: WesalDao,
     private val cryptoManager: E2EECryptoManager,
     private val prefs: UserPreferencesDataStore,
-    private val supabaseClient: SupabaseMessageClient
+    private val supabaseClient: SupabaseMessageClient,
+    private val directorySync: DirectoryMirrorSync
 ) : ChatRepository {
 
     private data class CachedUserEntry(val user: WesalUser, val fetchedAtMs: Long)
@@ -929,8 +930,9 @@ class ChatRepositoryImpl @Inject constructor(
         val ref = firestore.collection(Constants.COLLECTION_USERS).document(uid)
         val snap = runCatching {
             if (forceServer) ref.get(Source.SERVER).await() else ref.get().await()
-        }.getOrNull() ?: runCatching { ref.get().await() }.getOrNull() ?: return userCache[uid]?.user
-        if (!snap.exists()) return null
+        }.getOrNull() ?: runCatching { ref.get().await() }.getOrNull()
+            ?: return directoryFallbackUser(uid, userCache[uid]?.user, now)
+        if (!snap.exists()) return directoryFallbackUser(uid, null, now)
         // Defence in depth (round-3): the strict parse must never be able to fail
         // every feature that reads users. One malformed field in an old document
         // (legacy-typed ban fields are the known case) made toWesalUser() unusable
@@ -942,6 +944,31 @@ class ChatRepositoryImpl @Inject constructor(
         }
         userCache[uid] = CachedUserEntry(user, now)
         return user
+    }
+
+    /**
+     * Failover stage 3A (r25): the directory fallback behind
+     * [fetchUserCached]. While Firestore is routable this is exactly
+     * the historical behaviour (the stale cache entry or null). While
+     * Firestore is known-unroutable, the Supabase mirror + plane
+     * presence speak for the peer instead — chat previews keep their
+     * name/avatar/online state through an outage instead of going
+     * blank. A mirror-built user is cached like a fetched one.
+     */
+    private suspend fun directoryFallbackUser(
+        uid: String,
+        stale: WesalUser?,
+        now: Long
+    ): WesalUser? {
+        val health = BackendHealthStore.currentState()
+        if (BackendHealthStore.isRoutable(health, BackendHealthStore.Backend.FIRESTORE)) {
+            return stale
+        }
+        val merged = directorySync.fetchMergedUser(uid, stale) ?: return stale
+        if (merged !== stale) {
+            userCache[uid] = CachedUserEntry(merged, now)
+        }
+        return merged
     }
 
     /**

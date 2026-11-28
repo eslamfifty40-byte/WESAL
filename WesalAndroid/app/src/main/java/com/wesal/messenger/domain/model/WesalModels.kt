@@ -62,6 +62,117 @@ data class SavedWesalAccount(
 )
 
 /**
+ * One row of the Supabase directory plane's `profile_mirrors` table, as
+ * returned by the `profile-mirror` function (failover stages 3A, r25):
+ * the display fields a profile renders (name, avatar, badge, frame)
+ * plus the owner's own privacy flags for presence. [phoneHash] and
+ * [profileCompleted] are populated ONLY on the caller's own row (the
+ * function strips them for peers — the hash is a gate field, never
+ * display data). Merged into profile reads by MirrorMergeLogic;
+ * Firestore remains the registry of record, the mirror is the outage
+ * home for display data.
+ */
+data class ProfileMirrorRow(
+    val uid: String = "",
+    val displayName: String = "",
+    val photoUrl: String = "",
+    val coverUrl: String = "",
+    val publicId: String = "",
+    val numericId: String = "",
+    val bio: String = "",
+    val isVerified: Boolean = false,
+    val verificationType: String = "BLUE",
+    val verificationGlowColor: String = "",
+    val verificationGlowEnabled: Boolean = true,
+    val verificationGlowIntensity: Float = 0.7f,
+    val frameId: String = "",
+    val frameExpiresAt: Long = 0L,
+    val iconId: String = "",
+    val iconUrl: String = "",
+    val neonColor: String = "",
+    val neonEnabled: Boolean = false,
+    val neonGlowIntensity: Float = 0.7f,
+    val nameplateColor: String = "",
+    val photoUserFramed: Boolean = false,
+    val photoRemovedBg: Boolean = false,
+    val onlineHidden: Boolean = false,
+    val lastSeenHidden: Boolean = false,
+    val profileCompleted: Boolean = false,
+    val phoneHash: String = "",
+    val updatedAtMs: Long = 0L
+)
+
+/**
+ * One row of the `presence_state` table, as returned by the
+ * `presence-get` function (failover stage 3A, r25): the plane copy of
+ * a user's presence, written at the same PresenceWriteGate cadence as
+ * the Firestore stamp. [heartbeatMs] is the last ONLINE heartbeat —
+ * the freshness evidence the read side applies
+ * [com.wesal.messenger.core.util.PresenceWriteGate.isWithinFreshnessWindow]
+ * to, exactly as it does for the Firestore doc's lastHeartbeatAt.
+ */
+data class PresenceRow(
+    val uid: String = "",
+    val isOnline: Boolean = false,
+    val lastSeenMs: Long = 0L,
+    val heartbeatMs: Long = 0L,
+    val activityType: String = "",
+    val activityChatId: String = "",
+    val updatedAtMs: Long = 0L
+)
+
+/**
+ * One row of the `call_signals` table, as returned by the `call-poll`
+ * function (failover stage 4, r25): a plane-homed call's signaling
+ * state, field-for-field the Firestore calls/{callId} document.
+ * Mapped to [CallRecord] by the call routing layer.
+ */
+data class PlaneCallRow(
+    val callId: String = "",
+    val callerId: String = "",
+    val callerName: String = "",
+    val callerAvatarUrl: String = "",
+    val callerVerified: Boolean = false,
+    val calleeId: String = "",
+    val calleeName: String = "",
+    val calleeAvatarUrl: String = "",
+    val calleeVerified: Boolean = false,
+    val isVideo: Boolean = false,
+    val status: String = "ENDED",
+    val calleeRingingAck: Boolean = false,
+    val ringingAtMs: Long = 0L,
+    val offerSdp: String = "",
+    val answerSdp: String = "",
+    val iceRestartGeneration: Long = 0L,
+    val iceRestartRequestedAtMs: Long = 0L,
+    val startedAtMs: Long = 0L,
+    val endedAtMs: Long = 0L,
+    val durationSeconds: Long = 0L
+)
+
+/** One ICE candidate row of a plane-homed call (`call_candidates`), [seq] is the poll cursor. */
+data class PlaneIceCandidate(
+    val seq: Long = 0L,
+    val sdpMid: String = "",
+    val sdpMLineIndex: Int = 0,
+    val candidate: String = ""
+)
+
+/**
+ * Failover stage 4 (r25): the on-device record that a call lives on
+ * the Supabase signaling plane. Only plane-homed calls are recorded
+ * (absence means Firestore, the default home), persisted per account
+ * in DataStore so the home survives process death mid-ring.
+ */
+@Serializable
+data class PlaneCallHome(
+    val callId: String = "",
+    val peerUid: String = "",
+    val isCaller: Boolean = false,
+    val startedAtMs: Long = 0L
+)
+
+/**
  * Failover design §3.2: the on-device own-profile snapshot — the fields
  * the entry decisions (profile completeness, phone-gate verdict, ban /
  * deleted state) are made from when Firestore cannot be consulted

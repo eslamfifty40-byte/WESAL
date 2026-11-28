@@ -18,6 +18,7 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.google.firebase.functions.FirebaseFunctions
 import com.wesal.messenger.BuildConfig
+import com.wesal.messenger.core.util.BackendHealthStore
 import com.wesal.messenger.core.util.Constants
 import com.wesal.messenger.core.util.MessagePlaneRouter
 import com.wesal.messenger.core.util.PlaneAdminGate
@@ -53,6 +54,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -390,13 +394,19 @@ class UserRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val functions: FirebaseFunctions,
     private val supabasePhone: SupabasePhoneClient,
-    private val prefs: UserPreferencesDataStore
+    private val prefs: UserPreferencesDataStore,
+    private val directorySync: DirectoryMirrorSync
 ) : UserRepository {
 
     // Detached scope for fire-and-forget server mirrors (e.g. §10.3 ban claims):
     // work launched here must never block or fail the Firestore write that
     // triggered it.
     private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private companion object {
+        /** Stage 3A: how often observeUser re-checks whether Firestore died (zero-cost local read). */
+        const val MIRROR_WATCH_INTERVAL_MS: Long = 5_000L
+    }
 
     // R17 (G-29): the latest profile-visitors listener failure, as
     // user-readable text. The visitors listener used to swallow its error
@@ -464,6 +474,7 @@ class UserRepositoryImpl @Inject constructor(
         var privateCoverUrl = ""
         var numericBackfillStarted = false
         var nameSearchKeyBackfillStarted = false
+        var ownMirrorFallbackStarted = false
         var lastSavedSnapshot: CachedOwnProfile? = null
 
         fun emitMerged() {
@@ -491,12 +502,33 @@ class UserRepositoryImpl @Inject constructor(
                 lastSavedSnapshot = snapshot
                 launch { runCatching { prefs.saveOwnProfileSnapshot(snapshot) } }
             }
+            // Failover stage 3A (r25): keep the Supabase profile
+            // mirror as fresh as the snapshot (self-deduped).
+            directorySync.publishOwnProfile(merged)
         }
 
         val pubReg = firestore.collection(Constants.COLLECTION_USERS)
             .document(uid)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
+                    BackendHealthStore.reportFirestoreError(error)
+                    // Failover stage 3A (r25): an INFRASTRUCTURE
+                    // failure (quota death) must not blank the own
+                    // profile — the directory mirror is its fallback
+                    // home and renders the display fields instead.
+                    // Verdict errors (PERMISSION_DENIED and friends)
+                    // keep the historical null: the mirror must never
+                    // paper over a rules/ban decision.
+                    if (BackendHealthStore.isFirestoreInfraCode(error.code.name) &&
+                        !ownMirrorFallbackStarted
+                    ) {
+                        ownMirrorFallbackStarted = true
+                        launch {
+                            directorySync.fetchMergedUser(uid, null)?.let {
+                                trySend(it)
+                            }
+                        }
+                    }
                     trySend(null)
                     return@addSnapshotListener
                 }
@@ -554,18 +586,65 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun observeUser(uid: String): Flow<WesalUser?> = callbackFlow {
+    /** The Firestore arm of [observeUser], unchanged from the pre-plane read. */
+    private fun observeUserFirestore(uid: String): Flow<WesalUser?> = callbackFlow {
         val isSelf = uid == auth.currentUser?.uid
         val registration = firestore.collection(Constants.COLLECTION_USERS)
             .document(uid)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
+                    BackendHealthStore.reportFirestoreError(error)
                     trySend(null)
                     return@addSnapshotListener
                 }
                 trySend(snapshot?.takeIf { it.exists() }?.toWesalUser(includePrivateUnredacted = isSelf))
             }
         awaitClose { registration.remove() }
+    }
+
+    override fun observeUser(uid: String): Flow<WesalUser?> = channelFlow {
+        // Failover stage 3A (r25): while Firestore cannot speak for
+        // this user (its listener errored under quota death and the
+        // health store knows Firestore is unroutable), the directory
+        // mirror becomes the read home: the peer header / profile
+        // renders mirrored display data + plane presence, refreshed
+        // on the mirror TTL, instead of sitting blank until the
+        // quota renews. On healthy days the loop below never fetches
+        // — Firestore emissions pass through untouched, byte-for-byte
+        // the pre-plane behaviour.
+        var firestoreUser: WesalUser? = null
+        var firestoreAnswered = false
+        val mirrorJob = launch {
+            while (isActive) {
+                val health = BackendHealthStore.currentState()
+                val firestoreDown = !BackendHealthStore.isRoutable(
+                    health, BackendHealthStore.Backend.FIRESTORE
+                )
+                if (firestoreDown && firestoreAnswered && firestoreUser == null) {
+                    directorySync.fetchMergedUser(uid, null)?.let { send(it) }
+                    delay(DirectoryMirrorSync.CACHE_TTL_MS)
+                } else {
+                    delay(MIRROR_WATCH_INTERVAL_MS)
+                }
+            }
+        }
+        try {
+            observeUserFirestore(uid).collect { user ->
+                firestoreUser = user
+                firestoreAnswered = true
+                if (user != null) {
+                    send(user)
+                } else {
+                    // Preserve the historical null emission (a
+                    // genuinely missing doc, or the first error) —
+                    // the mirror loop above replaces it with mirrored
+                    // data only while Firestore is known-unroutable.
+                    send(null)
+                }
+            }
+        } finally {
+            mirrorJob.cancel()
+        }
     }
 
     override fun observeUserState(uid: String): Flow<com.wesal.messenger.domain.model.UserLoadState> = callbackFlow {
@@ -613,14 +692,25 @@ class UserRepositoryImpl @Inject constructor(
                 OwnProfileSnapshot.fromUser(user, System.currentTimeMillis())
             )
         }
+        // Failover stage 3A (r25): the same successful own-doc read
+        // also refreshes the Supabase profile mirror (deduped inside
+        // DirectoryMirrorSync on the display fingerprint), so the
+        // mirror is never older than the snapshot.
+        directorySync.publishOwnProfile(user)
     }
 
     override suspend fun getUserOnce(uid: String): WesalUser? {
         val isSelf = uid == auth.currentUser?.uid
         val snap = getDocCachedOrServer(uid)
-        if (snap == null || !snap.exists()) return null
+        if (snap == null || !snap.exists()) {
+            // Failover stage 3A (r25): Firestore cannot speak for
+            // this user (quota-dead read, cold cache) — the directory
+            // mirror is the fallback home for display data. A mirror
+            // miss stays null, exactly the historical answer.
+            return directorySync.fetchMergedUser(uid, null)
+        }
         val user = snap.toWesalUser(includePrivateUnredacted = isSelf)
-        if (!isSelf) return user
+        if (!isSelf) return overlayPlanePresenceIfFirestoreDown(uid, user)
         val privSnap = runCatching {
             firestore.collection(Constants.COLLECTION_USERS)
                 .document(uid)
@@ -641,7 +731,25 @@ class UserRepositoryImpl @Inject constructor(
             )
         }
         persistOwnProfileSnapshot(merged)
-        return merged
+        return overlayPlanePresenceIfFirestoreDown(uid, merged)
+    }
+
+    /**
+     * Failover stage 3A (r25): while Firestore is known-unroutable,
+     * a successful (cached) doc read may still carry presence stamped
+     * before the outage — the plane's fresher presence wins via the
+     * mirror merge. On healthy days this is the identity function and
+     * spends nothing.
+     */
+    private suspend fun overlayPlanePresenceIfFirestoreDown(
+        uid: String,
+        user: WesalUser
+    ): WesalUser {
+        val health = BackendHealthStore.currentState()
+        if (BackendHealthStore.isRoutable(health, BackendHealthStore.Backend.FIRESTORE)) {
+            return user
+        }
+        return directorySync.fetchMergedUser(uid, user) ?: user
     }
 
     override suspend fun ensureNumericIdAssigned(): String {
@@ -1736,6 +1844,26 @@ class UserRepositoryImpl @Inject constructor(
         if (!PresenceWriteGate.shouldWriteNow(uid, isOnline, activityType, activityChatId, now)) {
             return
         }
+        // Failover stage 3A (r25): the same gate-approved stamp also
+        // lands on the Supabase presence plane — the gate stays the
+        // single cadence decision point; only the meter changes.
+        // Activity stamping mirrors the Firestore payload below:
+        // explicit activity when reported, the NONE clearing stamp
+        // on exit, and "not stamped" (null) on plain heartbeats.
+        directorySync.publishPresence(
+            isOnline = isOnline,
+            lastSeenMs = now,
+            activityType = when {
+                activityType.isNotBlank() -> activityType
+                !isOnline -> "NONE"
+                else -> null
+            },
+            activityChatId = when {
+                activityType.isNotBlank() -> activityChatId
+                !isOnline -> ""
+                else -> null
+            }
+        )
         val device = "${Build.MANUFACTURER} ${Build.MODEL}"
         val appVer = BuildConfig.VERSION_NAME
         val updates = mutableMapOf<String, Any>(
