@@ -56,6 +56,8 @@ import com.wesal.messenger.core.util.NeonColorPreset
 import com.wesal.messenger.core.util.PhoneOtpLogic
 import com.wesal.messenger.core.util.PhoneUtils
 import com.wesal.messenger.core.util.FrameGlowBlend
+import com.wesal.messenger.core.util.FramePickerLogic
+import com.wesal.messenger.core.util.OfficialChatLockLogic
 import com.wesal.messenger.core.util.WesalFrameCatalog
 import com.wesal.messenger.core.util.WesalFrameLibrary
 import androidx.compose.foundation.border
@@ -251,13 +253,32 @@ class ProfileViewModel @Inject constructor(
      * §5.6 within the owner's admin-grant model: the user may re-apply any frame an
      * admin already granted them, or remove it ("بدون إطار"). The write goes through
      * setOwnFrame, which (like firestore.rules) only accepts a blank id or an id in
-     * the caller's grantedFrameIds; the picker never offers the wider library.
+     * the caller's grantedFrameIds. r35 exception: admin accounts are offered the
+     * whole built-in catalog in the picker, and a first wear is routed through
+     * the admin grant write below so it is permitted under both gates.
      */
     fun applyMyFrame(frameId: String, isEn: Boolean) {
-        if (currentUser.value == null) return
+        val me = currentUser.value ?: return
         viewModelScope.launch {
             _uiStatus.value = ProfileUiStatus(isSaving = true)
-            userRepository.setOwnFrame(frameId)
+            // r35: an admin account wearing a built-in frame for the FIRST
+            // time (not yet in his grantedFrameIds) goes through the admin
+            // grant write (setAccountFrame on his own uid): it sets the
+            // frame AND records the grant in one write. The plain self-pick
+            // path (setOwnFrame) is grant-gated in firestore.rules — its
+            // carve-out has no admin arm — so routing first wears through
+            // the grant write makes them succeed under both gates; later
+            // re-applies find the grant recorded and take the normal path.
+            val clean = frameId.trim()
+            val isAdminAccount = OfficialChatLockLogic.isAdminNumericId(me.numericId)
+            val firstAdminWear = isAdminAccount && clean.isNotBlank() &&
+                clean != me.frameId && clean !in me.grantedFrameIds
+            val result = if (firstAdminWear) {
+                userRepository.setAccountFrame(me.uid, clean, 0L, if (isEn) "Permanent" else "دائم")
+            } else {
+                userRepository.setOwnFrame(frameId)
+            }
+            result
                 .onSuccess {
                     _uiStatus.value = ProfileUiStatus(
                         message = if (frameId.isBlank()) {
@@ -1811,15 +1832,22 @@ fun ProfileScreen(
     if (showMyFramePicker) {
         val myUser = user
         val currentFrameId = myUser?.frameId.orEmpty()
-        // Granted frames ONLY (owner's admin-grant model): every frame an admin has
-        // ever granted this account (grantedFrameIds on the user doc) plus the frame
-        // currently worn, plus "no frame" below — never the whole library.
-        val grantedFrameIds = buildList {
-            myUser?.grantedFrameIds?.forEach { fid ->
-                if (fid.isNotBlank() && fid !in this) add(fid)
-            }
-            if (currentFrameId.isNotBlank() && currentFrameId !in this) add(currentFrameId)
-        }
+        // Granted frames ONLY for regular users (owner's admin-grant model):
+        // every frame an admin has ever granted this account (grantedFrameIds
+        // on the user doc) plus the frame currently worn, plus "no frame"
+        // below — never the whole library.
+        // r35: ADMIN accounts (numericId 10001/10002) additionally see EVERY
+        // built-in frame — a newly shipped built-in (r34's admin_40..54,
+        // diamond_01..19) was invisible even to the admins themselves until
+        // somebody granted it, because this list was grants-only for
+        // everyone. Construction lives in FramePickerLogic (deduped by id).
+        val isAdminAccount = OfficialChatLockLogic.isAdminNumericId(myUser?.numericId)
+        val grantedFrameIds = FramePickerLogic.myFramePickerIds(
+            grantedFrameIds = myUser?.grantedFrameIds ?: emptyList(),
+            currentFrameId = currentFrameId,
+            isAdminAccount = isAdminAccount,
+            allBuiltinIds = WesalFrameCatalog.allFrames.map { it.id }
+        )
         AlertDialog(
             onDismissRequest = { showMyFramePicker = false },
             containerColor = palette.surface,
@@ -1827,7 +1855,13 @@ fun ProfileScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = if (strings.isEnglish) {
+                        text = if (isAdminAccount) {
+                            if (strings.isEnglish) {
+                                "You are an admin: every built-in frame is available to you, including the newest ones."
+                            } else {
+                                "أنت مشرف: كل الإطارات المدمجة متاحة لك، بما فيها أحدث الإطارات."
+                            }
+                        } else if (strings.isEnglish) {
                             "Frames are granted by WESAL admins. You can re-apply your granted frame or remove it."
                         } else {
                             "الإطارات تمنحها إدارة WESAL. يمكنك إعادة تطبيق إطارك الممنوح أو إزالته."

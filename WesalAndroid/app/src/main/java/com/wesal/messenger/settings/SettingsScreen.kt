@@ -2020,8 +2020,12 @@ fun SettingsScreen(
         // Round 5: the «إطارات متحركة» set is requestable/selectable in the same
         // subscription flow as the customer frames, under the same grant rules.
         val customerFrames = remember {
-            WesalFrameLibrary.pickerItems("CUSTOMER", includeHiddenAndDeleted = false) +
-                WesalFrameLibrary.pickerItems("ANIMATED", includeHiddenAndDeleted = false)
+            // r35: deduped by id at construction — no frame may render
+            // twice in this list (see FramePickerLogic).
+            com.wesal.messenger.core.util.FramePickerLogic.dedupePickerItems(
+                WesalFrameLibrary.pickerItems("CUSTOMER", includeHiddenAndDeleted = false) +
+                    WesalFrameLibrary.pickerItems("ANIMATED", includeHiddenAndDeleted = false)
+            )
         }
         val idPicker = rememberLauncherForActivityResult(
             ActivityResultContracts.PickVisualMedia()

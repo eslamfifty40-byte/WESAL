@@ -362,7 +362,8 @@ object WesalFrameLibrary {
                         animationStyle = d.animationStyle
                     )
                 }
-            return out
+            // r35: a picker list must never carry the same id twice.
+            return FramePickerLogic.dedupePickerItems(out)
         }
 
         if (category == "ADMIN" || category == "OFFICIAL") {
@@ -458,7 +459,11 @@ object WesalFrameLibrary {
                     glowSpeed = d.glowSpeed
                 )
             }
-        return out
+        // r35: a picker list must never carry the same id twice (the ADMIN
+        // list deliberately overlaps ANIMATED on tier-4 frames; dedupe here
+        // makes every single list safe on its own, and callers that
+        // concatenate categories dedupe the combination — see FramePickerLogic).
+        return FramePickerLogic.dedupePickerItems(out)
     }
 
     // ---------------------------------------------------------------------------------------------

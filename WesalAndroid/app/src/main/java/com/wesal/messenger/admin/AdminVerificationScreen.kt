@@ -3220,7 +3220,13 @@ private fun AdminVerificationAndAppearanceSection(
         var draftFrameId by remember(currentDefaultFrameId) { mutableStateOf(currentDefaultFrameId) }
         var draftIconId by remember(globalAppearance.defaultCustomerIconId) { mutableStateOf(globalAppearance.defaultCustomerIconId) }
         var draftIconUrl by remember(globalAppearance.defaultCustomerIconUrl) { mutableStateOf(globalAppearance.defaultCustomerIconUrl) }
-        val allFrames = WesalFrameLibrary.pickerItems("CUSTOMER", false) + WesalFrameLibrary.pickerItems("ADMIN", false) + WesalFrameLibrary.pickerItems("ANIMATED", false)
+        // r35: deduped by id — pickerItems("ADMIN") deliberately overlaps
+        // pickerItems("ANIMATED") on the tier-4/diamond frames, so the raw
+        // concatenation rendered ~30 frames twice in this one grid (which
+        // is keyed by frame id). See FramePickerLogic.
+        val allFrames = com.wesal.messenger.core.util.FramePickerLogic.dedupePickerItems(
+            WesalFrameLibrary.pickerItems("CUSTOMER", false) + WesalFrameLibrary.pickerItems("ADMIN", false) + WesalFrameLibrary.pickerItems("ANIMATED", false)
+        )
         val allIcons = WesalFrameLibrary.pickerItems("ICON", false)
         val pickerCtx = androidx.compose.ui.platform.LocalContext.current
 
