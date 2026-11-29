@@ -160,3 +160,22 @@ fun isCutoutBounds(bounds: AlphaBounds?): Boolean =
         bounds.transparentFraction >= AlphaBounds.MIN_TRANSPARENT_FRACTION &&
         (bounds.width <= AlphaBounds.MAX_BOX_AXIS_FRACTION ||
             bounds.height <= AlphaBounds.MAX_BOX_AXIS_FRACTION)
+
+/**
+ * Round 33: the measured subject box usable for the IN-APERTURE bounds fit
+ * ([FramedCutoutLayout.compute]), as distinct from the strict [isCutoutBounds]
+ * verdict. A real cutout whose person box spans more than
+ * [AlphaBounds.MAX_BOX_AXIS_FRACTION] on BOTH axes (a head-and-shoulders
+ * portrait whose matte touches all four canvas edges — only the corners are
+ * transparent) fails the strict verdict, but its measured box is still the
+ * honest subject measurement, and fitting THAT box reproduces the reference
+ * geometry inside the ring. The strict verdict keeps its one job: it alone
+ * may open the over-frame strip, which paints OVER the frame artwork, so a
+ * false positive there would still leak a photo rectangle over the crest.
+ *
+ * The [AlphaBounds.NOT_A_CUTOUT] sentinel (transparentFraction -1) and fully
+ * opaque photos (fraction 0) yield null here by construction: no transparency
+ * means no subject box was measured.
+ */
+fun fitBounds(bounds: AlphaBounds?): AlphaBounds? =
+    bounds?.takeIf { it.transparentFraction >= AlphaBounds.MIN_TRANSPARENT_FRACTION }
