@@ -276,4 +276,9 @@ preserved dirty state (this work is on worktree `~/workspace/WESAL-r35`,
 branch `r35-fixes`, base main 99907a0).
 
 ## CI evidence
-- Branch CI run: <!-- filled in after the run --> (direct `gh run view`, SUCCESS required before handoff).
+- Run **46286741012** (number 296, HEAD 3ee92e7 — the three original
+  fixes): **SUCCESS** (direct `gh run view`).
+- Run **46287482336** (number 297, HEAD 007a81e — final code HEAD,
+  including the §1b follow-up): **SUCCESS** (direct `gh run view`).
+- The only commit after 007a81e is this fixlog's evidence fill-in
+  (documentation only, no code change).
