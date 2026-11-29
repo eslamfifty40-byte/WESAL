@@ -65,7 +65,13 @@ data class ResolvedFrame(
     val apertureCenterYFraction: Float = 0.50f,
     val apertureDiameterFraction: Float = 0.62f,
     val glowIntensity: Float = 1.0f,
-    val glowSpeed: Float = 1.0f
+    val glowSpeed: Float = 1.0f,
+    /** r34: aperture centre-X (fraction of canvas width) from [FrameApertureCatalog]. */
+    val apertureCenterXFraction: Float = 0.50f,
+    /** r34: aperture height fraction; 0f = use [apertureDiameterFraction]. */
+    val apertureHeightFraction: Float = 0f,
+    /** r34: aperture shape (round vs diamond) from [FrameApertureCatalog]. */
+    val apertureShape: ApertureShape = ApertureShape.CIRCLE
 )
 
 /** One row in an admin/user picker. */
@@ -256,6 +262,10 @@ object WesalFrameLibrary {
             val glowI = FrameOverrideResolver.glowIntensity(doc)
             val glowS = FrameOverrideResolver.glowSpeed(doc)
             val overrideUrl = doc?.imageUrl?.takeIf { it.isNotBlank() }.orEmpty()
+            // r34: the crest's aperture now comes from the measured catalog
+            // (0.500 @ cy 0.395 — the radial fit reproduced the historical
+            // hand values 0.496 / 0.396 to within ±0.004).
+            val goldenAperture = FrameApertureCatalog.apertureFor(ADMIN_FRAME_ID)
             return ResolvedFrame(
                 id = ADMIN_FRAME_ID,
                 resId = if (overrideUrl.isBlank()) {
@@ -268,10 +278,13 @@ object WesalFrameLibrary {
                     ?: Color(0xFFFF3B1F),
                 animated = isAnimated,
                 animationStyle = animStyle,
-                apertureCenterYFraction = 0.396f,
-                apertureDiameterFraction = 0.496f,
+                apertureCenterYFraction = goldenAperture?.centerYFraction ?: 0.396f,
+                apertureDiameterFraction = goldenAperture?.widthFraction ?: 0.496f,
                 glowIntensity = glowI,
-                glowSpeed = glowS
+                glowSpeed = glowS,
+                apertureCenterXFraction = goldenAperture?.centerXFraction ?: 0.5f,
+                apertureHeightFraction = goldenAperture?.heightFraction ?: 0f,
+                apertureShape = goldenAperture?.shape ?: ApertureShape.CIRCLE
             )
         }
         if (expiresAt > 0L && System.currentTimeMillis() > expiresAt) return null
@@ -281,13 +294,26 @@ object WesalFrameLibrary {
         val animStyle = FrameOverrideResolver.style(doc, builtinDefault = builtin?.defaultAnimationStyle ?: "PULSE_GLOW")
         val glowI = FrameOverrideResolver.glowIntensity(doc)
         val glowS = FrameOverrideResolver.glowSpeed(doc)
-        val cy = builtin?.apertureCenterYFraction ?: 0.50f
-        val dFrac = builtin?.apertureDiameterFraction ?: 0.62f
+        // r34: the measured per-frame aperture catalog wins; the spec's own
+        // hand values (kept in sync for the r34 frames) are the fallback, then
+        // the historical defaults.
+        val measured = FrameApertureCatalog.apertureFor(frameId)
+        val cx = measured?.centerXFraction ?: builtin?.apertureCenterXFraction ?: 0.50f
+        val cy = measured?.centerYFraction ?: builtin?.apertureCenterYFraction ?: 0.50f
+        val dFrac = measured?.widthFraction ?: builtin?.apertureDiameterFraction ?: 0.62f
+        val hFrac = measured?.heightFraction ?: builtin?.apertureHeightFraction ?: 0f
+        val shape = measured?.shape ?: builtin?.apertureShape ?: ApertureShape.CIRCLE
         if (doc != null && doc.imageUrl.isNotBlank()) {
-            return ResolvedFrame(frameId, 0, doc.imageUrl, glowOf(frameId, doc), isAnimated, animStyle, cy, dFrac, glowI, glowS)
+            return ResolvedFrame(
+                frameId, 0, doc.imageUrl, glowOf(frameId, doc), isAnimated, animStyle, cy, dFrac, glowI, glowS,
+                apertureCenterXFraction = cx, apertureHeightFraction = hFrac, apertureShape = shape
+            )
         }
         if (builtin != null) {
-            return ResolvedFrame(frameId, builtin.resId, "", glowOf(frameId, doc), isAnimated, animStyle, cy, dFrac, glowI, glowS)
+            return ResolvedFrame(
+                frameId, builtin.resId, "", glowOf(frameId, doc), isAnimated, animStyle, cy, dFrac, glowI, glowS,
+                apertureCenterXFraction = cx, apertureHeightFraction = hFrac, apertureShape = shape
+            )
         }
         return null
     }
@@ -377,8 +403,9 @@ object WesalFrameLibrary {
             // are admin-flavoured: they surface in the ADMIN picker as well as in
             // «إطارات متحركة». Same spec, same override doc — managing them from
             // either tab writes the one frame_library/<id> doc.
-            "ADMIN" -> WesalFrameCatalog.adminFrames + WesalFrameCatalog.animatedFrames.filter { it.tier >= 4 }
-            "ANIMATED" -> WesalFrameCatalog.animatedFrames
+            "ADMIN" -> WesalFrameCatalog.adminFrames +
+                (WesalFrameCatalog.animatedFrames + WesalFrameCatalog.diamondFrames).filter { it.tier >= 4 }
+            "ANIMATED" -> WesalFrameCatalog.animatedFrames + WesalFrameCatalog.diamondFrames
             "OFFICIAL" -> emptyList()
             else -> WesalFrameCatalog.customerFrames
         }
