@@ -216,69 +216,80 @@ refreshCodes();
 function codeExpiry(v){ return CODES[v]||null; }
 
 var CHANNELS = [
-{name:"MBC مصر",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr/956eac069c78a35d47245db6cdbb1575/index.m3u8",logo:"https://i.imgur.com/o2elx0u.png"},
-{name:"MBC مصر 2",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-2/754931856515075b0aabf0e583495c68/index.m3u8",logo:"https://i.imgur.com/KHo7Gtn.png"},
-{name:"MBC 1 مصر",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8",logo:"https://i.imgur.com/CiA3plN.png"},
-{name:"وطن TV",cat:"بث مباشر",stream:"https://rp.tactivemedia.com/watantv_source/live/playlist.m3u8",logo:"https://i.imgur.com/pZyKaUH.png"},
-{name:"راديو 9090",cat:"بث مباشر",stream:"https://9090video.mobtada.com/hls/stream.m3u8",logo:"https://www.9090.fm/images/logo.png"},
-{name:"نجوم FM TV",cat:"بث مباشر",stream:"https://nogoumtv.nrpstream.com/hls/stream.m3u8",logo:"https://i.imgur.com/krp3kgv.png"},
-{name:"MBC مصر دراما",cat:"مسلسلات",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-drama/567b703c19ede6598222de81b0e4508b/index.m3u8",logo:"https://media0070.elcinema.com/tvguide/1399_1.png"},
-{name:"الغد TV",cat:"أخبار",stream:"https://eazyvwqssi.erbvr.com/alghadtv/alghadtv.m3u8",logo:"https://i.imgur.com/ga6NXb9.png"},
-{name:"مكملين",cat:"أخبار",stream:"https://mn-nl.mncdn.com/mekameleen/smil:mekameleentv.smil/playlist.m3u8",logo:"https://i.imgur.com/q7iVchl.png"},
-{name:"ميكس هوليوود",cat:"أفلام",stream:"https://ml-pull-hwc.myco.io/MixTV/hls/index.m3u8",logo:"https://i.imgur.com/1ENdbZn.png"},
-{name:"روتانا سينما مصر",cat:"أفلام",stream:"https://rotana.hibridcdn.net/rotananet/cinemamasr_net-7Y83PP5adWixDF93/playlist.m3u8",logo:"https://i.imgur.com/dGlKoLW.png"},
-{name:"كوجي TV",cat:"أطفال",stream:"https://5d658d7e9f562.streamlock.net/koogi.tv/koogi.smil/playlist.m3u8",logo:"https://i.imgur.com/zojMTP9.png"},
-{name:"هدى TV",cat:"دينية",stream:"https://cdn.bestream.io:19360/elfaro1/elfaro1.m3u8",logo:"https://i.imgur.com/1UUjU26.png"},
-{name:"أغابي TV",cat:"دينية",stream:"https://5b622f07944df.streamlock.net/aghapy.tv/aghapy.smil/playlist.m3u8",logo:"https://upload.wikimedia.org/wikipedia/en/e/eb/AghapyTV.jpg"},
-{name:"ATV Sat",cat:"دينية",stream:"https://stream.atvsat.com/atvsatlive/smil:atvsatlive.smil/playlist.m3u8",logo:"https://i.imgur.com/pwM5txv.png"},
-{name:"CTV القبطية",cat:"دينية",stream:"https://ctv.icopts.app/CTV/index.fmp4.m3u8",logo:"https://www.ctvchannel.tv/images/logo-white.png"},
-{name:"MBC 1",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1/15cf99af5de54063fdabfefe66adc075/index.m3u8",logo:"https://i.imgur.com/CiA3plN.png"},
-{name:"MBC 4",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-4/24f134f1cd63db9346439e96b86ca6ed/index.m3u8",logo:"https://i.imgur.com/BcXASJp.png"},
-{name:"MBC 5",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab26cb13e9b/index.m3u8",logo:"https://i.imgur.com/fRWaDyF.png"},
-{name:"MBC العراق",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-iraq/e38c44b1b43474e1c39cb5b90203691e/index.m3u8",logo:"https://i.imgur.com/D0LxiPE.png"},
-{name:"MTV لبنان",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mtv-lebanon/b8ebb2a5affb812f1541712adde10e26/index.m3u8",logo:"https://upload.wikimedia.org/wikipedia/commons/7/75/Murr_tv.png"},
-{name:"فيوتشر TV",cat:"بث مباشر",stream:"https://live.kwikmotion.com/futurelive/ftv.smil/playlist.m3u8",logo:"https://i.imgur.com/OaqEpwe.png"},
-{name:"الأردنية",cat:"بث مباشر",stream:"https://jrtv-live.ercdn.net/jordanhd/jordanhd.m3u8",logo:"https://i.imgur.com/0XozB5N.png"},
-{name:"تلفزيون قطر",cat:"بث مباشر",stream:"https://live.kwikmotion.com/qtv1live/qtv1.smil/playlist.m3u8",logo:"https://i.imgur.com/N5RB4sp.png"},
-{name:"قطر 2",cat:"بث مباشر",stream:"https://live.kwikmotion.com/qtv2live/qtv2.smil/playlist.m3u8",logo:"https://i.imgur.com/iWJxDUm.png"},
-{name:"الشارقة",cat:"بث مباشر",stream:"https://live.kwikmotion.com/smc1live/smc1tv.smil/playlist.m3u8",logo:"https://i.imgur.com/Oz2bPOt.png"},
-{name:"تلفزيون عُمان",cat:"بث مباشر",stream:"https://partneta.cdn.mgmlcdn.com/omantv/smil:omantv.stream.smil/chunklist.m3u8",logo:"https://i.imgur.com/rBftT9x.png"},
-{name:"تلفزيون البحرين",cat:"بث مباشر",stream:"https://5c7b683162943.streamlock.net/live/ngrp:bahraintvmain_all/playlist.m3u8",logo:"https://i.imgur.com/LTD0jIm.png"},
-{name:"تلفزيون السودان",cat:"بث مباشر",stream:"https://cdn-globecast.akamaized.net/live/eds/sudan_tv/hls_roku/index.m3u8",logo:"https://i.imgur.com/XUPAYAA.png"},
-{name:"ليبيا الوطنية",cat:"بث مباشر",stream:"https://cdn-globecast.akamaized.net/live/eds/libya_al_watanya/hls_roku/index.m3u8",logo:"https://i.imgur.com/KSUny9D.jpeg"},
-{name:"الوطنية التونسية 1",cat:"بث مباشر",stream:"https://sw1.tanitweb.net/TunisiaTV/_definst_/watania1/chunklist.m3u8",logo:"https://i.imgur.com/gNr2V14.png"},
-{name:"لنا TV",cat:"بث مباشر",stream:"https://cdn.streamlane.tv/hls/ltv/master.m3u8",logo:"https://i.imgur.com/xPoycVY.png"},
-{name:"الميادين",cat:"بث مباشر",stream:"https://mdnlv.cdn.octivid.com/almdn/smil:mpegts.stream.smil/playlist.m3u8",logo:"https://i.imgur.com/GtQOKeW.png"},
-{name:"الشرق ديسكفري",cat:"بث مباشر",stream:"https://svs.itworkscdn.net/asharqdiscoverylive/asharqd.smil/playlist_dvr.m3u8",logo:"https://i.imgur.com/Czxi7yk.png"},
-{name:"الشرق الوثائقية",cat:"بث مباشر",stream:"https://svs.itworkscdn.net/asharqdocumentarylive/asharqdocumentary.smil/playlist_dvr.m3u8",logo:"https://i.imgur.com/v6VsFEt.png"},
-{name:"روتانا موسيقى",cat:"بث مباشر",stream:"https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_music/live.livx/playlist.m3u8",logo:"https://i.imgur.com/2zFQbQi.png"},
-{name:"روتانا كليب",cat:"بث مباشر",stream:"https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_clip/live.livx/playlist.m3u8",logo:"https://i.imgur.com/nhREk0o.png"},
-{name:"أغاني أغاني",cat:"بث مباشر",stream:"https://cdn.streamlane.tv/hls/aghanitv/index.m3u8",logo:"https://i.imgur.com/o6HSfNg.png"},
-{name:"روتانا سينما",cat:"أفلام",stream:"https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_cinema/live.livx/playlist.m3u8",logo:"https://i.imgur.com/pGgp38I.png"},
-{name:"روتانا كلاسيك",cat:"أفلام",stream:"https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_classic/live.livx/playlist.m3u8",logo:"https://i.imgur.com/pMMUvkt.png"},
-{name:"أفلام",cat:"أفلام",stream:"https://shd-amg-fast.edgenextcdn.net/tx001/playlist.m3u8",logo:"https://i.imgur.com/cTLj7Yt.png"},
-{name:"موفيز أكشن",cat:"أفلام",stream:"https://shd-amg-fast.edgenextcdn.net/tx011/playlist.m3u8",logo:"https://i.imgur.com/NIVhISa.png"},
-{name:"موفيز ثريلر",cat:"أفلام",stream:"https://shd-amg-fast.edgenextcdn.net/tx012/playlist.m3u8",logo:"https://i.imgur.com/JWihdcl.png"},
-{name:"آي فيلم",cat:"أفلام",stream:"https://live.presstv.co.uk/hls/ifilmar.m3u8",logo:"https://upload.wikimedia.org/wikipedia/commons/b/b9/IFILM.png"},
-{name:"MBC دراما",cat:"مسلسلات",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-drama/2c28a458e2f3253e678b07ac7d13fe71/index.m3u8",logo:"https://i.imgur.com/g5PWnqp.png"},
-{name:"MBC+ دراما",cat:"مسلسلات",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-plus-drama/e37251ec2aac8f6c98f75cd0fa37cd28/index.m3u8",logo:"https://i.imgur.com/lxWdjXG.png"},
-{name:"باب الحارة",cat:"مسلسلات",stream:"https://shd-amg-fast.edgenextcdn.net/tx010/playlist.m3u8",logo:"https://i.imgur.com/QtlnZbq.png"},
-{name:"مرايا",cat:"مسلسلات",stream:"https://shd-amg-fast.edgenextcdn.net/tx008/playlist.m3u8",logo:"https://shahid.mbc.net/mediaObject/d089a559-4f41-4def-a786-f98fcfbf0464?height=auto&width=288&croppingPoint=&version=1&type=png"},
-{name:"دراما الأردن",cat:"مسلسلات",stream:"https://playlist.fasttvcdn.com/pl/cc0blorawy1ibohhrupraa/Drama/playlist.m3u8",logo:"https://i.imgur.com/gvIAEsJ.png"},
-{name:"كوميديا الأردن",cat:"مسلسلات",stream:"https://playlist.fasttvcdn.com/pl/cc0blorawy1ibohhrupraa/Comedy/playlist.m3u8",logo:"https://i.imgur.com/DuwwoO2.png"},
-{name:"العربية",cat:"أخبار",stream:"https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8",logo:"https://i.imgur.com/Hoc3cfO.png"},
-{name:"الحدث",cat:"أخبار",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-hadath/2ff87ec4c2f3ede35295a20637d9f8fd/index.m3u8",logo:"https://i.imgur.com/De4SEWE.png"},
-{name:"سكاي نيوز عربية",cat:"أخبار",stream:"https://live-stream.skynewsarabia.com/c-horizontal-channel/horizontal-stream/index.m3u8",logo:"https://i.imgur.com/SvjU4h6.png"},
-{name:"الجزيرة",cat:"أخبار",stream:"https://live-hls-apps-aja-fa.getaj.net/AJA/01.m3u8",logo:"https://i.imgur.com/7bRVpnu.png"},
-{name:"الجزيرة مباشر",cat:"أخبار",stream:"https://live-hls-apps-ajm-fa.getaj.net/AJM/index.m3u8",logo:"https://i.imgur.com/X80DQvF.png"},
-{name:"DW عربي",cat:"أخبار",stream:"https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8",logo:"https://i.imgur.com/8MRNFb9.png"},
-{name:"CNBC عربية",cat:"أخبار",stream:"https://cnbc-live.akamaized.net/cnbc/master.m3u8",logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/CNBC_Arabia_2025.svg/960px-CNBC_Arabia_2025.svg.png"},
-{name:"الشرق للأخبار",cat:"أخبار",stream:"https://live-news.asharq.com/asharq.m3u8",logo:"https://i.imgur.com/bqRC3sl.png"},
-{name:"البحرين الرياضية 1",cat:"رياضة",stream:"https://5c7b683162943.streamlock.net/live/ngrp:sportsone_all/playlist.m3u8",logo:"https://i.imgur.com/fBpLsbC.png"},
-{name:"البحرين الرياضية 2",cat:"رياضة",stream:"https://5c7b683162943.streamlock.net/live/ngrp:bahrainsportstwo_all/playlist.m3u8",logo:"https://i.imgur.com/ZkuZmIo.png"},
-{name:"عُمان الرياضية",cat:"رياضة",stream:"https://partneta.cdn.mgmlcdn.com/omsport/smil:omsport.stream.smil/chunklist.m3u8",logo:"https://i.imgur.com/1omi7p8.png"},
-{name:"اقرأ",cat:"دينية",stream:"https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv3/playlist.m3u8",logo:"https://i.imgur.com/HPVsIa4.png"},
-{name:"سات 7 كيدز",cat:"أطفال",stream:"https://svs.itworkscdn.net/sat7kidslive/sat7kids.smil/playlist_dvr.m3u8",logo:"https://i.imgur.com/M0ik0i2.png"}
+{name:"MBC مصر",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr/956eac069c78a35d47245db6cdbb1575/index.m3u8",logo:"https://i.imgur.com/o2elx0u.png",f:"MBC"},
+{name:"MBC مصر 2",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-2/754931856515075b0aabf0e583495c68/index.m3u8",logo:"https://i.imgur.com/KHo7Gtn.png",f:"MBC"},
+{name:"MBC 1 مصر",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8",logo:"https://i.imgur.com/CiA3plN.png",f:"MBC"},
+{name:"وطن TV",cat:"بث مباشر",stream:"https://rp.tactivemedia.com/watantv_source/live/playlist.m3u8",logo:"https://i.imgur.com/pZyKaUH.png",f:"قنوات عربية"},
+{name:"راديو 9090",cat:"بث مباشر",stream:"https://9090video.mobtada.com/hls/stream.m3u8",logo:"https://www.9090.fm/images/logo.png",f:"قنوات عربية"},
+{name:"نجوم FM TV",cat:"بث مباشر",stream:"https://nogoumtv.nrpstream.com/hls/stream.m3u8",logo:"https://i.imgur.com/krp3kgv.png",f:"قنوات عربية"},
+{name:"MBC مصر دراما",cat:"مسلسلات",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-drama/567b703c19ede6598222de81b0e4508b/index.m3u8",logo:"https://media0070.elcinema.com/tvguide/1399_1.png",f:"MBC"},
+{name:"الغد TV",cat:"أخبار",stream:"https://eazyvwqssi.erbvr.com/alghadtv/alghadtv.m3u8",logo:"https://i.imgur.com/ga6NXb9.png",f:"أخبار"},
+{name:"مكملين",cat:"أخبار",stream:"https://mn-nl.mncdn.com/mekameleen/smil:mekameleentv.smil/playlist.m3u8",logo:"https://i.imgur.com/q7iVchl.png",f:"أخبار"},
+{name:"ميكس هوليوود",cat:"أفلام",stream:"https://ml-pull-hwc.myco.io/MixTV/hls/index.m3u8",logo:"https://i.imgur.com/1ENdbZn.png",f:"أفلام"},
+{name:"روتانا سينما مصر",cat:"أفلام",stream:"https://rotana.hibridcdn.net/rotananet/cinemamasr_net-7Y83PP5adWixDF93/playlist.m3u8",logo:"https://i.imgur.com/dGlKoLW.png",f:"روتانا"},
+{name:"كوجي TV",cat:"أطفال",stream:"https://5d658d7e9f562.streamlock.net/koogi.tv/koogi.smil/playlist.m3u8",logo:"https://i.imgur.com/zojMTP9.png",f:"أطفال وكرتون"},
+{name:"هدى TV",cat:"دينية",stream:"https://cdn.bestream.io:19360/elfaro1/elfaro1.m3u8",logo:"https://i.imgur.com/1UUjU26.png",f:"دينية"},
+{name:"أغابي TV",cat:"دينية",stream:"https://5b622f07944df.streamlock.net/aghapy.tv/aghapy.smil/playlist.m3u8",logo:"https://upload.wikimedia.org/wikipedia/en/e/eb/AghapyTV.jpg",f:"دينية"},
+{name:"ATV Sat",cat:"دينية",stream:"https://stream.atvsat.com/atvsatlive/smil:atvsatlive.smil/playlist.m3u8",logo:"https://i.imgur.com/pwM5txv.png",f:"دينية"},
+{name:"CTV القبطية",cat:"دينية",stream:"https://ctv.icopts.app/CTV/index.fmp4.m3u8",logo:"https://www.ctvchannel.tv/images/logo-white.png",f:"دينية"},
+{name:"قطر قرآن",cat:"دينية",stream:"https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8",logo:"https://www.qmc.qa/img/LiveChannels/1ca67a44-9290-4b2a-8a16-d8c6e2260816.jpg",f:"القرآن الكريم"},
+{name:"البحرين قرآن",cat:"دينية",stream:"https://5c7b683162943.streamlock.net/live/ngrp:bahrainquran_all/playlist.m3u8",logo:"https://i.imgur.com/er5hOK4.png",f:"القرآن الكريم"},
+{name:"اقرأ قرآن",cat:"دينية",stream:"https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist.m3u8",logo:"https://i.imgur.com/HPVsIa4.png",f:"القرآن الكريم"},
+{name:"إذاعة القرآن الشارقة",cat:"دينية",stream:"https://live.kwikmotion.com/smcquranlive/quranradiolive/playlist.m3u8",logo:"https://i.imgur.com/MxZlOvc.png",f:"القرآن الكريم"},
+{name:"إذاعة القرآن السعودية",cat:"دينية",stream:"https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8",logo:"https://aloula.faulio.com/storage/mediagallery/14/da/fullhd_823bc2fe722ede75410492d57fd6c201208b4224.png",f:"القرآن الكريم"},
+{name:"طه TV",cat:"أطفال",stream:"https://stream.starmenajo.com/hls/app/live/ts:fhd.m3u8",logo:"https://i.imgur.com/hdsrxvX.png",f:"أطفال وكرتون"},
+{name:"MBC 3",cat:"أطفال",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-3-usa/5d58265a862a476dc7f97694addb5ded/index.m3u8",logo:"https://i.imgur.com/PVt8OPN.png",f:"MBC|أطفال وكرتون"},
+{name:"MBC Bollywood",cat:"أفلام",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-bollywood/546eb40d7dcf9a209255dd2496903764/index.m3u8",logo:"https://i.imgur.com/TTAGFHG.png",f:"MBC"},
+{name:"الأردن الرياضية",cat:"رياضة",stream:"https://jrtv-live.ercdn.net/jordansporthd/jordansporthd.m3u8",logo:"https://i.imgur.com/2EmrZPQ.png",f:"رياضة"},
+{name:"الوطنية التونسية 2",cat:"بث مباشر",stream:"https://sw1.tanitweb.net/TunisiaTV/_definst_/watania2/playlist.m3u8?DVR",logo:"https://i.imgur.com/kgkrD3V.png",f:"قنوات عربية"},
+{name:"الحياة",cat:"بث مباشر",stream:"https://cdn3.wowza.com/5/OE5HREpIcEkySlNT/alhayat-live/ngrp:livestream_all/playlist.m3u8",logo:"https://i.imgur.com/M8ZuzeB.png",f:"الحياة"},
+{name:"MBC 1",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1/15cf99af5de54063fdabfefe66adc075/index.m3u8",logo:"https://i.imgur.com/CiA3plN.png",f:"MBC"},
+{name:"MBC 4",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-4/24f134f1cd63db9346439e96b86ca6ed/index.m3u8",logo:"https://i.imgur.com/BcXASJp.png",f:"MBC"},
+{name:"MBC 5",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab26cb13e9b/index.m3u8",logo:"https://i.imgur.com/fRWaDyF.png",f:"MBC"},
+{name:"MBC العراق",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-iraq/e38c44b1b43474e1c39cb5b90203691e/index.m3u8",logo:"https://i.imgur.com/D0LxiPE.png",f:"MBC"},
+{name:"MTV لبنان",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mtv-lebanon/b8ebb2a5affb812f1541712adde10e26/index.m3u8",logo:"https://upload.wikimedia.org/wikipedia/commons/7/75/Murr_tv.png",f:"قنوات عربية"},
+{name:"فيوتشر TV",cat:"بث مباشر",stream:"https://live.kwikmotion.com/futurelive/ftv.smil/playlist.m3u8",logo:"https://i.imgur.com/OaqEpwe.png",f:"قنوات عربية"},
+{name:"الأردنية",cat:"بث مباشر",stream:"https://jrtv-live.ercdn.net/jordanhd/jordanhd.m3u8",logo:"https://i.imgur.com/0XozB5N.png",f:"قنوات عربية"},
+{name:"تلفزيون قطر",cat:"بث مباشر",stream:"https://live.kwikmotion.com/qtv1live/qtv1.smil/playlist.m3u8",logo:"https://i.imgur.com/N5RB4sp.png",f:"قنوات عربية"},
+{name:"قطر 2",cat:"بث مباشر",stream:"https://live.kwikmotion.com/qtv2live/qtv2.smil/playlist.m3u8",logo:"https://i.imgur.com/iWJxDUm.png",f:"قنوات عربية"},
+{name:"الشارقة",cat:"بث مباشر",stream:"https://live.kwikmotion.com/smc1live/smc1tv.smil/playlist.m3u8",logo:"https://i.imgur.com/Oz2bPOt.png",f:"قنوات عربية"},
+{name:"تلفزيون عُمان",cat:"بث مباشر",stream:"https://partneta.cdn.mgmlcdn.com/omantv/smil:omantv.stream.smil/chunklist.m3u8",logo:"https://i.imgur.com/rBftT9x.png",f:"قنوات عربية"},
+{name:"تلفزيون البحرين",cat:"بث مباشر",stream:"https://5c7b683162943.streamlock.net/live/ngrp:bahraintvmain_all/playlist.m3u8",logo:"https://i.imgur.com/LTD0jIm.png",f:"قنوات عربية"},
+{name:"تلفزيون السودان",cat:"بث مباشر",stream:"https://cdn-globecast.akamaized.net/live/eds/sudan_tv/hls_roku/index.m3u8",logo:"https://i.imgur.com/XUPAYAA.png",f:"قنوات عربية"},
+{name:"ليبيا الوطنية",cat:"بث مباشر",stream:"https://cdn-globecast.akamaized.net/live/eds/libya_al_watanya/hls_roku/index.m3u8",logo:"https://i.imgur.com/KSUny9D.jpeg",f:"قنوات عربية"},
+{name:"الوطنية التونسية 1",cat:"بث مباشر",stream:"https://sw1.tanitweb.net/TunisiaTV/_definst_/watania1/chunklist.m3u8",logo:"https://i.imgur.com/gNr2V14.png",f:"قنوات عربية"},
+{name:"لنا TV",cat:"بث مباشر",stream:"https://cdn.streamlane.tv/hls/ltv/master.m3u8",logo:"https://i.imgur.com/xPoycVY.png",f:"قنوات عربية"},
+{name:"الميادين",cat:"بث مباشر",stream:"https://mdnlv.cdn.octivid.com/almdn/smil:mpegts.stream.smil/playlist.m3u8",logo:"https://i.imgur.com/GtQOKeW.png",f:"قنوات عربية"},
+{name:"الشرق ديسكفري",cat:"بث مباشر",stream:"https://svs.itworkscdn.net/asharqdiscoverylive/asharqd.smil/playlist_dvr.m3u8",logo:"https://i.imgur.com/Czxi7yk.png",f:"قنوات عربية"},
+{name:"الشرق الوثائقية",cat:"بث مباشر",stream:"https://svs.itworkscdn.net/asharqdocumentarylive/asharqdocumentary.smil/playlist_dvr.m3u8",logo:"https://i.imgur.com/v6VsFEt.png",f:"قنوات عربية"},
+{name:"روتانا موسيقى",cat:"بث مباشر",stream:"https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_music/live.livx/playlist.m3u8",logo:"https://i.imgur.com/2zFQbQi.png",f:"روتانا"},
+{name:"روتانا كليب",cat:"بث مباشر",stream:"https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_clip/live.livx/playlist.m3u8",logo:"https://i.imgur.com/nhREk0o.png",f:"روتانا"},
+{name:"أغاني أغاني",cat:"بث مباشر",stream:"https://cdn.streamlane.tv/hls/aghanitv/index.m3u8",logo:"https://i.imgur.com/o6HSfNg.png",f:"قنوات عربية"},
+{name:"روتانا سينما",cat:"أفلام",stream:"https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_cinema/live.livx/playlist.m3u8",logo:"https://i.imgur.com/pGgp38I.png",f:"روتانا"},
+{name:"روتانا كلاسيك",cat:"أفلام",stream:"https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_classic/live.livx/playlist.m3u8",logo:"https://i.imgur.com/pMMUvkt.png",f:"روتانا"},
+{name:"أفلام",cat:"أفلام",stream:"https://shd-amg-fast.edgenextcdn.net/tx001/playlist.m3u8",logo:"https://i.imgur.com/cTLj7Yt.png",f:"أفلام"},
+{name:"موفيز أكشن",cat:"أفلام",stream:"https://shd-amg-fast.edgenextcdn.net/tx011/playlist.m3u8",logo:"https://i.imgur.com/NIVhISa.png",f:"أفلام"},
+{name:"موفيز ثريلر",cat:"أفلام",stream:"https://shd-amg-fast.edgenextcdn.net/tx012/playlist.m3u8",logo:"https://i.imgur.com/JWihdcl.png",f:"أفلام"},
+{name:"آي فيلم",cat:"أفلام",stream:"https://live.presstv.co.uk/hls/ifilmar.m3u8",logo:"https://upload.wikimedia.org/wikipedia/commons/b/b9/IFILM.png",f:"أفلام"},
+{name:"MBC دراما",cat:"مسلسلات",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-drama/2c28a458e2f3253e678b07ac7d13fe71/index.m3u8",logo:"https://i.imgur.com/g5PWnqp.png",f:"MBC"},
+{name:"MBC+ دراما",cat:"مسلسلات",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-plus-drama/e37251ec2aac8f6c98f75cd0fa37cd28/index.m3u8",logo:"https://i.imgur.com/lxWdjXG.png",f:"MBC"},
+{name:"باب الحارة",cat:"مسلسلات",stream:"https://shd-amg-fast.edgenextcdn.net/tx010/playlist.m3u8",logo:"https://i.imgur.com/QtlnZbq.png",f:"مسلسلات"},
+{name:"مرايا",cat:"مسلسلات",stream:"https://shd-amg-fast.edgenextcdn.net/tx008/playlist.m3u8",logo:"https://shahid.mbc.net/mediaObject/d089a559-4f41-4def-a786-f98fcfbf0464?height=auto&width=288&croppingPoint=&version=1&type=png",f:"مسلسلات"},
+{name:"دراما الأردن",cat:"مسلسلات",stream:"https://playlist.fasttvcdn.com/pl/cc0blorawy1ibohhrupraa/Drama/playlist.m3u8",logo:"https://i.imgur.com/gvIAEsJ.png",f:"مسلسلات"},
+{name:"كوميديا الأردن",cat:"مسلسلات",stream:"https://playlist.fasttvcdn.com/pl/cc0blorawy1ibohhrupraa/Comedy/playlist.m3u8",logo:"https://i.imgur.com/DuwwoO2.png",f:"مسلسلات"},
+{name:"العربية",cat:"أخبار",stream:"https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8",logo:"https://i.imgur.com/Hoc3cfO.png",f:"أخبار"},
+{name:"الحدث",cat:"أخبار",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-hadath/2ff87ec4c2f3ede35295a20637d9f8fd/index.m3u8",logo:"https://i.imgur.com/De4SEWE.png",f:"أخبار"},
+{name:"سكاي نيوز عربية",cat:"أخبار",stream:"https://live-stream.skynewsarabia.com/c-horizontal-channel/horizontal-stream/index.m3u8",logo:"https://i.imgur.com/SvjU4h6.png",f:"أخبار"},
+{name:"الجزيرة",cat:"أخبار",stream:"https://live-hls-apps-aja-fa.getaj.net/AJA/01.m3u8",logo:"https://i.imgur.com/7bRVpnu.png",f:"أخبار"},
+{name:"الجزيرة مباشر",cat:"أخبار",stream:"https://live-hls-apps-ajm-fa.getaj.net/AJM/index.m3u8",logo:"https://i.imgur.com/X80DQvF.png",f:"أخبار"},
+{name:"DW عربي",cat:"أخبار",stream:"https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8",logo:"https://i.imgur.com/8MRNFb9.png",f:"أخبار"},
+{name:"CNBC عربية",cat:"أخبار",stream:"https://cnbc-live.akamaized.net/cnbc/master.m3u8",logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/CNBC_Arabia_2025.svg/960px-CNBC_Arabia_2025.svg.png",f:"أخبار"},
+{name:"الشرق للأخبار",cat:"أخبار",stream:"https://live-news.asharq.com/asharq.m3u8",logo:"https://i.imgur.com/bqRC3sl.png",f:"أخبار"},
+{name:"البحرين الرياضية 1",cat:"رياضة",stream:"https://5c7b683162943.streamlock.net/live/ngrp:sportsone_all/playlist.m3u8",logo:"https://i.imgur.com/fBpLsbC.png",f:"رياضة"},
+{name:"البحرين الرياضية 2",cat:"رياضة",stream:"https://5c7b683162943.streamlock.net/live/ngrp:bahrainsportstwo_all/playlist.m3u8",logo:"https://i.imgur.com/ZkuZmIo.png",f:"رياضة"},
+{name:"عُمان الرياضية",cat:"رياضة",stream:"https://partneta.cdn.mgmlcdn.com/omsport/smil:omsport.stream.smil/chunklist.m3u8",logo:"https://i.imgur.com/1omi7p8.png",f:"رياضة"},
+{name:"اقرأ",cat:"دينية",stream:"https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv3/playlist.m3u8",logo:"https://i.imgur.com/HPVsIa4.png",f:"دينية"},
+{name:"سات 7 كيدز",cat:"أطفال",stream:"https://svs.itworkscdn.net/sat7kidslive/sat7kids.smil/playlist_dvr.m3u8",logo:"https://i.imgur.com/M0ik0i2.png",f:"أطفال وكرتون"}
 ];
 
 var MOVIES = [
@@ -357,22 +368,38 @@ function section(id, title, count, inner){
   return '<section class="section" id="'+id+'"><div class="section-head"><h3>'+title+'</h3><span>'+count+'</span></div><div class="grid">'+inner+'</div></section>';
 }
 function byCat(cat){ return CHANNELS.filter(function(c){return c.cat===cat;}); }
+var FOLDERS=[
+ {n:'القرآن الكريم',i:'📖'},{n:'أطفال وكرتون',i:'🧸'},
+ {n:'MBC',i:'📺',img:'https://i.imgur.com/o2elx0u.png'},
+ {n:'روتانا',i:'🎞️',img:'https://i.imgur.com/pGgp38I.png'},
+ {n:'الحياة',i:'🌿'},{n:'أفلام',i:'🎬'},{n:'مسلسلات',i:'📺'},
+ {n:'رياضة',i:'⚽'},{n:'أخبار',i:'📰'},{n:'قنوات عربية',i:'🌍'},{n:'دينية',i:'🕌'},
+ {n:'مكتبة الأفلام',i:'🎥'},{n:'مكتبة المسلسلات',i:'📚'}
+];
+function inFolder(ch,f){ return (ch.f||'').split('|').indexOf(f)!==-1; }
+function folderCount(name){
+  if(name==='مكتبة الأفلام') return MOVIES.length;
+  if(name==='مكتبة المسلسلات') return SERIES.length;
+  return CHANNELS.filter(function(c){return inFolder(c,name);}).length;
+}
+function folderTile(f){
+  var media = f.img ? '<img src="'+f.img+'" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span class="tile-fallback" style="font-size:44px">'+f.i+'</span>' : '<span class="tile-fallback" style="display:block;font-size:44px">'+f.i+'</span>';
+  return '<button class="tile folder-tile" data-folder="'+esc(f.n)+'"><span class="tile-img">'+media+'</span><span class="tile-body"><span class="tile-title">'+esc(f.n)+'</span><span class="tile-cat">'+folderCount(f.n)+' قناة</span></span></button>';
+}
 function render(){
-  var html='';
-  html+=section('sec-live','🔴 بث مباشر', byCat('بث مباشر').length+' قناة', byCat('بث مباشر').map(channelTile).join(''));
-  html+=section('sec-movies-ch','🎬 أفلام', byCat('أفلام').length+' قناة', byCat('أفلام').map(channelTile).join(''));
-  html+=section('sec-series-ch','📺 مسلسلات', byCat('مسلسلات').length+' قناة', byCat('مسلسلات').map(channelTile).join(''));
-  html+=section('sec-news','📰 أخبار', byCat('أخبار').length+' قناة', byCat('أخبار').map(channelTile).join(''));
-  html+=section('sec-sports','⚽ رياضة', byCat('رياضة').length+' قناة', byCat('رياضة').map(channelTile).join(''));
-  html+=section('sec-kids','🧸 أطفال', byCat('أطفال').length+' قناة', byCat('أطفال').map(channelTile).join(''));
-  html+=section('sec-religion','🕌 دينية', byCat('دينية').length+' قناة', byCat('دينية').map(channelTile).join(''));
-  html+=section('sec-lib-movies','🎞️ مكتبة الأفلام','10 أفلام كلاسيك', MOVIES.map(mediaTile).join(''));
-  html+=section('sec-lib-series','📚 مكتبة المسلسلات','4 حلقات كلاسيك', SERIES.map(mediaTile).join(''));
-  catalog.innerHTML=html;
-  var tiles=catalog.querySelectorAll('.tile');
-  tiles.forEach(function(t){
-    t.addEventListener('click', function(){ playItem(t.getAttribute('data-title'), t.getAttribute('data-url'), t); });
-  });
+  catalog.innerHTML='<section class="section"><div class="section-head"><h3>📂 الأقسام</h3><span>اختار قسم ودوس عليه</span></div><div class="grid">'+FOLDERS.map(folderTile).join('')+'</div></section>';
+  catalog.querySelectorAll('.folder-tile').forEach(function(t){ t.addEventListener('click', function(){ openFolder(t.getAttribute('data-folder')); }); });
+  var first=catalog.querySelector('.tile'); if(first) setTimeout(function(){ first.focus(); },60);
+}
+function openFolder(name){
+  var inner='';
+  if(name==='مكتبة الأفلام') inner=MOVIES.map(mediaTile).join('');
+  else if(name==='مكتبة المسلسلات') inner=SERIES.map(mediaTile).join('');
+  else inner=CHANNELS.filter(function(c){return inFolder(c,name);}).map(channelTile).join('');
+  catalog.innerHTML='<section class="section"><div class="section-head"><h3>'+esc(name)+'</h3><button class="btn-ghost" id="folderBack">⬅ رجوع للأقسام</button></div><div class="grid">'+inner+'</div></section>';
+  document.getElementById('folderBack').addEventListener('click', render);
+  catalog.querySelectorAll('.tile[data-url]').forEach(function(t){ t.addEventListener('click', function(){ playItem(t.getAttribute('data-title'), t.getAttribute('data-url'), t); }); });
+  window.scrollTo(0,0);
 }
 
 function destroyHls(){ if(hls){ try{hls.destroy();}catch(e){} hls=null; } }
