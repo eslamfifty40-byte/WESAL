@@ -75,8 +75,8 @@ button{cursor:pointer}
 .section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
 .section-head h3{margin:0;font-size:24px;font-weight:900}
 .section-head span{color:var(--dim);font-weight:700;font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
-@media(max-width:520px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,192px);grid-auto-columns:200px;gap:16px;overflow-x:auto;overflow-y:hidden;padding:6px 2px 16px;scrollbar-width:none}.grid::-webkit-scrollbar{height:0}.grid.folders{grid-template-rows:repeat(2,200px);grid-auto-columns:210px}
+@media(max-width:520px){.grid{grid-auto-flow:row;grid-template-rows:none;grid-auto-columns:unset;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow-x:visible}}
 .tile{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:0;text-align:right;color:var(--text);overflow:hidden;min-height:170px;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
 .tile:hover{border-color:#3a4670;transform:translateY(-2px)}
 .tile:focus-visible{border-color:var(--accent)}
@@ -112,12 +112,12 @@ video{width:100%;height:100%;max-height:calc(100vh - 84px);background:#000}
 .hidden{display:none !important}
 </style>
 <style>
-#sbTrack{position:fixed;left:4px;top:76px;bottom:14px;width:7px;background:rgba(255,255,255,.10);border-radius:4px;z-index:60;display:none}
-#sbThumb{position:absolute;left:0;width:100%;background:#38bdf8;border-radius:4px;min-height:36px}
+#sbBar{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:min(620px,60vw);height:7px;background:rgba(255,255,255,.12);border-radius:4px;z-index:60;display:none}
+#sbBarThumb{position:absolute;top:0;height:100%;background:#38bdf8;border-radius:4px;min-width:40px}
 </style>
 </head>
 <body>
-<div id="sbTrack"><div id="sbThumb"></div></div>
+<div id="sbBar"><div id="sbBarThumb"></div></div>
 
 <!-- LOCK -->
 <div id="lockView" class="lock-wrap">
@@ -647,7 +647,7 @@ function folderTile(f){
 }
 function render(){
   currentFolder=null;
-  catalog.innerHTML='<section class="section"><div class="section-head"><h3>📂 الأقسام</h3><span>اختار قسم ودوس عليه</span></div><div class="grid">'+FOLDERS.map(folderTile).join('')+'</div></section>';
+  catalog.innerHTML='<section class="section"><div class="section-head"><h3>📂 الأقسام</h3><span>اختار قسم ودوس عليه</span></div><div class="grid folders">'+FOLDERS.map(folderTile).join('')+'</div></section>';
   catalog.querySelectorAll('.folder-tile').forEach(function(t){ t.addEventListener('click', function(){ openFolder(t.getAttribute('data-folder')); }); });
   var first=catalog.querySelector('.tile'); if(first) setTimeout(function(){ first.focus(); },60);
 }
@@ -762,20 +762,24 @@ if(isActivated()) showHome(); else showLock();
 </html>
 
 <script>
+// ---- visible bottom scrollbar for the horizontal rails ----
 (function(){
   function upd(){
-    var tr=document.getElementById('sbTrack'); if(!tr) return;
-    var pv=document.getElementById('playerView');
-    if(pv && !pv.classList.contains('hidden')){ tr.style.display='none'; return; }
-    var se=document.scrollingElement||document.documentElement;
-    var sh=se.scrollHeight, ch=window.innerHeight;
-    if(sh<=ch+10){ tr.style.display='none'; return; }
-    tr.style.display='block';
-    var trackH=ch-90, th=Math.max(36, Math.round((ch/sh)*trackH)), maxTop=Math.max(0, trackH-th);
-    var pr=se.scrollTop/Math.max(1,(sh-ch));
-    var thumb=document.getElementById('sbThumb'); thumb.style.height=th+'px'; thumb.style.top=Math.round(pr*maxTop)+'px';
+    var bar = document.getElementById('sbBar'); if (!bar) return;
+    var pv=document.getElementById('playerView'); if(pv && !pv.classList.contains('hidden')){ bar.style.display='none'; return; }
+    var g = document.querySelector('.grid');
+    if (!g || g.scrollWidth <= g.clientWidth + 10) { bar.style.display = 'none'; return; }
+    bar.style.display = 'block';
+    var barW = bar.clientWidth || 620;
+    var th = Math.max(40, Math.round((g.clientWidth / g.scrollWidth) * barW));
+    var maxOff = Math.max(0, barW - th);
+    var p = Math.abs(g.scrollLeft) / Math.max(1, (g.scrollWidth - g.clientWidth));
+    var thumb = document.getElementById('sbBarThumb');
+    thumb.style.width = th + 'px';
+    thumb.style.right = Math.round(p * maxOff) + 'px';
   }
-  window.addEventListener('scroll', upd, {passive:true}); window.addEventListener('resize', upd);
-  setInterval(upd, 700);
+  window.addEventListener('resize', upd);
+  document.addEventListener('scroll', upd, {passive:true, capture:true});
+  setInterval(upd, 500);
 })();
 </script>
