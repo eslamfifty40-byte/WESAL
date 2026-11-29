@@ -333,10 +333,18 @@ function playItem(title, url, el){
   videoEl.removeAttribute('src'); videoEl.load();
   var isHls = url.indexOf('.m3u8')!==-1;
   if(isHls && window.Hls && Hls.isSupported()){
-    hls=new Hls({maxBufferLength:30});
+    var netRetries=0, mediaRetries=0;
+    hls=new Hls({maxBufferLength:30, liveSyncDurationCount:3, fragLoadPolicy:{default:{maxTimeToFirstByteMs:15000, maxLoadTimeMs:60000, timeoutRetry:{maxNumRetry:4, retryDelayMs:800, maxRetryDelayMs:4000}, errorRetry:{maxNumRetry:6, retryDelayMs:800, maxRetryDelayMs:4000}}}, manifestLoadPolicy:{default:{maxTimeToFirstByteMs:15000, maxLoadTimeMs:30000, timeoutRetry:{maxNumRetry:3, retryDelayMs:800, maxRetryDelayMs:4000}, errorRetry:{maxNumRetry:3, retryDelayMs:800, maxRetryDelayMs:4000}}}});
     hls.loadSource(url); hls.attachMedia(videoEl);
     hls.on(Hls.Events.MANIFEST_PARSED, function(){ playerStatus.textContent='بيشتغل الآن • بث مباشر'; videoEl.play().catch(function(){}); });
-    hls.on(Hls.Events.ERROR, function(ev,data){ if(data && data.fatal){ playerStatus.textContent='البث متوقف من المصدر حاليًا — جرّب تاني بعد شوية'; } });
+    hls.on(Hls.Events.ERROR, function(ev,data){
+      if(!data) return;
+      if(data.type===Hls.ErrorTypes.NETWORK_ERROR && data.details && (''+data.details).indexOf('BUFFER_STALLED')!==-1){ return; }
+      if(!data.fatal) return;
+      if(data.type===Hls.ErrorTypes.NETWORK_ERROR && netRetries<4){ netRetries++; playerStatus.textContent='الاتصال بالبث ضعيف — بنعيد المحاولة…'; setTimeout(function(){ if(hls) hls.startLoad(); },1200); return; }
+      if(data.type===Hls.ErrorTypes.MEDIA_ERROR && mediaRetries<2){ mediaRetries++; try{ hls.recoverMediaError(); }catch(e){} return; }
+      playerStatus.textContent='البث متوقف من المصدر حاليًا — جرّب تاني بعد شوية';
+    });
   } else if(isHls && videoEl.canPlayType('application/vnd.apple.mpegurl')){
     videoEl.src=url; playerStatus.textContent='بيشتغل الآن • بث مباشر'; videoEl.play().catch(function(){});
   } else {
