@@ -99,6 +99,11 @@ data class ProfileMirrorRow(
     val lastSeenHidden: Boolean = false,
     val profileCompleted: Boolean = false,
     val phoneHash: String = "",
+    // Round 32 (additive): the account's Firestore registration time,
+    // published by the owner's own client (0 = unknown / pre-r32 row).
+    // Consumed by the admin-directory statistics; every other reader
+    // ignores it.
+    val createdAtMs: Long = 0L,
     val updatedAtMs: Long = 0L
 )
 
@@ -684,6 +689,36 @@ data class AdminDashboardStats(
     val deletedCount: Int = 0,
     val hiddenCount: Int = 0,
     val verifiedCount: Int = 0
+)
+
+/**
+ * Round 32: the admin statistics as computed by the Supabase
+ * `admin-directory` function from the directory mirror
+ * (profile_mirrors + presence_state) — the fallback source the admin
+ * panel uses ONLY when the Firestore statistics load has failed.
+ *
+ * Deliberately NARROWER than [AdminDashboardStats]: the mirror holds
+ * no ban / moderation / deletion fields by design (FAILOVER_DESIGN
+ * §3.4 — gate fields never enter the mirror), so banned / hidden /
+ * deleted counts do not exist here at all. The merge logic
+ * ([com.wesal.messenger.core.util.AdminMirrorFallbackLogic]) marks
+ * those fields unavailable instead of letting a fabricated 0 render.
+ * Totals count accounts present in the mirror (r25+ clients publish
+ * one); Firestore remains the registry of record.
+ */
+data class AdminMirrorStats(
+    val totalAccounts: Int = 0,
+    val onlineNowCount: Int = 0,
+    val offlineCount: Int = 0,
+    val newTodayCount: Int = 0,
+    val newTwoDaysCount: Int = 0,
+    val newWeekCount: Int = 0,
+    val newMonthCount: Int = 0,
+    val activeTodayCount: Int = 0,
+    val activeWeekCount: Int = 0,
+    val activeMonthCount: Int = 0,
+    val verifiedCount: Int = 0,
+    val generatedAtMs: Long = 0L
 )
 
 enum class MessageType(val raw: String) {

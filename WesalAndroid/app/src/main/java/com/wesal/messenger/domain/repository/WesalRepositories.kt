@@ -335,6 +335,34 @@ interface UserRepository {
     suspend fun adminSearchUsers(query: String): List<WesalUser>
     suspend fun adminGetUserFullDetails(targetUid: String, reason: String = "Admin inspection"): Result<WesalUser>
     suspend fun computeAdminStats(): AdminDashboardStats
+
+    /**
+     * Round 32: failure-aware admin statistics load. Identical to
+     * [computeAdminStats] while Firestore is healthy; when the
+     * Firestore walk FAILS, the Supabase admin-directory mirror fills
+     * the statistics it can honestly support (the returned display
+     * marks the rest unavailable). Returns null only when BOTH loads
+     * failed — the panel renders its honest unavailable state.
+     */
+    suspend fun loadAdminStats(): com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatsDisplay?
+
+    /**
+     * Round 32: failure-aware admin users-list load, same contract
+     * as [loadAdminStats] for [getAdminUsersList]: Firestore when it
+     * loads, the admin-directory mirror when the Firestore load
+     * failed, [com.wesal.messenger.core.util.AdminMirrorFallbackLogic.ListSource.UNAVAILABLE]
+     * when both failed.
+     */
+    suspend fun loadAdminUsers(limit: Int = 250): com.wesal.messenger.core.util.AdminMirrorFallbackLogic.UsersDisplay
+
+    /**
+     * Round 32: admin search served by the admin-directory mirror —
+     * used by the panel only while its users list is mirror-sourced
+     * (i.e. Firestore is unreachable). Returns an empty list on any
+     * mirror failure; the panel's search box is a convenience surface
+     * over the already-loaded mirror list in that state.
+     */
+    suspend fun searchAdminMirrorUsers(query: String): List<WesalUser>
     suspend fun setAccountVerification(
         targetUid: String,
         verified: Boolean,

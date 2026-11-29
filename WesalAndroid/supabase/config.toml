@@ -65,3 +65,11 @@ verify_jwt = false
 
 [functions.call-poll]
 verify_jwt = false
+
+# Round 32: admin-directory — the admin panel's outage mirror
+# (statistics + account lists from profile_mirrors / presence_state).
+# Verifies the caller's Firebase ID token itself via _shared/phone.ts
+# and enforces the two-admin-uid allowlist server-side, so Supabase's
+# own JWT gate stays OFF like every other plane function.
+[functions.admin-directory]
+verify_jwt = false

@@ -18,6 +18,7 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.google.firebase.functions.FirebaseFunctions
 import com.wesal.messenger.BuildConfig
+import com.wesal.messenger.core.util.AdminMirrorFallbackLogic
 import com.wesal.messenger.core.util.BackendHealthStore
 import com.wesal.messenger.core.util.ClassPlaneRouter
 import com.wesal.messenger.core.util.Constants
@@ -397,7 +398,8 @@ class UserRepositoryImpl @Inject constructor(
     private val functions: FirebaseFunctions,
     private val supabasePhone: SupabasePhoneClient,
     private val prefs: UserPreferencesDataStore,
-    private val directorySync: DirectoryMirrorSync
+    private val directorySync: DirectoryMirrorSync,
+    private val adminDirectory: SupabaseAdminDirectoryClient
 ) : UserRepository {
 
     // Detached scope for fire-and-forget server mirrors (e.g. §10.3 ban claims):
@@ -3443,13 +3445,24 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun getAdminUsersList(limit: Int): List<WesalUser> {
         if (!getCurrentAdminPermissions().hasAnyAccess()) return emptyList()
+        return fetchAdminUsersFromFirestore(limit) ?: emptyList()
+    }
+
+    /**
+     * Round 32: the admin users-list fetch (extracted verbatim from
+     * getAdminUsersList), made failure-visible for the mirror
+     * fallback: null ONLY when the main list query failed. The
+     * owner-10001 top-up query keeps its long-standing tolerance —
+     * its failure never fails the list.
+     */
+    private suspend fun fetchAdminUsersFromFirestore(limit: Int): List<WesalUser>? {
         val snap = runCatching {
             firestore.collection(Constants.COLLECTION_USERS)
                 .orderBy("createdAt", Query.Direction.DESCENDING)
                 .limit(limit.toLong().coerceIn(20L, 400L))
                 .get()
                 .await()
-        }.getOrNull() ?: return emptyList()
+        }.getOrNull() ?: return null
         val byUid = linkedMapOf<String, WesalUser>()
         // Always ensure Super Admin 10001 appears at the top of the list even if older than the limit window
         runCatching {
@@ -3467,6 +3480,52 @@ class UserRepositoryImpl @Inject constructor(
             byUid.putIfAbsent(u.uid, u)
         }
         return byUid.values.toList()
+    }
+
+    /**
+     * Round 32: failure-aware users-list load (see the interface
+     * contract). The mirror list is paged from admin-directory in
+     * server-capped pages of 100 until the requested limit is met or
+     * a short page says the mirror is exhausted; any page failing
+     * fails the whole mirror load (a partial mirror list presented
+     * as complete would be its own fabrication).
+     */
+    override suspend fun loadAdminUsers(limit: Int): AdminMirrorFallbackLogic.UsersDisplay {
+        if (!getCurrentAdminPermissions().hasAnyAccess()) {
+            return AdminMirrorFallbackLogic.UsersDisplay(
+                users = emptyList(),
+                source = AdminMirrorFallbackLogic.ListSource.FIRESTORE
+            )
+        }
+        val firestoreUsers = fetchAdminUsersFromFirestore(limit)
+        val mirrorUsers = if (firestoreUsers == null) {
+            runCatching {
+                val wanted = limit.coerceIn(1, 400)
+                val acc = mutableListOf<WesalUser>()
+                var offset = 0
+                while (acc.size < wanted) {
+                    val page = adminDirectory.fetchUsers(
+                        limit = minOf(100, wanted - acc.size),
+                        offset = offset,
+                        query = ""
+                    )
+                    acc += page
+                    if (page.size < 100) break
+                    offset += page.size
+                }
+                acc
+            }.getOrNull()
+        } else {
+            null
+        }
+        return AdminMirrorFallbackLogic.usersDisplay(firestoreUsers, mirrorUsers)
+    }
+
+    override suspend fun searchAdminMirrorUsers(query: String): List<WesalUser> {
+        if (!getCurrentAdminPermissions().hasAnyAccess()) return emptyList()
+        return runCatching {
+            adminDirectory.fetchUsers(limit = 100, offset = 0, query = query.trim())
+        }.getOrDefault(emptyList())
     }
 
     override suspend fun adminSearchUsers(query: String): List<WesalUser> {
@@ -3569,16 +3628,30 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun computeAdminStats(): AdminDashboardStats {
         if (!getCurrentAdminPermissions().hasAnyAccess()) return AdminDashboardStats()
-        // Round 4 (P2-11): the stats used to be computed over a single limit(500)
-        // fetch, silently capping every count at the first 500 accounts. The users
-        // collection is now walked in limit(500) + startAfter cursor pages and the
-        // exact same derived counting below runs over the full set. A Firestore
-        // aggregate count() query is supported by the pinned SDK (Firebase BoM
-        // 33.6.0 → firebase-firestore 25.x, well past the 24.4 / BoM 31.2 floor)
-        // but was deliberately NOT used here: most dashboard numbers are DERIVED
-        // (online = heartbeat-TTL effective presence, banned = positive-ban-only
-        // verdict, verified = expiry-aware), which a raw aggregate count over
-        // stored fields cannot reproduce — pagination preserves the exact numbers.
+        val users = fetchStatsUsers() ?: return AdminDashboardStats()
+        return statsFromUsers(users)
+    }
+
+    /**
+     * Round 32: the statistics user walk (extracted verbatim from
+     * computeAdminStats), made failure-visible for the mirror
+     * fallback: returns null ONLY when the FIRST page fetch failed —
+     * the case the old code rendered as an all-zero dashboard. A
+     * later page failing keeps the long-standing behavior of
+     * computing over the pages that did load (non-null result).
+     *
+     * Round 4 (P2-11): the stats used to be computed over a single limit(500)
+     * fetch, silently capping every count at the first 500 accounts. The users
+     * collection is now walked in limit(500) + startAfter cursor pages and the
+     * exact same derived counting below runs over the full set. A Firestore
+     * aggregate count() query is supported by the pinned SDK (Firebase BoM
+     * 33.6.0 → firebase-firestore 25.x, well past the 24.4 / BoM 31.2 floor)
+     * but was deliberately NOT used here: most dashboard numbers are DERIVED
+     * (online = heartbeat-TTL effective presence, banned = positive-ban-only
+     * verdict, verified = expiry-aware), which a raw aggregate count over
+     * stored fields cannot reproduce — pagination preserves the exact numbers.
+     */
+    private suspend fun fetchStatsUsers(): List<WesalUser>? {
         val users = mutableListOf<WesalUser>()
         var statsLastDoc: DocumentSnapshot? = null
         while (true) {
@@ -3586,7 +3659,7 @@ class UserRepositoryImpl @Inject constructor(
             if (statsLastDoc != null) pageQuery = pageQuery.startAfter(statsLastDoc!!)
             val pageSnap = runCatching { pageQuery.get().await() }.getOrNull()
             if (pageSnap == null) {
-                if (users.isEmpty()) return AdminDashboardStats()
+                if (users.isEmpty()) return null
                 break
             }
             if (pageSnap.isEmpty) break
@@ -3594,7 +3667,11 @@ class UserRepositoryImpl @Inject constructor(
             users += pageSnap.documents.map { it.toWesalUser(includePrivateUnredacted = true) }
             if (pageSnap.size() < 500) break
         }
+        return users
+    }
 
+    /** The exact derived counting computeAdminStats has always run. */
+    private fun statsFromUsers(users: List<WesalUser>): AdminDashboardStats {
         val now = System.currentTimeMillis()
         val dayMs = 24L * 60L * 60L * 1000L
 
@@ -3615,6 +3692,33 @@ class UserRepositoryImpl @Inject constructor(
             hiddenCount = users.count { it.hiddenFromSearch },
             verifiedCount = users.count { it.isVerified }
         )
+    }
+
+    /**
+     * Round 32: failure-aware statistics load (see the interface
+     * contract). The Firestore walk runs exactly as computeAdminStats;
+     * only its first-page failure — the old fabricated-zeros case —
+     * engages the admin-directory mirror, and only the fields the
+     * mirror can honestly support are filled (AdminMirrorFallbackLogic
+     * marks ban/hidden/deleted unavailable). Both loads failing
+     * returns null: the panel shows its honest unavailable state.
+     */
+    override suspend fun loadAdminStats(): AdminMirrorFallbackLogic.StatsDisplay? {
+        if (!getCurrentAdminPermissions().hasAnyAccess()) {
+            return AdminMirrorFallbackLogic.StatsDisplay(
+                stats = AdminDashboardStats(),
+                fromMirror = false,
+                unavailableFields = emptySet()
+            )
+        }
+        val firestoreUsers = fetchStatsUsers()
+        val firestoreStats = firestoreUsers?.let { statsFromUsers(it) }
+        val mirrorStats = if (firestoreStats == null) {
+            runCatching { adminDirectory.fetchStats() }.getOrNull()
+        } else {
+            null
+        }
+        return AdminMirrorFallbackLogic.statsDisplay(firestoreStats, mirrorStats)
     }
 
     override suspend fun setAccountVerification(

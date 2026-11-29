@@ -315,6 +315,31 @@ class AdminVerificationViewModel @Inject constructor(
     private val _stats = MutableStateFlow(AdminDashboardStats())
     val stats: StateFlow<AdminDashboardStats> = _stats.asStateFlow()
 
+    // Round 32: provenance + honesty state for the statistics and
+    // the users list (admin-directory mirror fallback). fromMirror =
+    // the numbers/list on screen came from the Supabase mirror
+    // because the Firestore load failed; unavailableFields = stats
+    // the mirror cannot support (rendered «—», never 0);
+    // statsUnavailable / usersUnavailable = BOTH loads failed, so
+    // the sections render an honest "could not load" note instead of
+    // fabricated zeros / an apparently-empty user base.
+    private val _statsFromMirror = MutableStateFlow(false)
+    val statsFromMirror: StateFlow<Boolean> = _statsFromMirror.asStateFlow()
+
+    private val _statsUnavailableFields =
+        MutableStateFlow<Set<com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField>>(emptySet())
+    val statsUnavailableFields: StateFlow<Set<com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField>> =
+        _statsUnavailableFields.asStateFlow()
+
+    private val _statsUnavailable = MutableStateFlow(false)
+    val statsUnavailable: StateFlow<Boolean> = _statsUnavailable.asStateFlow()
+
+    private val _usersFromMirror = MutableStateFlow(false)
+    val usersFromMirror: StateFlow<Boolean> = _usersFromMirror.asStateFlow()
+
+    private val _usersUnavailable = MutableStateFlow(false)
+    val usersUnavailable: StateFlow<Boolean> = _usersUnavailable.asStateFlow()
+
     private val _users = MutableStateFlow<List<WesalUser>>(emptyList())
     val users: StateFlow<List<WesalUser>> = _users.asStateFlow()
 
@@ -400,12 +425,45 @@ class AdminVerificationViewModel @Inject constructor(
     /** Round 13 (Item A): re-fetch ONLY the users list (bulk global ops). */
     private fun refreshUsersOnly() {
         viewModelScope.launch {
-            runCatching {
-                val allUsers = userRepository.getAdminUsersList(limit = 250)
-                _users.value = allUsers
-                if (_searchQuery.value.isBlank()) _searchResults.value = allUsers
-            }
+            runCatching { applyUsersDisplay(userRepository.loadAdminUsers(limit = 250)) }
         }
+    }
+
+    /**
+     * Round 32: applies a failure-aware users-list load (Firestore,
+     * mirror fallback, or honest unavailable) to the list state.
+     */
+    private fun applyUsersDisplay(
+        display: com.wesal.messenger.core.util.AdminMirrorFallbackLogic.UsersDisplay
+    ) {
+        _users.value = display.users
+        _usersFromMirror.value =
+            display.source == com.wesal.messenger.core.util.AdminMirrorFallbackLogic.ListSource.MIRROR
+        _usersUnavailable.value =
+            display.source == com.wesal.messenger.core.util.AdminMirrorFallbackLogic.ListSource.UNAVAILABLE
+        if (_searchQuery.value.isBlank()) _searchResults.value = display.users
+    }
+
+    /**
+     * Round 32: applies a failure-aware statistics load. A null
+     * display means BOTH Firestore and the mirror failed — the
+     * previous numbers are left untouched on screen (never zeroed)
+     * and the unavailable flag makes the sections say so honestly.
+     */
+    private fun applyStatsDisplay(
+        display: com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatsDisplay?
+    ) {
+        if (display == null) {
+            _statsUnavailable.value = true
+            _statsFromMirror.value = false
+            _statsUnavailableFields.value =
+                com.wesal.messenger.core.util.AdminMirrorFallbackLogic.ALL_FIELDS
+            return
+        }
+        _stats.value = display.stats
+        _statsFromMirror.value = display.fromMirror
+        _statsUnavailableFields.value = display.unavailableFields
+        _statsUnavailable.value = false
     }
 
     // §9.6: last official-chat/channel photo set from the identity editor card.
@@ -436,12 +494,8 @@ class AdminVerificationViewModel @Inject constructor(
         runOp("refresh") {
             if (!hasPanelAccess() && !userRepository.isSuperAdmin()) return@runOp
             _busy.value = true
-            runCatching { _stats.value = userRepository.computeAdminStats() }
-            runCatching {
-                val allUsers = userRepository.getAdminUsersList(limit = 250)
-                _users.value = allUsers
-                if (_searchQuery.value.isBlank()) _searchResults.value = allUsers
-            }
+            runCatching { applyStatsDisplay(userRepository.loadAdminStats()) }
+            runCatching { applyUsersDisplay(userRepository.loadAdminUsers(limit = 250)) }
             runCatching { _welcomeConfig.value = userRepository.getWelcomeConfig() }
             runCatching { _globalCustomerFrameEnabled.value = userRepository.getGlobalCustomerFrameEnabled() }
             runCatching {
@@ -506,6 +560,12 @@ class AdminVerificationViewModel @Inject constructor(
             val trimmed = q.trim()
             _searchResults.value = if (trimmed.isBlank()) {
                 _users.value
+            } else if (_usersFromMirror.value) {
+                // Round 32: while the list is mirror-sourced (Firestore
+                // unreachable), search is served by the same mirror —
+                // the Firestore search would only fail into an empty
+                // result that reads as "no such account".
+                runCatching { userRepository.searchAdminMirrorUsers(trimmed) }.getOrDefault(emptyList())
             } else {
                 runCatching { userRepository.adminSearchUsers(trimmed) }.getOrDefault(emptyList())
             }
@@ -1273,6 +1333,11 @@ fun AdminVerificationScreen(
     val appUpdateConfig by viewModel.appUpdateConfig.collectAsStateWithLifecycle()
     val subscriptionRequests by viewModel.subscriptionRequests.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val statsFromMirror by viewModel.statsFromMirror.collectAsStateWithLifecycle()
+    val statsUnavailableFields by viewModel.statsUnavailableFields.collectAsStateWithLifecycle()
+    val statsUnavailable by viewModel.statsUnavailable.collectAsStateWithLifecycle()
+    val usersFromMirror by viewModel.usersFromMirror.collectAsStateWithLifecycle()
+    val usersUnavailable by viewModel.usersUnavailable.collectAsStateWithLifecycle()
     val users by viewModel.users.collectAsStateWithLifecycle()
     val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -1483,6 +1548,9 @@ fun AdminVerificationScreen(
             when (currentSection) {
                 AdminSection.OVERVIEW -> AdminOverviewSection(
                     stats = stats,
+                    statsFromMirror = statsFromMirror,
+                    statsUnavailableFields = statsUnavailableFields,
+                    statsUnavailable = statsUnavailable,
                     reports = reports,
                     channels = channels,
                     allowedSections = allowedSections,
@@ -1500,6 +1568,9 @@ fun AdminVerificationScreen(
 
                 AdminSection.STATISTICS -> AdminStatisticsSection(
                     stats = stats,
+                    statsFromMirror = statsFromMirror,
+                    statsUnavailableFields = statsUnavailableFields,
+                    statsUnavailable = statsUnavailable,
                     onSelectFilter = { filter ->
                         activeUserFilter = filter
                         currentSection = AdminSection.USERS
@@ -1531,6 +1602,21 @@ fun AdminVerificationScreen(
                                     label = { Text(f.labelAr, maxLines = 1) }
                                 )
                             }
+                        }
+                        if (usersUnavailable) {
+                            Text(
+                                "تعذر تحميل قائمة الحسابات — فايربيز والمرآة الاحتياطية غير متاحين حاليًا. القائمة الفارغة لا تعني عدم وجود حسابات؛ أعد المحاولة بعد قليل.",
+                                color = palette.error,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        } else if (usersFromMirror) {
+                            Text(
+                                "القائمة معروضة من المرآة الاحتياطية (Supabase) لأن فايربيز غير متاح حاليًا — بيانات العرض فقط، وإجراءات الإدارة تُنفذ على فايربيز عند عودته.",
+                                color = palette.warning,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
                         }
                         AdminUsersListSection(
                             busyOps = busyOps,
@@ -2228,6 +2314,9 @@ fun AdminVerificationScreen(
 @Composable
 private fun AdminOverviewSection(
     stats: AdminDashboardStats,
+    statsFromMirror: Boolean = false,
+    statsUnavailableFields: Set<com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField> = emptySet(),
+    statsUnavailable: Boolean = false,
     reports: List<AdminReportRecord>,
     channels: List<WesalChannel>,
     allowedSections: List<AdminSection>,
@@ -2239,12 +2328,39 @@ private fun AdminOverviewSection(
 ) {
     val palette = WesalColors.current
     val openReports = reports.count { it.status == "NEW" || it.status == "IN_REVIEW" }
+    // Round 32: a statistic that could not be loaded renders «—»,
+    // never a fabricated 0 (see AdminMirrorFallbackLogic).
+    val totalText = if (statsUnavailable) "—" else stats.totalAccounts.toString()
+    val onlineText = if (statsUnavailable) "—" else stats.onlineNowCount.toString()
+    val verifiedText = if (statsUnavailable ||
+        com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.VERIFIED in statsUnavailableFields
+    ) "—" else stats.verifiedCount.toString()
+    val bannedText = if (statsUnavailable ||
+        com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.BANNED in statsUnavailableFields
+    ) "—" else stats.bannedCount.toString()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (statsUnavailable) {
+            item {
+                Text(
+                    "تعذر تحميل الإحصائيات — فايربيز والمرآة الاحتياطية غير متاحين حاليًا. الأرقام غير المعروضة لا تعني صفرًا؛ أعد المحاولة بعد قليل.",
+                    color = palette.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        } else if (statsFromMirror) {
+            item {
+                Text(
+                    "الإحصائيات معروضة من المرآة الاحتياطية (Supabase) لأن فايربيز غير متاح حاليًا — بعض الأرقام (المحظورة) غير متاحة من المرآة وتظهر «—».",
+                    color = palette.warning,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = palette.surfaceElevated),
@@ -2276,16 +2392,16 @@ private fun AdminOverviewSection(
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                AdminKpiCard("إجمالي الحسابات", stats.totalAccounts.toString(), palette.turquoise, Modifier.weight(1f)) { onJumpTo(AdminSection.USERS) }
-                AdminKpiCard("متصلون الآن", stats.onlineNowCount.toString(), palette.emerald, Modifier.weight(1f)) { onJumpTo(AdminSection.ONLINE_NOW) }
+                AdminKpiCard("إجمالي الحسابات", totalText, palette.turquoise, Modifier.weight(1f)) { onJumpTo(AdminSection.USERS) }
+                AdminKpiCard("متصلون الآن", onlineText, palette.emerald, Modifier.weight(1f)) { onJumpTo(AdminSection.ONLINE_NOW) }
                 AdminKpiCard("بلاغات مفتوحة", openReports.toString(), if (openReports > 0) palette.error else palette.textSecondary, Modifier.weight(1f)) { onJumpTo(AdminSection.REPORTS) }
             }
         }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                AdminKpiCard("حسابات موثقة", stats.verifiedCount.toString(), palette.verifiedBlue, Modifier.weight(1f)) { onJumpTo(AdminSection.VERIFICATION_APPEARANCE) }
-                AdminKpiCard("محظورة", stats.bannedCount.toString(), palette.warning, Modifier.weight(1f)) { onJumpTo(AdminSection.BANS_WARNINGS) }
+                AdminKpiCard("حسابات موثقة", verifiedText, palette.verifiedBlue, Modifier.weight(1f)) { onJumpTo(AdminSection.VERIFICATION_APPEARANCE) }
+                AdminKpiCard("محظورة", bannedText, palette.warning, Modifier.weight(1f)) { onJumpTo(AdminSection.BANS_WARNINGS) }
                 AdminKpiCard("القنوات", channels.size.toString(), palette.turquoise, Modifier.weight(1f)) { onJumpTo(AdminSection.CHANNELS) }
             }
         }
@@ -2344,40 +2460,82 @@ private fun AdminKpiCard(
 @Composable
 private fun AdminStatisticsSection(
     stats: AdminDashboardStats,
+    statsFromMirror: Boolean = false,
+    statsUnavailableFields: Set<com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField> = emptySet(),
+    statsUnavailable: Boolean = false,
     onSelectFilter: (AdminUserFilter) -> Unit
 ) {
     val palette = WesalColors.current
     val rows = listOf(
-        Triple("إجمالي الحسابات المسجلة", stats.totalAccounts, AdminUserFilter.ALL),
-        Triple("المتصلون الآن (Heartbeat حي)", stats.onlineNowCount, AdminUserFilter.ONLINE),
-        Triple("غير متصلين حاليًا", stats.offlineCount, AdminUserFilter.OFFLINE),
-        Triple("المسجلون اليوم (24 ساعة)", stats.newTodayCount, AdminUserFilter.NEW_TODAY),
-        Triple("المسجلون خلال يومين", stats.newTwoDaysCount, AdminUserFilter.NEW_2DAYS),
-        Triple("المسجلون خلال أسبوع", stats.newWeekCount, AdminUserFilter.NEW_WEEK),
-        Triple("المسجلون خلال شهر", stats.newMonthCount, AdminUserFilter.NEW_MONTH),
-        Triple("النشطون اليوم", stats.activeTodayCount, AdminUserFilter.ACTIVE_TODAY),
-        Triple("النشطون خلال أسبوع", stats.activeWeekCount, AdminUserFilter.ACTIVE_WEEK),
-        Triple("النشطون خلال شهر", stats.activeMonthCount, AdminUserFilter.ACTIVE_MONTH),
-        Triple("الحسابات الموثقة", stats.verifiedCount, AdminUserFilter.VERIFIED),
-        Triple("الحسابات المحظورة", stats.bannedCount, AdminUserFilter.BANNED),
-        Triple("الحسابات المخفية من البحث", stats.hiddenCount, AdminUserFilter.HIDDEN),
-        Triple("الحسابات المحذوفة", stats.deletedCount, AdminUserFilter.DELETED)
+        Triple("إجمالي الحسابات المسجلة", stats.totalAccounts, AdminUserFilter.ALL) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.TOTAL,
+        Triple("المتصلون الآن (Heartbeat حي)", stats.onlineNowCount, AdminUserFilter.ONLINE) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.ONLINE,
+        Triple("غير متصلين حاليًا", stats.offlineCount, AdminUserFilter.OFFLINE) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.OFFLINE,
+        Triple("المسجلون اليوم (24 ساعة)", stats.newTodayCount, AdminUserFilter.NEW_TODAY) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.NEW_TODAY,
+        Triple("المسجلون خلال يومين", stats.newTwoDaysCount, AdminUserFilter.NEW_2DAYS) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.NEW_TWO_DAYS,
+        Triple("المسجلون خلال أسبوع", stats.newWeekCount, AdminUserFilter.NEW_WEEK) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.NEW_WEEK,
+        Triple("المسجلون خلال شهر", stats.newMonthCount, AdminUserFilter.NEW_MONTH) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.NEW_MONTH,
+        Triple("النشطون اليوم", stats.activeTodayCount, AdminUserFilter.ACTIVE_TODAY) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.ACTIVE_TODAY,
+        Triple("النشطون خلال أسبوع", stats.activeWeekCount, AdminUserFilter.ACTIVE_WEEK) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.ACTIVE_WEEK,
+        Triple("النشطون خلال شهر", stats.activeMonthCount, AdminUserFilter.ACTIVE_MONTH) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.ACTIVE_MONTH,
+        Triple("الحسابات الموثقة", stats.verifiedCount, AdminUserFilter.VERIFIED) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.VERIFIED,
+        Triple("الحسابات المحظورة", stats.bannedCount, AdminUserFilter.BANNED) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.BANNED,
+        Triple("الحسابات المخفية من البحث", stats.hiddenCount, AdminUserFilter.HIDDEN) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.HIDDEN,
+        Triple("الحسابات المحذوفة", stats.deletedCount, AdminUserFilter.DELETED) to
+            com.wesal.messenger.core.util.AdminMirrorFallbackLogic.StatField.DELETED
     )
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (statsUnavailable) {
+            item {
+                Text(
+                    "تعذر تحميل الإحصائيات — فايربيز والمرآة الاحتياطية غير متاحين حاليًا. عدم ظهور الأرقام لا يعني أنها صفر؛ أعد المحاولة بعد قليل.",
+                    color = palette.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        } else if (statsFromMirror) {
+            item {
+                Text(
+                    "هذه الأرقام معروضة من المرآة الاحتياطية (Supabase) لأن فايربيز غير متاح حاليًا. الإحصائيات التي لا تحملها المرآة (المحظورة / المخفية / المحذوفة) تظهر «—» بدل رقم غير حقيقي.",
+                    color = palette.warning,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
         item {
             Text("اضغط على أي إحصائية لفتح قائمة الحسابات المطابقة لها", color = palette.turquoise, style = MaterialTheme.typography.labelMedium)
         }
-        items(rows) { (label, count, filter) ->
+        items(rows) { (triple, field) ->
+            val (label, count, filter) = triple
+            // Round 32: an unavailable statistic renders «—» and is
+            // not tappable — never a fabricated 0 that drills into an
+            // empty filtered list.
+            val available = !statsUnavailable && field !in statsUnavailableFields
             Card(
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onSelectFilter(filter) }
+                    .then(
+                        if (available) Modifier.clickable { onSelectFilter(filter) }
+                        else Modifier
+                    )
             ) {
                 Row(
                     modifier = Modifier
@@ -2388,8 +2546,15 @@ private fun AdminStatisticsSection(
                 ) {
                     Text(label, color = palette.textPrimary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(count.toString(), color = palette.emerald, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(18.dp))
+                        Text(
+                            if (available) count.toString() else "—",
+                            color = if (available) palette.emerald else palette.textMuted,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        if (available) {
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
             }

@@ -87,6 +87,11 @@ function displayRow(row: Record<string, unknown>) {
     photoRemovedBg: row.photo_removed_bg === true,
     onlineHidden: row.online_hidden === true,
     lastSeenHidden: row.last_seen_hidden === true,
+    // Round 32 (additive): the account's Firestore registration time,
+    // published by the owner's own client; 0 on rows published before
+    // r32. Consumed by the admin-directory stats; harmless to older
+    // clients, which ignore unknown fields.
+    createdAtMs: typeof row.created_at_ms === "number" ? row.created_at_ms : 0,
     updatedAtMs: tsMs(row.updated_at),
   };
 }
@@ -113,6 +118,31 @@ Deno.serve(async (req: Request) => {
   if (op === "upsert") {
     const profile = (body.profile ?? {}) as Record<string, unknown>;
     const phoneHash = str(profile.phoneHash, 64);
+    // Round 32 (additive): registration time is write-stable — a
+    // publish carrying 0 (a client whose Firestore doc read lacked
+    // the field) must never erase a value an earlier publish stored,
+    // so the stored value only ever moves UP to the max seen.
+    let createdAtMs = num(profile.createdAtMs);
+    if (createdAtMs > 0) {
+      const { data: existing } = await supabase
+        .from("profile_mirrors")
+        .select("created_at_ms")
+        .eq("firebase_uid", uid)
+        .maybeSingle();
+      const stored = existing && typeof existing.created_at_ms === "number"
+        ? existing.created_at_ms
+        : 0;
+      if (stored > createdAtMs) createdAtMs = stored;
+    } else {
+      const { data: existing } = await supabase
+        .from("profile_mirrors")
+        .select("created_at_ms")
+        .eq("firebase_uid", uid)
+        .maybeSingle();
+      createdAtMs = existing && typeof existing.created_at_ms === "number"
+        ? existing.created_at_ms
+        : 0;
+    }
     const row: Record<string, unknown> = {
       firebase_uid: uid,
       profile_completed: bool(profile.profileCompleted),
@@ -144,6 +174,7 @@ Deno.serve(async (req: Request) => {
       photo_removed_bg: bool(profile.photoRemovedBg),
       online_hidden: bool(profile.onlineHidden),
       last_seen_hidden: bool(profile.lastSeenHidden),
+      created_at_ms: createdAtMs,
       updated_at: new Date().toISOString(),
     };
     const { error } = await supabase

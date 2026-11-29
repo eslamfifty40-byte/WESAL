@@ -577,3 +577,25 @@ revoke all on function public.rpc_call_restart_offer(text, text, text)
   from public, anon, authenticated;
 grant execute on function public.rpc_call_restart_offer(text, text, text)
   to service_role;
+
+-- =====================================================================
+-- Stage 5 (r32): admin-directory support. ADDITIVE ONLY — one new
+-- optional column on profile_mirrors; existing rows keep working
+-- (they read created_at_ms = 0, "registration time unknown", and the
+-- admin stats windows exclude them exactly like the Firestore path
+-- excludes docs with createdAt = 0). No table is altered
+-- destructively, no data is rewritten, RLS posture is unchanged
+-- (profile_mirrors already has RLS on with no anon/authenticated
+-- policies — service role only, behind the Edge Functions).
+--
+-- created_at_ms carries the account's Firestore `createdAt`
+-- (registration time), published by the owner's own client through
+-- the profile-mirror upsert. The profile-mirror function treats it
+-- as write-stable: a stored value only ever moves up to the max a
+-- publish has carried, so a publish that read 0 can never erase it.
+-- The admin-directory function reads it for the panel's
+-- registered-today / 2-days / week / month statistics while
+-- Firestore is unreachable.
+-- =====================================================================
+alter table public.profile_mirrors
+  add column if not exists created_at_ms bigint not null default 0;

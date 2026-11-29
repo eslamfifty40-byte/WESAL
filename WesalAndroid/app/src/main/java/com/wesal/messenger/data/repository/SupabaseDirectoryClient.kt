@@ -50,6 +50,11 @@ class SupabaseDirectoryClient @Inject constructor(
             .put("coverUrl", MirrorPublishLogic.mirrorSafeMediaUrl(user.coverUrl))
             .put("publicId", user.publicId)
             .put("numericId", user.numericId)
+            // Round 32 (additive): the account's registration time
+            // from its Firestore doc, for the admin-directory stats.
+            // The function treats it as write-stable (max wins), so
+            // publishing 0 can never erase a stored value.
+            .put("createdAtMs", user.createdAt)
             .put("bio", user.bio)
             .put("isVerified", user.isVerified)
             .put("verificationType", user.verificationType)
@@ -122,6 +127,7 @@ class SupabaseDirectoryClient @Inject constructor(
                 lastSeenHidden = row.optBoolean("lastSeenHidden"),
                 profileCompleted = row.optBoolean("profileCompleted"),
                 phoneHash = row.optString("phoneHash"),
+                createdAtMs = row.optLong("createdAtMs"),
                 updatedAtMs = row.optLong("updatedAtMs")
             )
         }
