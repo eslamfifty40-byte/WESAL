@@ -129,7 +129,7 @@ video{width:100%;height:100%;max-height:calc(100vh - 84px);background:#000}
     <input id="codeInput" class="code-input" type="text" placeholder="WTV-XXXXXX" autocomplete="off" autocapitalize="characters" dir="ltr">
     <button id="activateBtn" class="btn-main">تفعيل وفتح القنوات ←</button>
     <div id="lockErr" class="err">الكود ده مش صح. تأكد إنك كاتبه زي ما وصلك بالحروف والأرقام بالظبط، وجرّب تاني.</div>
-    <p class="hint">للمالك للتجربة: الكود الحالي المسجّل هو <code>WTV-UF1E7K</code><br>بعد التفعيل مرة واحدة، الجهاز هيفتكر الكود ومش هتكتبه تاني.</p>
+    <p class="hint">الكود بيوصلك من بوت WESAL TV على تيليجرام.<br>بعد التفعيل مرة واحدة، الجهاز هيفتكر الكود ومش هتكتبه تاني.</p>
   </div>
 </div>
 
@@ -205,9 +205,11 @@ video{width:100%;height:100%;max-height:calc(100vh - 84px);background:#000}
 </div>
 
 <script>
-var VALID_CODE = "WTV-UF1E7K";
-var EXPIRY = "2026-12-29";
+var CODES = {"WTV-UF1E7K":"2026-12-29","WTV-I2MEY7":"2026-12-29"};
 var LS_KEY = "wesal_tv_file_code";
+// Live code list published next to this page; refreshed by the bot sync.
+fetch("codes.json",{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){ if(j&&typeof j==="object") CODES=j; }).catch(function(){});
+function codeExpiry(v){ return CODES[v]||null; }
 
 var CHANNELS = [
 {name:"MBC مصر",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr/956eac069c78a35d47245db6cdbb1575/index.m3u8",logo:"https://i.imgur.com/o2elx0u.png"},
@@ -259,7 +261,7 @@ var hls=null;
 var lastFocused=null;
 
 function isActivated(){
-  try{ return localStorage.getItem(LS_KEY)===VALID_CODE; }catch(e){ return false; }
+  try{ var v=localStorage.getItem(LS_KEY); var exp=v&&codeExpiry(v); return !!exp && new Date()<=new Date(exp+"T23:59:59"); }catch(e){ return false; }
 }
 function showHome(){
   lockView.classList.add('hidden'); playerView.classList.add('hidden'); homeView.classList.remove('hidden');
@@ -273,11 +275,12 @@ function showLock(){
 function tryActivate(){
   var v=(document.getElementById('codeInput').value||'').trim().toUpperCase();
   var err=document.getElementById('lockErr');
-  if(v===VALID_CODE){
+  var expStr=codeExpiry(v);
+  if(expStr){
     // expiry check
-    var today=new Date(); var exp=new Date(EXPIRY+"T23:59:59");
-    if(today>exp){ err.textContent="الكود ده انتهى في 29-12-2026. اطلب كود جديد من البوت."; err.style.display='block'; return; }
-    try{ localStorage.setItem(LS_KEY, VALID_CODE); }catch(e){}
+    var today=new Date(); var exp=new Date(expStr+"T23:59:59");
+    if(today>exp){ err.textContent="الكود ده انتهى. اطلب كود جديد من البوت."; err.style.display='block'; return; }
+    try{ localStorage.setItem(LS_KEY, v); }catch(e){}
     err.style.display='none'; showHome();
   } else { err.style.display='block'; }
 }
