@@ -111,8 +111,13 @@ video{width:100%;height:100%;max-height:calc(100vh - 84px);background:#000}
 .player-note{padding:12px 18px;background:#0a0d16;color:var(--muted);font-size:14px;line-height:1.8;border-top:1px solid #1e2538}
 .hidden{display:none !important}
 </style>
+<style>
+#sbTrack{position:fixed;left:4px;top:76px;bottom:14px;width:7px;background:rgba(255,255,255,.10);border-radius:4px;z-index:60;display:none}
+#sbThumb{position:absolute;left:0;width:100%;background:#38bdf8;border-radius:4px;min-height:36px}
+</style>
 </head>
 <body>
+<div id="sbTrack"><div id="sbThumb"></div></div>
 
 <!-- LOCK -->
 <div id="lockView" class="lock-wrap">
@@ -255,7 +260,6 @@ var CHANNELS = [
 {name:"MBC Bollywood",cat:"أفلام",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-bollywood/546eb40d7dcf9a209255dd2496903764/index.m3u8",logo:"https://i.imgur.com/TTAGFHG.png",f:"MBC"},
 {name:"الأردن الرياضية",cat:"رياضة",stream:"https://jrtv-live.ercdn.net/jordansporthd/jordansporthd.m3u8",logo:"https://i.imgur.com/2EmrZPQ.png",f:"رياضة"},
 {name:"الوطنية التونسية 2",cat:"بث مباشر",stream:"https://sw1.tanitweb.net/TunisiaTV/_definst_/watania2/playlist.m3u8?DVR",logo:"https://i.imgur.com/kgkrD3V.png",f:"قنوات عربية"},
-{name:"الحياة",cat:"بث مباشر",stream:"https://cdn3.wowza.com/5/OE5HREpIcEkySlNT/alhayat-live/ngrp:livestream_all/playlist.m3u8",logo:"https://i.imgur.com/M8ZuzeB.png",f:"الحياة"},
 {name:"MBC 1",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1/15cf99af5de54063fdabfefe66adc075/index.m3u8",logo:"https://i.imgur.com/CiA3plN.png",f:"MBC"},
 {name:"MBC 4",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-4/24f134f1cd63db9346439e96b86ca6ed/index.m3u8",logo:"https://i.imgur.com/BcXASJp.png",f:"MBC"},
 {name:"MBC 5",cat:"بث مباشر",stream:"https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab26cb13e9b/index.m3u8",logo:"https://i.imgur.com/fRWaDyF.png",f:"MBC"},
@@ -508,7 +512,16 @@ var CHANNELS = [
 {name:"Welat TV",cat:"\u0628\u062b \u0645\u0628\u0627\u0634\u0631",stream:"https://stream.badinan.xyz/welat/tv/playlist.m3u8",logo:"https://avatars.githubusercontent.com/u/213803648?s=400&u=e27c09d39f813b9698de9c6559cbf7f196bf6fce&v=4",f:"أخبار"},
 {name:"Yemen Today TV",cat:"\u0628\u062b \u0645\u0628\u0627\u0634\u0631",stream:"https://video.yementdy.tv/hls/yementoday.m3u8",logo:"https://i.imgur.com/8TzcJu5.png",f:"قنوات عربية"},
 {name:"Zagros TV (Iraq)",cat:"\u0628\u062b \u0645\u0628\u0627\u0634\u0631",stream:"https://hlspackager.akamaized.net/live/DB/ZAGROS_TV/HLS/ZAGROS_TV.m3u8",logo:"https://i.imgur.com/9Mspf32.png",f:"قنوات عربية"},
-{name:"إذاعة القرآن الكريم — القاهرة",cat:"\u0628\u062b \u0645\u0628\u0627\u0634\u0631",stream:"https://stream.radiojar.com/8s5u5tpdtwzuv",logo:"",f:"القرآن الكريم"}
+{name:"إذاعة القرآن الكريم — القاهرة",cat:"\u0628\u062b \u0645\u0628\u0627\u0634\u0631",stream:"https://stream.radiojar.com/8s5u5tpdtwzuv",logo:"",f:"القرآن الكريم"},
+{name:"Payam TV",cat:"بث مباشر",stream:"https://hlspackager.akamaized.net/live/DB/PAYAM_TV/HLS/PAYAM_TV.m3u8",logo:"https://i.imgur.com/qySEibb.png",f:"قنوات عربية"},
+{name:"Rudaw TV",cat:"بث مباشر",stream:"https://hlspackager.akamaized.net/live/DB/RUDAW/HLS/RUDAW.m3u8",logo:"https://i.imgur.com/Zo3IWOn.png",f:"أخبار"},
+{name:"سبيستون",cat:"بث مباشر",stream:"https://live-uae-next.spacetoongo.com/ST_MENA_NEXT/hls/r9p2hjipmw2kl.m3u8",logo:"https://upload.wikimedia.org/wikipedia/en/2/2b/Spacetoon_logo.png",f:"أطفال وكرتون"},
+{name:"Waar TV",cat:"بث مباشر",stream:"https://hlspackager.akamaized.net/live/DB/WAAR_HD/HLS/WAAR_HD.m3u8",logo:"https://i.imgur.com/rK0y02d.png",f:"قنوات عربية"},
+{name:"العراقية الكردية",cat:"بث مباشر",stream:"https://imn-live.esite-lab.com/hls/iraqia-kurdish.m3u8",logo:"https://gateway.esite-lab.com/file-storage/api/v1/public/uploads/2025/3/8/7a8a2548d8e5850e87066d2e573796189.png",f:"قنوات عربية"},
+{name:"Avar TV",cat:"بث مباشر",stream:"https://avr.host247.net/live/AvarTv/playlist.m3u8",logo:"https://i.imgur.com/JazFBkW.jpeg",f:"قنوات عربية"},
+{name:"الإيمان العراقية",cat:"بث مباشر",stream:"https://avr.host247.net/live/emantv/playlist.m3u8",logo:"https://i.imgur.com/QmgaPSi.png",f:"دينية"},
+{name:"المشهد",cat:"بث مباشر",stream:"https://amg30483-amg30483c23-amgplt0794.playout.now3.amagi.tv/ts-ap-s1-n1/playlist/amg30483-amg30483c23-amgplt0794/playlist.m3u8?ads.appname=[APP_NAME]&ads.appstoreurl=[APP_STOREURL]&ads.appversion=[APP_VERSION]&ads.bundleid=[APP_BUNDLE]&ads.coppa=0&ads.country=[COUNTRY]&ads.deviceid=[DEVICE_ID]&ads.devicemake=[DEVICE_MAKE]&ads.devicemodel=[DEVICE_MODEL]&ads.devicetype=[DEVICE_TYPE]&ads.donotsell=[DNS]&ads.fck=[FCK]&ads.gdpr=[GDPR]&ads.gdprconsent=[GDPR_CONSENT]&ads.givn=[NONCE]&ads.ic=[IC]&ads.ifa=[IFA]&ads.ifatype=[IFA_TYPE]&ads.ip=[IP]&ads.lat=[LMT]&ads.network_name=[networkname]&ads.targetad=[TARGETAD_ALLOWED]&ads.ua=[UA]&ads.usprivacy=[US_PRIVACY]&ads.viewsize=[VIEWSIZE]",logo:"https://i.imgur.com/6G6fxs5.png",f:"قنوات عربية"},
+{name:"الجزيرة الوثائقية",cat:"بث مباشر",stream:"https://live-hls-apps-ajd-fa.getaj.net/AJD/index.m3u8",logo:"https://i.imgur.com/5dNJlLo.png",f:"أخبار"},
 ];
 
 var MOVIES = [
@@ -617,7 +630,7 @@ function section(id, title, count, inner){
 function byCat(cat){ return CHANNELS.filter(function(c){return c.cat===cat;}); }
 var FOLDERS=[
  {n:'القرآن الكريم',i:'📖'},{n:'MBC',i:'📺',img:'https://i.imgur.com/o2elx0u.png'},
- {n:'روتانا',i:'🎞️',img:'https://i.imgur.com/pGgp38I.png'},{n:'الحياة',i:'🌿'},
+ {n:'روتانا',i:'🎞️',img:'https://i.imgur.com/pGgp38I.png'},
  {n:'أطفال وكرتون',i:'🧸'},{n:'أفلام',i:'🎬'},{n:'مسلسلات',i:'📺'},
  {n:'رياضة',i:'⚽'},{n:'أخبار',i:'📰'},{n:'قنوات عربية',i:'🌍'},{n:'دينية',i:'🕌'},
  {n:'مكتبة الأفلام',i:'🎥'},{n:'مكتبة المسلسلات',i:'📚'}
@@ -661,7 +674,10 @@ function playItem(title, url, el){
   destroyHls();
   videoEl.removeAttribute('src'); videoEl.load();
   var isHls = url.indexOf('.m3u8')!==-1;
-  if(isHls && window.Hls && Hls.isSupported()){
+  var isRadio = /إذاعة|راديو|FM|Radio/i.test(title);
+  var mode='native', switches=0, wdStart=Date.now();
+  function useHls(){
+    mode='hls';
     var netRetries=0, mediaRetries=0;
     hls=new Hls({maxBufferLength:30, liveSyncDurationCount:3, fragLoadPolicy:{default:{maxTimeToFirstByteMs:15000, maxLoadTimeMs:60000, timeoutRetry:{maxNumRetry:4, retryDelayMs:800, maxRetryDelayMs:4000}, errorRetry:{maxNumRetry:6, retryDelayMs:800, maxRetryDelayMs:4000}}}, manifestLoadPolicy:{default:{maxTimeToFirstByteMs:15000, maxLoadTimeMs:30000, timeoutRetry:{maxNumRetry:3, retryDelayMs:800, maxRetryDelayMs:4000}, errorRetry:{maxNumRetry:3, retryDelayMs:800, maxRetryDelayMs:4000}}}});
     hls.loadSource(url); hls.attachMedia(videoEl);
@@ -674,8 +690,28 @@ function playItem(title, url, el){
       if(data.type===Hls.ErrorTypes.MEDIA_ERROR && mediaRetries<2){ mediaRetries++; try{ hls.recoverMediaError(); }catch(e){} return; }
       playerStatus.textContent='البث متوقف من المصدر حاليًا — جرّب تاني بعد شوية';
     });
-  } else if(isHls && videoEl.canPlayType('application/vnd.apple.mpegurl')){
+  }
+  function useNative(){
+    mode='native';
+    videoEl.onerror=function(){ if(switches<2){ switches++; wdStart=Date.now(); videoEl.onerror=null; destroyHls(); useHls(); } };
     videoEl.src=url; playerStatus.textContent='بيشتغل الآن • بث مباشر'; videoEl.play().catch(function(){});
+  }
+  if(window.__wd){ clearInterval(window.__wd); window.__wd=null; }
+  if(isHls){
+    useNative();
+    if(!isRadio){
+      window.__wd=setInterval(function(){
+        if(playerView.classList.contains('hidden')){ clearInterval(window.__wd); window.__wd=null; return; }
+        if(videoEl.videoWidth>0){ clearInterval(window.__wd); window.__wd=null; return; }
+        var t=Date.now()-wdStart;
+        var audioOnly = t>5000 && videoEl.readyState>=2 && !videoEl.paused && videoEl.currentTime>0.3;
+        var stalled = t>12000 && mode==='native' && videoEl.readyState<2;
+        if((audioOnly||stalled) && switches<2){ switches++; wdStart=Date.now(); videoEl.onerror=null;
+          if(mode==='native'){ useHls(); } else { destroyHls(); videoEl.removeAttribute('src'); videoEl.load(); useNative(); }
+          return; }
+        if(t>45000){ clearInterval(window.__wd); window.__wd=null; }
+      },1000);
+    }
   } else {
     videoEl.src=url; playerStatus.textContent='بيشتغل الآن';
     videoEl.addEventListener('playing', function(){ playerStatus.textContent='بيشتغل الآن'; }, {once:true});
@@ -684,6 +720,7 @@ function playItem(title, url, el){
   setTimeout(function(){ document.getElementById('backBtn').focus(); },100);
 }
 function goBack(){
+  if(window.__wd){ clearInterval(window.__wd); window.__wd=null; }
   destroyHls(); try{videoEl.pause();}catch(e){} videoEl.removeAttribute('src'); videoEl.load();
   playerView.classList.add('hidden'); homeView.classList.remove('hidden');
   if(lastFocused && lastFocused.focus) setTimeout(function(){ lastFocused.focus(); },60);
@@ -723,3 +760,22 @@ if(isActivated()) showHome(); else showLock();
 </script>
 </body>
 </html>
+
+<script>
+(function(){
+  function upd(){
+    var tr=document.getElementById('sbTrack'); if(!tr) return;
+    var pv=document.getElementById('playerView');
+    if(pv && !pv.classList.contains('hidden')){ tr.style.display='none'; return; }
+    var se=document.scrollingElement||document.documentElement;
+    var sh=se.scrollHeight, ch=window.innerHeight;
+    if(sh<=ch+10){ tr.style.display='none'; return; }
+    tr.style.display='block';
+    var trackH=ch-90, th=Math.max(36, Math.round((ch/sh)*trackH)), maxTop=Math.max(0, trackH-th);
+    var pr=se.scrollTop/Math.max(1,(sh-ch));
+    var thumb=document.getElementById('sbThumb'); thumb.style.height=th+'px'; thumb.style.top=Math.round(pr*maxTop)+'px';
+  }
+  window.addEventListener('scroll', upd, {passive:true}); window.addEventListener('resize', upd);
+  setInterval(upd, 700);
+})();
+</script>
