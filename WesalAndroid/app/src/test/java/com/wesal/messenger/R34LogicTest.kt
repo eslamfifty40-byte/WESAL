@@ -228,7 +228,10 @@ class R34LogicTest {
 
     @Test
     fun glowBlend_pickerOffersEveryBlend_andNamedBlendsHaveTextures() {
-        assertEquals(FrameGlowBlend.entries.size, FrameGlowBlend.pickerBlends.size)
+        // The picker offers every blend except BLUE (kept as a stored
+        // value only — the owner's approved set leads the picker).
+        assertEquals(FrameGlowBlend.entries.size - 1, FrameGlowBlend.pickerBlends.size)
+        assertFalse(FrameGlowBlend.pickerBlends.contains(FrameGlowBlend.BLUE))
         assertEquals(FrameGlowBlend.FRAME_DEFAULT, FrameGlowBlend.pickerBlends.first())
         for (blend in FrameGlowBlend.entries) {
             if (blend != FrameGlowBlend.FRAME_DEFAULT) {
