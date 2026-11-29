@@ -2,6 +2,7 @@ package com.wesal.messenger
 
 import com.wesal.messenger.core.util.BackendHealthStore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
@@ -84,18 +85,35 @@ class R28LogicTest {
 
     @Test
     fun pinForcedProbesAreRateLimited() {
+        // Advance the store to the ladder's 15-minute rung so the
+        // scheduled probe stays NOT due across the whole window this
+        // test exercises — only the pin allowance can open the gate.
         val t0 = ms("2026-11-29T00:30:00Z")
-        val s = downAt(t0)
-        val firstForcedAt = t0 + 5_000L
-        // Inside the minimum interval after a forced attempt: blocked
-        // again (pollers cannot spin against a dead plane).
+        var s = downAt(t0)
+        s = BackendHealthStore.onProbeResult(
+            s, BackendHealthStore.Backend.SUPABASE, success = false, nowMs = t0 + 60_000L
+        )
+        s = BackendHealthStore.onProbeResult(
+            s, BackendHealthStore.Backend.SUPABASE, success = false, nowMs = t0 + 360_000L
+        )
+        val windowStart = t0 + 400_000L
+        assertTrue(windowStart < s.supabase.nextProbeMs)
+        // First pin-forced probe inside the window: allowed.
+        assertEquals(
+            BackendHealthStore.PlaneCallDecision.PROBE,
+            BackendHealthStore.planeCallDecision(
+                s, windowStart, explicitPin = true, lastPinAttemptMs = 0L
+            )
+        )
+        // Inside the minimum interval after that forced attempt:
+        // blocked again (pollers cannot spin against a dead plane).
         assertEquals(
             BackendHealthStore.PlaneCallDecision.BLOCKED,
             BackendHealthStore.planeCallDecision(
                 s,
-                firstForcedAt + BackendHealthStore.PIN_ATTEMPT_MIN_INTERVAL_MS - 1,
+                windowStart + BackendHealthStore.PIN_ATTEMPT_MIN_INTERVAL_MS - 1,
                 explicitPin = true,
-                lastPinAttemptMs = firstForcedAt
+                lastPinAttemptMs = windowStart
             )
         )
         // At the interval boundary: another forced probe is allowed.
@@ -103,9 +121,9 @@ class R28LogicTest {
             BackendHealthStore.PlaneCallDecision.PROBE,
             BackendHealthStore.planeCallDecision(
                 s,
-                firstForcedAt + BackendHealthStore.PIN_ATTEMPT_MIN_INTERVAL_MS,
+                windowStart + BackendHealthStore.PIN_ATTEMPT_MIN_INTERVAL_MS,
                 explicitPin = true,
-                lastPinAttemptMs = firstForcedAt
+                lastPinAttemptMs = windowStart
             )
         )
     }
