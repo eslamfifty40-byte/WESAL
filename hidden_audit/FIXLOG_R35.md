@@ -39,6 +39,13 @@ root-caused from code + built + CI-verified.
    profile-mirror still does not carry `glowBlend`; the two source
    defects (`admin_51` garbled text, `diamond_17` splatter traces) ship
    as-is; the nine hand-measured apertures stand.
+6. **For an OPAQUE photo, the exact design12 float (figure at 0.87× on
+   glow) is impossible without background removal** — an opaque
+   rectangle cannot float on the glow disc. The §1b fix renders the
+   user's صورة-1 square as-is into the aperture (his crop IS the
+   composition, per his ruling). The exact design12 composition
+   remains available — unchanged — through the cropper's background
+   removal, whose output takes the measured bounds fit.
 
 ## 1. Photo change does not stick — «الصور لما بغيرها مش بتتغير»
 
@@ -95,6 +102,75 @@ as an infra-error fallback) — no resurrection path exists in code.
   hard-failing on Storage — now save inline too. The one flow that
   rejects data: payloads by design (official identity photo, §NOT-DONE
   4) keeps its honest failure.
+
+### Part (b): a newly added photo must render in the صورة-1 shape
+Owner's clarification (2026-11-29 19:00 EET): «قلت لك الصورة لما اجي
+اضيفها تبقى بنفس الشكل اللي في الكتاب انت ما ضفتهاش» — when he ADDS a
+photo it must come out in the approved reference shape (the صورة-1
+crop: square, top just above the hair, bottom just below the crossed
+arms/watch, then the design12 per-frame composition) — and it does not.
+
+#### Root cause (proven from code + arithmetic)
+The cropper side is faithful: `crop/CropActivity.kt` exports exactly
+the square the user framed (640×640), and its own contract for
+`EXTRA_USER_FRAMED` promises the renderer will honor that composition
+"as-is instead of re-fitting it". The framed renderer breaks it for
+OPAQUE photos (a plain crop with no background removal — the owner's
+add flow):
+
+- Since round 33, `FramedAvatarPathLogic.opaqueFitApplies` took NO
+  `isUserFramed` input (the "unification" — pinned by the old
+  R33LogicTest), so EVERY framed opaque photo is rendered through
+  `FramedCutoutLayout.opaqueSubjectFit` (WesalComponents.kt:1122).
+- That fit does not measure the photo. It assumes a FIXED subject
+  model — figure = `OPAQUE_SUBJECT_HEIGHT_FRACTION` 0.70 of the
+  canvas, centre at 0.44 — measured in round 11 on editor-glow outputs
+  (centred subject on a baked glow backdrop).
+- A صورة-1 cropper square violates that model by construction: its
+  figure spans ~the whole canvas (hair at the top edge, crossed arms
+  at the bottom edge). The fit scales the canvas by
+  0.87 / 0.70 = 1.2429× past the plain Crop fill, so the actual figure
+  renders at ≈1.24× the aperture height instead of the design12
+  0.87×: head pushed through the ring's top, waist/arms clipped at
+  the bottom — arithmetically NOT the crop he picked and NOT the
+  reference shape (pinned by a unit test below). The framed confirm
+  preview renders through the same composable, so he could not even
+  frame against a truthful preview.
+- A second wiring gap compounded it: the cropper only reported
+  `EXTRA_USER_FRAMED` when the user had manually nudged zoom/pan, so
+  even a correctly gated renderer would have missed a confirm-as-is
+  crop — while the flag's two jobs (alpha-trim decision vs render
+  contract) were conflated in one signal.
+- The CUTOUT path is NOT implicated: for a background-removed photo
+  the bounds fit (`FramedCutoutLayout.compute`) measures the real
+  figure box and applies design12 to the measurement — faithful to
+  the spec, unchanged.
+
+#### Fix
+- `FramedAvatarPathLogic.opaqueFitApplies(hasFrame, cutoutForRender,
+  isUserFramed)`: a user-framed opaque photo is EXCLUDED from the
+  subject fit and renders as-is (plain Crop fill of the aperture box,
+  TopCenter) — in the confirm preview and on every surface, since all
+  of them pass the same `isUserFramed` into `WesalAvatar`. This
+  restores the cropper's documented contract and the r9 rule for the
+  class it was written for. The subject fit still governs opaque
+  photos WITHOUT a saved user crop (legacy / registration / editor
+  photos — the class the 0.70 model was measured on, whose small-
+  figure divergence r33 was fixing). The r33 test that pinned the
+  unification is updated to the amended semantics with the reason
+  recorded; this is a deliberate, owner-ordered reversal of that one
+  r33 decision, not a silent regression.
+- `CropActivity`: the reported `EXTRA_USER_FRAMED` for the avatar
+  modes (circle/square) now means "this export IS the composition the
+  user confirmed in the cropper" — true for every avatar export,
+  nudged or not. The narrower manual signal still drives the
+  alpha-trim skip exactly as before (a non-manual cutout export is
+  still trimmed person-tight at the source; a manual one is not).
+  Cover/wallpaper modes keep the round-9 meaning, and the stamped
+  `photoUserFramed` continues to travel through the save, the user
+  doc, the mirrors and the contacts cache as before.
+- Together with part (a): the save now LANDS (inline fallback), and
+  what lands renders in the shape he cropped.
 
 ## 2. The 34 new frames do not appear — «الاطارات اللي بعتهالك منزلتش»
 
@@ -188,7 +264,11 @@ duplication is constructed at list-building time:
 - `profile/ProfileScreen.kt` — «إطاري» picker via FramePickerLogic (admins see all built-ins) + admin subtitle; `applyMyFrame` routes an admin's first wear of an ungranted frame through `setAccountFrame`.
 - `data/repository/ImageEncode.kt` — inline data-URL fallback restored in `uploadProfileMediaToStorageOrSmallFallback` (Storage first).
 - `data/repository/UserRepositoryImpl.kt` — `updateProfile` fails honestly when a picked photo/cover could not be prepared.
-- `app/src/test/.../R35LogicTest.kt` — NEW: 9 tests (dedupe, picker construction regular/admin, catalog + pickerItems invariants, r34 frames present).
+- `core/util/FramedAvatarPathLogic.kt` — `opaqueFitApplies` takes `isUserFramed` again: user-framed opaque photos render as-is (§1b; deliberate reversal of the r33 unification for that class, reason in the class doc).
+- `presentation/components/WesalComponents.kt` — passes `isUserFramed` into the opaque-fit gate; stale r33 comments amended.
+- `crop/CropActivity.kt` — avatar-mode exports report `EXTRA_USER_FRAMED` as "the user's confirmed composition"; the manual signal still drives the alpha-trim skip.
+- `app/src/test/.../R35LogicTest.kt` — NEW: 11 tests (dedupe, picker construction regular/admin, catalog + pickerItems invariants, r34 frames present, opaque-fit gate + the 1.2429× distortion arithmetic).
+- `app/src/test/.../R33LogicTest.kt` — the one test pinning the r33 opaque unification updated to the r35-amended semantics (reason recorded in the test).
 
 Untouched: r33/r34 geometry + glow plumbing, the grant model for
 regular users, Firebase project/package/accounts/IDs, the main tree's

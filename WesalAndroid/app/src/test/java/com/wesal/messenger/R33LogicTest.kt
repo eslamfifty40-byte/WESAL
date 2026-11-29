@@ -276,17 +276,22 @@ class R33LogicTest {
         )
     }
 
-    // ---- opaqueFitApplies: the r33 unification ----
+    // ---- opaqueFitApplies: the r33 unification, as amended by r35 ----
 
     @Test
-    fun opaqueFit_appliesToEveryFramedOpaquePhoto_includingUserFramed() {
-        // The logic deliberately takes no isUserFramed input: a framed
-        // opaque photo gets the reference subject fit whether or not it
-        // carries a saved user crop (the r9/r13 exclusion was the settings
-        // header's small-figure divergence).
-        assertTrue(FramedAvatarPathLogic.opaqueFitApplies(hasFrame = true, cutoutForRender = false))
-        assertFalse(FramedAvatarPathLogic.opaqueFitApplies(hasFrame = true, cutoutForRender = true))
-        assertFalse(FramedAvatarPathLogic.opaqueFitApplies(hasFrame = false, cutoutForRender = false))
+    fun opaqueFit_appliesToFramedOpaquePhotos_exceptUserFramed_r35() {
+        // r33 unified the subject fit over ALL framed opaque photos,
+        // user-framed included. r35 (owner's صورة-1 clarification)
+        // reverses the user-framed half: a photo carrying a saved user
+        // crop renders as-is, because the fit's fixed 0.70-canvas subject
+        // model re-frames a cropper square whose figure fills the canvas.
+        // Non-user-framed opaque photos keep the fit (the class the model
+        // was measured on); cutouts and unframed photos never take it.
+        assertTrue(FramedAvatarPathLogic.opaqueFitApplies(hasFrame = true, cutoutForRender = false, isUserFramed = false))
+        assertFalse(FramedAvatarPathLogic.opaqueFitApplies(hasFrame = true, cutoutForRender = false, isUserFramed = true))
+        assertFalse(FramedAvatarPathLogic.opaqueFitApplies(hasFrame = true, cutoutForRender = true, isUserFramed = false))
+        assertFalse(FramedAvatarPathLogic.opaqueFitApplies(hasFrame = true, cutoutForRender = true, isUserFramed = true))
+        assertFalse(FramedAvatarPathLogic.opaqueFitApplies(hasFrame = false, cutoutForRender = false, isUserFramed = false))
     }
 
     // ---- Geometry: the gate-rejected owner shape now lands on the reference ----

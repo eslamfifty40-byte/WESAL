@@ -39,6 +39,25 @@ package com.wesal.messenger.core.util
  * overflows behind the plaque) while enforcing the fill/anchor rules.
  * Unframed rendering of user-framed photos is untouched.
  *
+ * Round 35 (owner's clarification, 2026-11-29 19:00 — «الصورة لما اجي
+ * اضيفها تبقى بنفس الشكل اللي في الكتاب انت ما ضفتهاش»): the unification
+ * above is REVERSED for user-framed photos. The subject fit does not
+ * measure the photo — it assumes a fixed subject model (figure = 0.70 of
+ * the canvas, centre 0.44) measured on editor-glow outputs. A photo the
+ * user cropped in the cropper under the owner's صورة-1 rule (square, top
+ * just above the hair, bottom just below the crossed arms — the figure
+ * fills ~the whole canvas) fed through that model renders at
+ * 0.87 / 0.70 ≈ 1.24x the aperture height: head pushed through the ring
+ * top, arms clipped — NOT the crop he picked, and not the reference
+ * shape. The cropper's own contract (CropActivity.EXTRA_USER_FRAMED:
+ * "the composition the user set is baked into the saved square …
+ * renders that composition as-is instead of re-fitting it") is the
+ * standing rule again: a user-framed opaque photo renders AS-IS (plain
+ * Crop fill of the aperture box). The subject fit keeps governing
+ * opaque photos WITHOUT a saved user crop — legacy/registration/editor
+ * photos, the class the 0.70 model was actually measured on. Cutouts
+ * are unaffected either way: their bounds fit measures the real figure.
+ *
  * Layer ordering for framed cutouts (owner's clarification, 2026-11-29 —
  * the reference composite's z-order): the figure renders UNDER the frame
  * inside the aperture and at the top (crown in front of the head, strip
@@ -95,12 +114,16 @@ object FramedAvatarPathLogic {
     fun bottomPopOutAllowed(recordBounds: AlphaBounds?): Boolean = isCutoutBounds(recordBounds)
 
     /**
-     * Framed photos that are not on the cutout path are opaque, and opaque
-     * photos get the reference subject fit — including user-framed editor
-     * outputs (see the class doc). Unframed photos never take the fit.
+     * Framed photos that are not on the cutout path are opaque. An opaque
+     * photo takes the reference subject fit ONLY when it carries no saved
+     * user crop: a user-framed photo's composition was chosen by the user
+     * in the cropper (the صورة-1 rule) and renders as-is — the subject
+     * fit's fixed 0.70-canvas model would re-frame it into a shape the
+     * user never picked (round 35, see the class doc). Unframed photos
+     * never take the fit.
      */
-    fun opaqueFitApplies(hasFrame: Boolean, cutoutForRender: Boolean): Boolean =
-        hasFrame && !cutoutForRender
+    fun opaqueFitApplies(hasFrame: Boolean, cutoutForRender: Boolean, isUserFramed: Boolean): Boolean =
+        hasFrame && !cutoutForRender && !isUserFramed
 
     /**
      * Round 34 (owner: «خلي القص دائري ومربع»): the avatar cropper's guide

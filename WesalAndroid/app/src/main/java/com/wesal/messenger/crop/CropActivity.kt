@@ -83,6 +83,13 @@ class CropActivity : ComponentActivity() {
         // is exported WITHOUT the alpha trim, so the composition the user set is
         // baked into the saved square, and the save flow stamps photoUserFramed so
         // WesalAvatar renders that composition as-is instead of re-fitting it.
+        // Round 35: for the AVATAR modes (circle/square) the reported verdict is
+        // broader — it means "this export IS the composition the user confirmed
+        // in the cropper" (guide + positioning + the framed confirm preview),
+        // whether or not he nudged the zoom: the renderer's opaque subject fit
+        // must never re-frame it (its fixed 0.70-canvas model distorts a
+        // صورة-1 crop). The narrower manual signal still drives the alpha-trim
+        // decision inside the export. Cover/wallpaper keep the round-9 meaning.
         const val EXTRA_USER_FRAMED = "wesal_crop_user_framed"
         const val EXTRA_GLOW_COLOR = "wesal_crop_glow_color"
         const val MODE_CIRCLE_AVATAR = "CIRCLE_AVATAR"
@@ -926,7 +933,14 @@ private fun CropScreen(
                         Bitmap.createScaledBitmap(cropped, targetW, targetH, true)
                     }
                     val actualHasAlpha = preTrimHasAlpha || bitmapHasTransparentCorner(scaled)
-                    onDone(scaled, actualHasAlpha, userFramed)
+                    // Round 35: for avatar modes the reported verdict is
+                    // "the user's confirmed composition" (see the
+                    // EXTRA_USER_FRAMED doc) — the manual signal above only
+                    // decides the alpha trim, not the render contract.
+                    val reportedUserFramed = userFramed ||
+                        mode == CropActivity.MODE_CIRCLE_AVATAR ||
+                        mode == CropActivity.MODE_SQUARE
+                    onDone(scaled, actualHasAlpha, reportedUserFramed)
                 },
                 modifier = Modifier.weight(1f).height(50.dp),
                 shape = RoundedCornerShape(14.dp),
