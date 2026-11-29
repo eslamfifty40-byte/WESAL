@@ -54,7 +54,7 @@ object Constants {
     // Approved Super Admin & Support identities
     const val SUPER_ADMIN_EMAIL = "eslamfifty40@gmail.com"
     const val SECONDARY_ADMIN_EMAIL = "tbtbttbbt7@gmail.com"
-    const val APK_INVITE_URL = "https://tinyurl.com/wesal-Messenger"
+    const val APK_INVITE_URL = "https://is.gd/wesal"
     val SUPER_ADMIN_EMAILS = listOf("eslamfifty40@gmail.com", "tbtbttbbt7@gmail.com")
     val CONFIRMED_SUPER_ADMIN_UIDS = listOf("fxKvKnbnksPqZy07rQjTzxIKzzP2", "D6Z812za9ZNUW0kAt7SaFD3a9UN2")
     const val CONFIRMED_SUPER_ADMIN_UID = "" // Optional hard lock once deployed
@@ -67,7 +67,7 @@ object Constants {
     const val OFFICIAL_WESAL_SENDER_NAME = "WESAL Messenger"
 
     // Official approved invite URL & web portal base URL
-    const val APK_DOWNLOAD_URL = "https://tinyurl.com/wesal-Messenger"
+    const val APK_DOWNLOAD_URL = "https://is.gd/wesal"
     const val WEB_BASE_URL = "https://ais-pre-dcqe7rfl5fmp57d6kasklc-603239014289.europe-west3.run.app"
 
     // Round 9: wa.me deep link opening a chat with the WESAL WhatsApp Business

@@ -23,7 +23,7 @@ object WesalShareUtils {
      * معرفي: [معرف المرسل]
      * [اسم المرسل]
      * وإذا سجّلت بمعرفي، هتاخد إطار هدية وعلامة توثيق لمدة ٢٤ ساعة 🎁
-     * https://tinyurl.com/wesal-Messenger»
+     * https://is.gd/wesal»
      *
      * The gift line (owner's idea, 2026-11-27) promises exactly what the
      * app grants a referred signup — see ReferralGiftLogic: the welcome
@@ -39,7 +39,7 @@ object WesalShareUtils {
     ): String {
         val cleanId = myWesalId?.trim()?.removePrefix("@").orEmpty()
         val cleanSenderName = senderName?.trim().orEmpty()
-        val directApkUrl = Constants.APK_DOWNLOAD_URL.trim().ifBlank { "https://tinyurl.com/wesal-Messenger" }
+        val directApkUrl = Constants.APK_DOWNLOAD_URL.trim().ifBlank { "https://is.gd/wesal" }
         val cleanTarget = targetContactName?.trim().orEmpty()
 
         return buildString {

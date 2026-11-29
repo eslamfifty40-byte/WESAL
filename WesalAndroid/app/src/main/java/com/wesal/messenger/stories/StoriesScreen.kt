@@ -2597,7 +2597,7 @@ private fun PromoteStoryDialog(
                             append("📣 ")
                             if (note.isNotBlank()) append(note.trim()).append("\n")
                             append(story.caption.ifBlank { story.textContent.ifBlank { "حالة على WESAL Messenger" } })
-                            append("\nhttps://tinyurl.com/wesal-Messenger")
+                            append("\nhttps://is.gd/wesal")
                         }
                         WesalShareUtils.shareViaWhatsApp(context, shareTxt)
                     }) {
