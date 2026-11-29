@@ -570,7 +570,18 @@ class CallRepositoryImpl @Inject constructor(
                         "timestamp" to timestamp
                     )
                 ).await()
-            } else if (msgSnap.exists() && msgSnap.getString("senderId") == myUid) {
+            } else if (msgSnap.exists() &&
+                msgSnap.getString("senderId") == callerId &&
+                (myUid == callerId || myUid == calleeId)
+            ) {
+                // Round 36 (ghost-call fix): EITHER participant may
+                // finalize the shared entry. The message's senderId is
+                // always the caller (set at creation), so the pre-r36
+                // condition `senderId == myUid` silently restricted
+                // finalization to the caller's client: when the CALLEE
+                // stamped the terminal status (her watchdog's ENDED,
+                // her REJECTED), the shared chat entry stayed at
+                // «جاري الاتصال...» forever.
                 msgRef.set(
                     mapOf(
                         "text" to summary,

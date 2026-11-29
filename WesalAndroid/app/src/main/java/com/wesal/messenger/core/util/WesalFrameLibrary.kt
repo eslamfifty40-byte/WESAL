@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import android.util.Base64
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -93,6 +95,13 @@ data class FramePickerItem(
 
 object WesalFrameLibrary {
     const val COLLECTION = "frame_library"
+
+    /**
+     * r36: byte budget for an inline (data-URL) frame image. Base64 inflates
+     * by ~4/3, so 700 KB of bytes stays under ~0.94 MB of document — inside
+     * Firestore's 1 MiB limit alongside the doc's other fields.
+     */
+    private const val INLINE_FRAME_MAX_BYTES = 700_000
 
     /** Golden ADMIN crest, shown only for admin accounts. Deliberately not in the catalog or any picker. */
     const val ADMIN_FRAME_ID = "wesal_admin_golden"
@@ -684,12 +693,18 @@ object WesalFrameLibrary {
     }
 
     /**
-     * Makes the image transparent and uploads it to Firebase Storage.
+     * Makes the image transparent and stores it for the frame library.
      *
-     * §5.4 (round 4): the base64 data-URI fallback is REMOVED — a `data:` string must never be
-     * stored as a frame's imageUrl. On Storage failure this throws the real upload exception;
-     * uploadNewFrame/replaceFrameImage wrap it in Result.failure, which the admin UI already
-     * renders as a visible "فشل الحفظ: …" status message.
+     * §5.4 (round 4) removed the base64 fallback on the assumption Storage
+     * would be provisioned; it never was on this project (a Google MANAGED
+     * project with no human owner — Storage cannot be enabled), so EVERY
+     * custom-frame upload and frame-image replace failed in the admin
+     * panel. r36 applies the r35 reversal (see ImageEncode.kt): Storage is
+     * tried FIRST, and on failure the processed artwork is stored inline
+     * as a data URL — a representation resolve() → WesalAvatar already
+     * renders (wesalImageModel decodes data:) — sized to stay well under
+     * Firestore's 1 MiB document limit (INLINE_FRAME_MAX_BYTES).
+     * Throws only when the artwork cannot be brought under that budget.
      */
     private suspend fun processAndStore(ctx: Context, uri: Uri, name: String): Pair<String, Long> = withContext(Dispatchers.IO) {
         val bmp = FrameImageProcessor.decodeScaled(ctx, uri, 512)
@@ -709,6 +724,7 @@ object WesalFrameLibrary {
         if (!storageUrl.isNullOrBlank()) {
             return@withContext storageUrl to glow
         }
+        encodeFrameInline(clean)?.let { return@withContext it to glow }
         throw (storageResult.exceptionOrNull()
             ?: IllegalStateException("تعذر رفع الإطار إلى التخزين السحابي"))
     }
@@ -727,10 +743,53 @@ object WesalFrameLibrary {
         if (!storageUrl.isNullOrBlank()) {
             return@withContext storageUrl to glow
         }
-        // §5.4 (round 4): no base64 data-URI fallback — fail visibly with the real exception
-        // (uploadNewFrame surfaces it to the admin UI as Result.failure).
+        // r36: same inline fallback as processAndStore, for GIFs small
+        // enough to live in the frame_library document; a larger GIF keeps
+        // failing visibly with the real Storage exception (a multi-MB data
+        // URL would break the Firestore document limit).
+        if (bytes.size <= INLINE_FRAME_MAX_BYTES) {
+            return@withContext ("data:image/gif;base64," +
+                Base64.encodeToString(bytes, Base64.NO_WRAP)) to glow
+        }
         throw (storageResult.exceptionOrNull()
             ?: IllegalStateException("تعذر رفع الصورة المتحركة إلى التخزين السحابي"))
+    }
+
+    /**
+     * r36: encodes processed frame artwork as an inline WebP data URL
+     * (alpha preserved), stepping the dimensions down until the payload
+     * fits [INLINE_FRAME_MAX_BYTES]. Lossless WebP (API 30+) keeps the
+     * cutout's alpha edges exact; the lossy pass is the smaller fallback.
+     * Returns null when even the smallest step is over budget.
+     */
+    private fun encodeFrameInline(src: Bitmap): String? {
+        var bmp = src
+        repeat(4) { step ->
+            if (step > 0) {
+                bmp = Bitmap.createScaledBitmap(
+                    bmp,
+                    (bmp.width * 0.75f).toInt().coerceAtLeast(1),
+                    (bmp.height * 0.75f).toInt().coerceAtLeast(1),
+                    true
+                )
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val lossless = ByteArrayOutputStream()
+                    .also { bmp.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, it) }
+                    .toByteArray()
+                if (lossless.size <= INLINE_FRAME_MAX_BYTES) {
+                    return "data:image/webp;base64," + Base64.encodeToString(lossless, Base64.NO_WRAP)
+                }
+            }
+            @Suppress("DEPRECATION")
+            val lossy = ByteArrayOutputStream()
+                .also { bmp.compress(Bitmap.CompressFormat.WEBP, 92, it) }
+                .toByteArray()
+            if (lossy.size <= INLINE_FRAME_MAX_BYTES) {
+                return "data:image/webp;base64," + Base64.encodeToString(lossy, Base64.NO_WRAP)
+            }
+        }
+        return null
     }
 }
 

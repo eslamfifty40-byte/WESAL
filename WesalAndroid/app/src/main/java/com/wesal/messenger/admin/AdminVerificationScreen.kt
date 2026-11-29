@@ -1195,13 +1195,20 @@ class AdminVerificationViewModel @Inject constructor(
 
     /**
      * §9.6 official identity editor: pick → upload via the existing profile-media
-     * helper → write through the user repository. Cross-agent dependency:
-     * `userRepository.updateOfficialChatIdentity(url)` (suspend, Result<Unit>)
-     * is added to the user repository by another round-4 agent with exactly that
-     * name/signature; it writes the official chat doc's photo + the team
-     * channel's avatarUrl. The upload helper fails loudly on Storage errors; a
-     * blank result or a leftover inline `data:` payload is treated as failure
-     * and never written as the official photo.
+     * helper → write through the user repository. `userRepository
+     * .updateOfficialChatIdentity(url)` (suspend, Result<Unit>) writes the
+     * official chat doc's photo + the team channel's avatarUrl + the official
+     * account's (10001) profile photo.
+     *
+     * r36: the round-4 contract "a leftover inline `data:` payload is treated
+     * as failure" assumed Firebase Storage would be provisioned. It never was
+     * on this project (Google MANAGED project, no human owner), so the helper
+     * either threw (pre-r35) or — after r35 restored its inline fallback —
+     * returned a data URL that this function then rejected: the official
+     * identity photo could NEVER be changed. The official chat/channel
+     * avatars render through the same WesalAvatar pipeline as personal
+     * avatars, which decodes data: URLs natively, so the inline payload is
+     * now accepted exactly like a Storage URL; only a blank result fails.
      */
     fun updateOfficialIdentityPhoto(context: android.content.Context, uri: android.net.Uri) {
         runOp("official_identity") {
@@ -1215,7 +1222,7 @@ class AdminVerificationViewModel @Inject constructor(
                     quality = 88
                 )
             }.getOrDefault("")
-            if (uploaded.isBlank() || uploaded.startsWith("data:", ignoreCase = true)) {
+            if (uploaded.isBlank()) {
                 _statusMessage.value = "تعذر رفع صورة الهوية الرسمية — حاول مرة أخرى"
             } else {
                 userRepository.updateOfficialChatIdentity(uploaded)
