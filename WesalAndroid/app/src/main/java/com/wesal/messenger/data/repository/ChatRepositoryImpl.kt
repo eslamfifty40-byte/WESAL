@@ -2118,7 +2118,9 @@ class ChatRepositoryImpl @Inject constructor(
         val frameExpiresAt: Long,
         val isVerified: Boolean,
         val verificationType: String,
-        val photoUserFramed: Boolean = false
+        val photoUserFramed: Boolean = false,
+        // Round 34: the official account's glow blend, like its frame.
+        val glowBlend: String = ""
     )
 
     private var cachedOwnerAdminIdentity: Pair<Long, OwnerAdminIdentity?>? = null
@@ -2147,7 +2149,8 @@ class ChatRepositoryImpl @Inject constructor(
                 isVerified = (doc.getBoolean("isVerified") ?: false) &&
                     (verificationExpiresAt == 0L || now <= verificationExpiresAt),
                 verificationType = doc.getString("verificationType")?.ifBlank { "BLUE" } ?: "BLUE",
-                photoUserFramed = doc.getBoolean("photoUserFramed") ?: false
+                photoUserFramed = doc.getBoolean("photoUserFramed") ?: false,
+                glowBlend = doc.getString("glowBlend").orEmpty()
             )
         }.getOrNull()
         cachedOwnerAdminIdentity = now to identity
