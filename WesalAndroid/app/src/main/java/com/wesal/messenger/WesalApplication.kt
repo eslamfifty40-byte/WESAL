@@ -485,7 +485,6 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
                         }
                     }
                 }
-        }
     }
 
     /**
