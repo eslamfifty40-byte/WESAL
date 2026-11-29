@@ -223,12 +223,18 @@ video{width:100%;height:100%;max-height:calc(100vh - 84px);background:#000}
 </div>
 
 <script>
-var CODES = {"WTV-UF1E7K":"2026-12-29","WTV-I2MEY7":"2026-12-29"};
+var CODES = {"WTV-UF1E7K":"2026-12-29","WTV-I2MEY7":"2026-12-29","WTV-UBN46R":"2026-11-30","WTV-EQ38SS":"2029-11-28","WTV-TZY700":"2126-11-05"};
 var LS_KEY = "wesal_tv_file_code";
 // Live code list published next to this page; the bot republishes it the
 // moment it issues or disables a code. Cache-busted on every check.
 function refreshCodes(done){
-  fetch("codes.json?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){ if(j&&typeof j==="object") CODES=j; if(done)done(); }).catch(function(){ if(done)done(); });
+  var urls = ["codes.json", "https://raw.githubusercontent.com/eslamfifty40-byte/WESAL/main/docs/codes.json"];
+  var i = 0;
+  function attempt(){
+    if (i >= urls.length) { if(done)done(); return; }
+    fetch(urls[i++]+"?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){ if(j&&typeof j==="object") CODES=j; if(done)done(); }).catch(function(){ attempt(); });
+  }
+  attempt();
 }
 refreshCodes();
 function codeExpiry(v){ return CODES[v]||null; }
