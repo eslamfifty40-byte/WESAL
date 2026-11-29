@@ -141,6 +141,7 @@ video{width:100%;height:100%;max-height:calc(100vh - 84px);background:#000}
       <span class="top-meta">16 قناة • 10 أفلام • 4 مسلسلات — مجاني ويحتاج إنترنت</span>
       <div class="top-actions">
         <button class="btn-ghost" id="howBtn">ازاي أشغّله على التلفزيون؟</button>
+        <button class="btn-ghost" id="settingsBtn">⚙️ الإعدادات</button>
         <button class="btn-ghost" id="lockBtn">قفل / تغيير الكود</button>
       </div>
     </div>
@@ -172,7 +173,19 @@ video{width:100%;height:100%;max-height:calc(100vh - 84px);background:#000}
     <a class="chip" href="#sec-lib-series">📚 مكتبة المسلسلات</a>
   </nav>
 
-  <main class="main" id="catalog"></main>
+  
+<section class="section hidden" id="settingsPanel">
+  <div class="section-head"><h3>⚙️ الإعدادات</h3><button class="btn-ghost" id="settingsBack">⬅ رجوع</button></div>
+  <div class="card" style="max-width:520px">
+    <p>الكود الحالي: <b id="curCodeTv" style="letter-spacing:2px"></b> <span id="curExpTv" style="color:var(--muted)"></span></p>
+    <label for="newCodeTv">تغيير الكود — اكتب كود جديد وفعّله</label>
+    <input id="newCodeTv" placeholder="WTV-XXXXXX" autocomplete="off" style="width:100%;padding:12px;font-size:18px;text-align:center;letter-spacing:2px;border-radius:10px;margin:10px 0">
+    <button class="btn-main" id="applyCodeTv" style="width:100%">تفعيل الكود الجديد</button>
+    <div id="setMsgTv" style="min-height:22px;margin-top:10px"></div>
+    <button class="btn-ghost" id="logoutTv" style="width:100%;margin-top:10px;color:#f87171">تسجيل خروج (مسح الكود من الجهاز)</button>
+  </div>
+</section>
+<main class="main" id="catalog"></main>
 
   <div class="main" style="padding-top:0">
     <section class="help" id="helpSection">
@@ -556,6 +569,34 @@ function doTryActivate(){
 document.getElementById('activateBtn').addEventListener('click', tryActivate);
 document.getElementById('codeInput').addEventListener('keydown', function(e){ if(e.key==='Enter') tryActivate(); });
 document.getElementById('lockBtn').addEventListener('click', function(){ try{localStorage.removeItem(LS_KEY);}catch(e){} showLock(); });
+document.getElementById('settingsBtn').addEventListener('click', function(){
+  var cur=''; try{ cur=localStorage.getItem(LS_KEY)||''; }catch(e){}
+  document.getElementById('curCodeTv').textContent = cur||'—';
+  var exp = cur && codeExpiry(cur);
+  document.getElementById('curExpTv').textContent = exp ? ('— ينتهي في '+exp) : '';
+  document.getElementById('setMsgTv').textContent='';
+  catalog.classList.add('hidden'); document.getElementById('settingsPanel').classList.remove('hidden');
+  window.scrollTo(0,0);
+});
+document.getElementById('settingsBack').addEventListener('click', function(){
+  document.getElementById('settingsPanel').classList.add('hidden'); catalog.classList.remove('hidden');
+});
+document.getElementById('applyCodeTv').addEventListener('click', function(){
+  var nc=(document.getElementById('newCodeTv').value||'').trim().toUpperCase();
+  var msg=document.getElementById('setMsgTv');
+  if(!nc){ msg.textContent='اكتب الكود الجديد الأول.'; return; }
+  msg.textContent='بنتأكد من الكود…';
+  refreshCodes(function(){
+    var exp=codeExpiry(nc);
+    if(exp && new Date()<=new Date(exp+'T23:59:59')){
+      try{ localStorage.setItem(LS_KEY, nc); }catch(e){}
+      msg.textContent='اتفعّل الكود الجديد ✅';
+      document.getElementById('curCodeTv').textContent=nc;
+      document.getElementById('curExpTv').textContent='— ينتهي في '+exp;
+    } else msg.textContent='الكود ده مش صحيح أو انتهى.';
+  });
+});
+document.getElementById('logoutTv').addEventListener('click', function(){ try{localStorage.removeItem(LS_KEY);}catch(e){} showLock(); });
 document.getElementById('howBtn').addEventListener('click', function(){ document.getElementById('helpSection').scrollIntoView({behavior:'smooth'}); });
 
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
