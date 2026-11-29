@@ -75,8 +75,8 @@ button{cursor:pointer}
 .section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
 .section-head h3{margin:0;font-size:24px;font-weight:900}
 .section-head span{color:var(--dim);font-weight:700;font-size:14px}
-.grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,192px);grid-auto-columns:200px;gap:16px;overflow-x:auto;overflow-y:hidden;padding:6px 2px 16px;scrollbar-width:none}.grid::-webkit-scrollbar{height:0}.grid.folders{grid-template-rows:repeat(2,200px);grid-auto-columns:210px}
-@media(max-width:520px){.grid{grid-auto-flow:row;grid-template-rows:none;grid-auto-columns:unset;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow-x:visible}}
+.grid{display:flex;flex-direction:row;flex-wrap:nowrap;gap:16px;overflow-x:auto;overflow-y:hidden;padding:6px 2px 18px;scrollbar-width:none}.grid::-webkit-scrollbar{height:0}.grid .tile{flex:0 0 auto;width:200px}.grid.folders .tile{width:214px}
+@media(max-width:520px){.grid{flex-wrap:wrap;overflow-x:visible}.grid .tile{flex:1 1 150px;width:auto}}
 .tile{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:0;text-align:right;color:var(--text);overflow:hidden;min-height:170px;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
 .tile:hover{border-color:#3a4670;transform:translateY(-2px)}
 .tile:focus-visible{border-color:var(--accent)}
@@ -698,14 +698,14 @@ function playItem(title, url, el){
   }
   if(window.__wd){ clearInterval(window.__wd); window.__wd=null; }
   if(isHls){
-    useNative();
+    if(window.Hls && Hls.isSupported()){ useHls(); } else { useNative(); }
     if(!isRadio){
       window.__wd=setInterval(function(){
         if(playerView.classList.contains('hidden')){ clearInterval(window.__wd); window.__wd=null; return; }
         if(videoEl.videoWidth>0){ clearInterval(window.__wd); window.__wd=null; return; }
         var t=Date.now()-wdStart;
         var audioOnly = t>5000 && videoEl.readyState>=2 && !videoEl.paused && videoEl.currentTime>0.3;
-        var stalled = t>12000 && mode==='native' && videoEl.readyState<2;
+        var stalled = t>12000 && videoEl.readyState<2;
         if((audioOnly||stalled) && switches<2){ switches++; wdStart=Date.now(); videoEl.onerror=null;
           if(mode==='native'){ useHls(); } else { destroyHls(); videoEl.removeAttribute('src'); videoEl.load(); useNative(); }
           return; }
