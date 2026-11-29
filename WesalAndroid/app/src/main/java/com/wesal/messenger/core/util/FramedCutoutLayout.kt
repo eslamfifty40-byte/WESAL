@@ -360,4 +360,42 @@ object FramedCutoutLayout {
             stripPx = CROWN_MARGIN_CONTAINER_FRACTION * containerPx
         )
     }
+
+    /**
+     * Round 33 (owner clarification, 2026-11-29): the BOTTOM POP-OUT band —
+     * the vertical span (container px) in which the cutout figure renders IN
+     * FRONT OF the frame artwork, exactly like the owner's reference
+     * composite: the torso exits the ring through its bottom and lower sides
+     * and overlaps the frame's bottom artwork, while at the top the crown
+     * stays in front of the head.
+     *
+     * The band runs from the aperture's CENTRE line (above it the ring stays
+     * in front of the figure — in the reference the arms are still inside
+     * the ring at mid-height) down to the rendered bitmap's bottom edge,
+     * clamped to the container. The renderer clips this band MINUS the
+     * aperture circle, so the figure is drawn over the frame only outside
+     * the ring; inside the ring the under-frame window already shows the
+     * identical pixels. The cutout's own alpha shapes the overlap — no
+     * rectangle ever paints over the artwork.
+     *
+     * Returns (bandTop, bandBottom), or null when the figure does not
+     * overflow the aperture's bottom edge at all (nothing to pop out).
+     */
+    fun bottomPopOutBandPx(
+        containerPx: Float,
+        apertureCenterYFraction: Float,
+        apertureDiameterFraction: Float,
+        transform: FramedCutoutTransform
+    ): Pair<Float, Float>? {
+        val apertureD = containerPx * apertureDiameterFraction
+        val apertureCenterY = containerPx * apertureCenterYFraction
+        val apertureBottom = apertureCenterY + apertureD / 2f
+        val figureBottom = transform.offsetYPx + transform.drawHeightPx
+        val bandBottom = minOf(containerPx, figureBottom)
+        return if (bandBottom > apertureBottom) {
+            apertureCenterY to bandBottom
+        } else {
+            null
+        }
+    }
 }

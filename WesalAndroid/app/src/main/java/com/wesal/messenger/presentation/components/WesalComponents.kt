@@ -100,8 +100,10 @@ import com.wesal.messenger.core.util.AlphaBounds
 import com.wesal.messenger.core.util.FrameAnimationPolicy
 import com.wesal.messenger.core.util.FrameGlowDisc
 import com.wesal.messenger.core.util.FrameMotionTier
+import com.wesal.messenger.core.util.FramedAvatarPathLogic
 import com.wesal.messenger.core.util.FramedCutoutLayout
 import com.wesal.messenger.core.util.FramedCutoutTransform
+import com.wesal.messenger.core.util.fitBounds
 import com.wesal.messenger.core.util.LocalWesalStrings
 import com.wesal.messenger.core.util.NeonColorPreset
 import com.wesal.messenger.core.util.isCutoutBounds
@@ -250,9 +252,13 @@ fun WesalAvatar(
     frameExpiresAt: Long = 0L,
     glowEnabled: Boolean = true,
     isCutout: Boolean = false,
-    // Round 9 (item 7): the photo's square already carries the owner's manual
-    // crop-editor framing — render that composition as-is (normal-photo path
-    // over the glow disc) and never let the alpha-bounds re-fit override it.
+    // Round 9 (item 7): the photo's square carries the owner's manual
+    // crop-editor framing. Round 33: framed rendering no longer branches on
+    // this flag — the reference geometry (bounds fit for cutouts, subject
+    // fit for opaque photos) applies to user-framed photos exactly as to
+    // every other photo, since the r9 as-is rule is what squeezed editor
+    // outputs small inside frames. The flag is kept as provenance (call
+    // sites still pass it; the unframed rendering is unchanged either way).
     isUserFramed: Boolean = false,
     iconUrl: String = "",
     neonColor: String = "",
@@ -423,9 +429,14 @@ fun WesalAvatar(
     // composite — an opaque photo filling the circle — so cutout styling applies ONLY to
     // unframed avatars.
     val effectiveCutout = detectedCutout && activeFrame == null
-    // Verified alpha bounds for this photo (round-3): the ONLY evidence allowed to drive
-    // the bounds fit and the over-frame head strip.
-    val verifiedBounds = detectedBoundsRecord?.bounds?.takeIf { isCutoutBounds(it) }
+    // Alpha-bounds evidence for this photo, in the round-33 split (see
+    // FramedAvatarPathLogic): the raw measured box from the analysis record,
+    // the subset usable for the IN-APERTURE bounds fit (fitBounds — any real
+    // transparency), and the strict verified verdict (isCutoutBounds), which
+    // alone may open the over-frame head strip.
+    val recordBounds = detectedBoundsRecord?.bounds
+    val measuredFitBounds = fitBounds(recordBounds)
+    val verifiedBounds = recordBounds?.takeIf { isCutoutBounds(it) }
     // Owner's framed-cutout geometry (round-6 spec, item 10 — supersedes the
     // round-3/4 head pop-out, which the owner rejected on device: figure lifted,
     // body shrunk, dark void inside the ring): FramedCutoutLayout now places the
@@ -435,12 +446,15 @@ fun WesalAvatar(
     // round 9 re-measured it on the owner's definitive reference composite),
     // so no frame ornament ever covers face/hair. The over-frame strip survives
     // only as a crown-margin sliver (see FramedCutoutLayout).
-    // The aperture window opens for a verified cutout OR the legacy flag; the
-    // strip window (below) opens for verified bounds ONLY.
-    // Round 9 (item 7): a user-framed photo's baked composition renders
-    // through the normal-photo branch below (square source into the
-    // aperture disc = exact fit, glow disc behind its transparent
-    // margins), exactly as framed in the crop editor.
+    // The aperture window opens for a measured cutout (round 33: fitBounds)
+    // OR the legacy flag while no analysis record exists; the strip window
+    // (below) opens for the strict verified verdict ONLY.
+    // Round 9 (item 7) — SUPERSEDED for framed rendering by round 33: a
+    // user-framed photo's baked composition used to render through the
+    // normal-photo branch below (square source into the aperture disc =
+    // exact fit, glow disc behind its transparent margins), exactly as
+    // framed in the crop editor. That as-is rule is precisely what left
+    // editor outputs small inside frames; see FramedAvatarPathLogic.
     // Round 13 (Addendum F — PROVEN divergence): that exclusion used to
     // apply to CUTOUT photos too, so the SAME photo in the SAME frame
     // rendered two ways — every real surface passes isUserFramed (the
@@ -453,7 +467,25 @@ fun WesalAvatar(
     // bounds geometry at EVERY site, preview included. isUserFramed
     // keeps governing only OPAQUE photos (no cutout evidence), whose
     // editor composition still renders as-is.
-    val framedCutout = activeFrame != null && (verifiedBounds != null || detectedCutout)
+    // Round 33 (owner's screenshot, 2026-11-29 — the SAME class of
+    // divergence, one gate deeper): the header STILL squeezed his figure
+    // into the middle of the ring. Two wiring gaps, both closed by
+    // FramedAvatarPathLogic: (1) the analysis pipeline collapsed every
+    // measurement failing the strict isCutoutBounds verdict into the
+    // NOT_A_CUTOUT sentinel, so a cutout whose matte touches all four
+    // canvas edges never earned a transform and the stored flag held it
+    // on the legacy full-canvas pop-out fit forever — now the preserved
+    // measured box is fitted inside the aperture (the strict verdict
+    // still gates ONLY the over-frame strip); (2) an opaque verdict in
+    // the record now overrules the stored cutout flag, so an opaque
+    // photo mis-flagged as a cutout leaves the pop-out path for the
+    // opaque reference fit instead of being stranded on the canvas fit.
+    val framedCutout = FramedAvatarPathLogic.isCutoutForRender(
+        hasFrame = activeFrame != null,
+        recordExists = detectedBoundsRecord != null,
+        recordBounds = recordBounds,
+        storedCutoutFlag = detectedCutout
+    )
     // Corner-alpha probe for uncached, unflagged framed photos (drives cutout detection).
     val needSoftwareCheck = activeFrame != null && cachedCutout == null && !isCutout
     val popOutStrip = containerSize * 0.10f
@@ -466,15 +498,19 @@ fun WesalAvatar(
     // edge, head just inside its top edge.
     // The aspect comes from the bounds record's SOURCE dimensions (published by
     // AlphaBoundsTransformation from its input bitmap), never from a delivered drawable.
-    // Null until verified bounds are known; the legacy full-canvas rendering covers the
+    // Null until a measured box is known; the legacy full-canvas rendering covers the
     // first frame(s) until then (bounds cache makes later binds synchronous).
-    val cutoutTransform: FramedCutoutTransform? = if (verifiedBounds != null && activeFrame != null) {
+    // Round 33: the fit consumes the MEASURED box (measuredFitBounds), not only
+    // the strict verified verdict — the in-aperture window clips to the ring, so
+    // fitting a gate-rejected cutout's box cannot paint over the frame; only the
+    // over-frame strip (below) stays verified-only.
+    val cutoutTransform: FramedCutoutTransform? = if (measuredFitBounds != null && activeFrame != null) {
         detectedBoundsRecord?.let { record ->
             FramedCutoutLayout.compute(
                 containerPx = containerPx.toFloat(),
                 apertureCenterYFraction = activeFrame.apertureCenterYFraction,
                 apertureDiameterFraction = effectiveAperture,
-                bounds = verifiedBounds,
+                bounds = measuredFitBounds,
                 imageWidthPx = record.sourceWidthPx,
                 imageHeightPx = record.sourceHeightPx
             )
@@ -489,19 +525,20 @@ fun WesalAvatar(
             val record = detectedBoundsRecord
             val reason = when {
                 cutoutTransform != null ->
-                    "path=BOUNDS bounds=[${verifiedBounds?.left},${verifiedBounds?.top}," +
-                        "${verifiedBounds?.right},${verifiedBounds?.bottom}] " +
+                    "path=BOUNDS bounds=[${measuredFitBounds?.left},${measuredFitBounds?.top}," +
+                        "${measuredFitBounds?.right},${measuredFitBounds?.bottom}] " +
+                        "verifiedStrip=${verifiedBounds != null} " +
                         "src=${record?.sourceWidthPx}x${record?.sourceHeightPx} " +
                         "stripPx=${cutoutTransform.stripPx} scale=${cutoutTransform.scale}"
                 record == null ->
-                    "path=LEGACY reason=no-bounds-record (not yet analysed, or analysis failed)"
+                    "path=TRANSIENT reason=no-bounds-record (not yet analysed, or analysis failed)"
                 record.bounds === AlphaBounds.NOT_A_CUTOUT ->
-                    "path=LEGACY reason=verdict-not-a-cutout (cached NOT_A_CUTOUT)"
-                verifiedBounds == null ->
-                    "path=LEGACY reason=gate-rejected bounds=[${record.bounds.left},${record.bounds.top}," +
+                    "path=OPAQUE reason=record-verdict-not-a-cutout (cached NOT_A_CUTOUT)"
+                measuredFitBounds == null ->
+                    "path=OPAQUE reason=record-measured-no-transparency bounds=[${record.bounds.left},${record.bounds.top}," +
                         "${record.bounds.right},${record.bounds.bottom}] tf=${record.bounds.transparentFraction}"
                 else ->
-                    "path=LEGACY reason=verified-bounds-but-no-transform"
+                    "path=LEGACY reason=fit-bounds-but-no-transform"
             }
             Log.d("WesalAvatar", "key=$imageCacheKey $reason")
         }
@@ -771,6 +808,47 @@ fun WesalAvatar(
         addRect(Rect(left, apertureTop - stripWindowPx, left + innerPx, apertureTop))
     }
 
+    // Round 33 (owner clarification): the BOTTOM POP-OUT window — the third
+    // window of the bounds rendering, drawn OVER the frame so the torso
+    // exits the ring's bottom edge in front of the bottom artwork, exactly
+    // like the owner's reference composite (at the top the ordering stays
+    // reversed: crown in front of the head). The band comes from
+    // FramedCutoutLayout.bottomPopOutBandPx (aperture centre line down to
+    // the rendered bitmap's bottom); the clip traces the band MINUS the
+    // aperture circle — a single outline: across the centre line to the
+    // circle's left point, along the circle's lower semicircle, out to the
+    // right edge, down and back along the band's bottom. Inside the ring
+    // the under-frame window already renders the identical pixels, so the
+    // figure is one coherent shape across the ring's edge, and the
+    // cutout's own alpha shapes the overlap (no rectangle over the art).
+    val bottomPopOutBand = if (activeFrame != null) {
+        cutoutTransform?.let { transform ->
+            FramedCutoutLayout.bottomPopOutBandPx(
+                containerPx = containerPx.toFloat(),
+                apertureCenterYFraction = activeFrame.apertureCenterYFraction,
+                apertureDiameterFraction = effectiveAperture,
+                transform = transform
+            )
+        }
+    } else {
+        null
+    }
+    val bottomPopOutClipShape = GenericShape { size, _ ->
+        val band = bottomPopOutBand
+        if (band != null) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f + apertureOffsetYPx
+            val r = apertureRadiusPx
+            moveTo(0f, band.first)
+            lineTo(cx - r, band.first)
+            arcTo(Rect(cx - r, cy - r, cx + r, cy + r), 180f, -180f, false)
+            lineTo(size.width, band.first)
+            lineTo(size.width, band.second)
+            lineTo(0f, band.second)
+            close()
+        }
+    }
+
     @Composable
     fun PopOutPhotoLayer(clipShape: Shape, withCallbacks: Boolean) {
         Box(
@@ -924,11 +1002,24 @@ fun WesalAvatar(
         // 1.22×-aperture proportions as a bounds-fitted cutout instead of
         // shrinking to the plain disc fill. Round 10 zoomed the whole
         // CANVAS ×1.22 (TopCenter); round 11 (item 7) fits the SUBJECT
-        // instead — see FramedCutoutLayout.opaqueSubjectFit. User-framed
-        // photos (photoUserFramed) are EXCLUDED — their saved square
-        // already IS the owner's composition (round-9 WYSIWYG) and must
-        // render as-is; unframed avatars keep plain Crop.
-        val framedOpaqueZoom = activeFrame != null && !isUserFramed && !framedCutout
+        // instead — see FramedCutoutLayout.opaqueSubjectFit.
+        // Round 33: the fit now applies to user-framed photos too. The
+        // r9/r13 exclusion ("their saved square already IS the owner's
+        // composition") is what left the settings header squeezing editor
+        // outputs into the disc at canvas size — figure small, glow gap
+        // above the head — while the preview geometry (this fit) filled
+        // the ring. The subject fit respects the saved composition (same
+        // photo, same subject position; it scales around the subject and
+        // clips the overflow at the disc's bottom, exactly like the
+        // cutout fit overflows behind the plaque) while enforcing the
+        // fill/anchor rules. Unframed avatars keep plain Crop, and the
+        // post-crop confirm preview renders through this same composable,
+        // so what the owner approves at save time is what every surface
+        // shows. (FramedAvatarPathLogic.opaqueFitApplies pins the rule.)
+        val framedOpaqueZoom = FramedAvatarPathLogic.opaqueFitApplies(
+            hasFrame = activeFrame != null,
+            cutoutForRender = framedCutout
+        )
         // Round 11 (item 7): the SUBJECT-aware fit (FramedCutoutLayout
         // .opaqueSubjectFit) supersedes the round-10 canvas zoom — measured
         // on the owner's r10 screenshot, the canvas zoom left the figure at
@@ -1078,11 +1169,11 @@ fun WesalAvatar(
                     },
                     modifier = Modifier
                         .fillMaxSize()
-                        // Unframed + user-framed photos: ContentScale.Crop +
-                        // TopCenter fills the circular opening exactly.
-                        // Framed OPAQUE photos (round 10, item 9): the
-                        // reference scale (Crop × 1.22) with the same
-                        // TopCenter anchor — see framedOpaqueContentScale.
+                        // Unframed photos: ContentScale.Crop + TopCenter
+                        // fills the circular opening exactly. Framed OPAQUE
+                        // photos (round 10/11, extended to user-framed
+                        // photos in round 33): the reference subject fit —
+                        // see framedOpaqueContentScale.
                         .clip(CircleShape)
                         .then(
                             if (activeFrame == null) {
@@ -1125,7 +1216,7 @@ fun WesalAvatar(
             }
         }
 
-        // Pop-out window 1 of 2: the framed cutout photo seen through the aperture circle,
+        // Pop-out window 1 of 3: the framed cutout photo seen through the aperture circle,
         // UNDER the frame artwork (same rendering as the head strip below). With verified
         // alpha bounds the PERSON is fitted into the aperture by the bounds transform;
         // before bounds are known (first load) the legacy full-canvas rendering shows.
@@ -1150,7 +1241,7 @@ fun WesalAvatar(
             FrameShineSparkles(activeFrame)
         }
 
-        // Window 2 of 2: the SAME rendering clipped to the sliver above the
+        // Window 2 of 3: the SAME rendering clipped to the sliver above the
         // aperture's top edge, drawn OVER the frame. Round 6: the transform's
         // strip is only the crown margin and the head sits INSIDE the ring, so
         // this window normally renders nothing — it is a safety sliver, not a
@@ -1159,9 +1250,44 @@ fun WesalAvatar(
         // VERIFIED BOUNDS ONLY: this window paints over the frame artwork, so it must
         // never open on the stored flag alone — a false positive would leak a photo
         // rectangle over the crest. Flag-only cutouts keep the in-aperture rendering.
-        val stripTransform = cutoutTransform
+        // Round 33: the in-aperture transform may now come from a merely
+        // MEASURED box (fitBounds), so the strip gate is stated explicitly
+        // through FramedAvatarPathLogic.stripAllowed — the strict verdict,
+        // not just "a transform exists".
+        val stripTransform = if (FramedAvatarPathLogic.stripAllowed(recordBounds)) {
+            cutoutTransform
+        } else {
+            null
+        }
         if (stripTransform != null && imageUrl.isNotBlank() && !loadFailed) {
             BoundsPhotoLayer(clipShape = popOutStripClipShape, transform = stripTransform, withCallbacks = false)
+        }
+
+        // Window 3 of 3 (round 33, owner clarification): the BOTTOM POP-OUT —
+        // the SAME bounds rendering clipped to the band below the aperture's
+        // centre line outside the ring, drawn OVER the frame artwork, so the
+        // torso exits the ring's bottom edge in front of the frame exactly
+        // like the owner's reference composite. Before round 33 this window
+        // did not exist: the transform's bottom overflow (0.25 x aperture,
+        // more when the width fill boosts) was clipped away behind the
+        // artwork and the figure read as cut by the ring. Like the strip,
+        // it paints over frame artwork, so it opens only on the strict
+        // verified verdict (FramedAvatarPathLogic.bottomPopOutAllowed) with
+        // a real overflow band; a merely measured box keeps the in-aperture
+        // fill only. The legacy canvas path never opens it.
+        val bottomPopOutTransform = if (FramedAvatarPathLogic.bottomPopOutAllowed(recordBounds)) {
+            cutoutTransform
+        } else {
+            null
+        }
+        if (bottomPopOutTransform != null && bottomPopOutBand != null &&
+            imageUrl.isNotBlank() && !loadFailed
+        ) {
+            BoundsPhotoLayer(
+                clipShape = bottomPopOutClipShape,
+                transform = bottomPopOutTransform,
+                withCallbacks = false
+            )
         }
 
         if (iconUrl.isNotBlank()) {

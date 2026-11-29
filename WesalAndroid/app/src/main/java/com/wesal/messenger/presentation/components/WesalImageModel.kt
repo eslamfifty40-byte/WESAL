@@ -79,9 +79,11 @@ private const val ALPHA_ANALYSIS_MAX_SIDE = 128
 
 /**
  * Measures [bitmap]'s opaque bounding box on a <=128px downsample and returns the
- * DEFINITIVE answer for the bounds cache: the measured [AlphaBounds] when it is a
- * verified cutout, otherwise [AlphaBounds.NOT_A_CUTOUT]. Fractions are normalised, so
- * the downsample does not distort the result.
+ * answer for the bounds cache: the MEASURED [AlphaBounds] whenever the photo has
+ * real transparency (round 33 — whether or not it meets the strict verified-cutout
+ * verdict; consumers separate the two via fitBounds / isCutoutBounds), otherwise
+ * [AlphaBounds.NOT_A_CUTOUT] (no alpha channel, fully opaque, or no opaque pixels).
+ * Fractions are normalised, so the downsample does not distort the result.
  *
  * Round-4: the downsample is UNFILTERED (filter = false). Bilinear filtering averages
  * edge alpha toward the threshold and grows the measured box by ~1 sample px per side
@@ -112,21 +114,40 @@ fun computeBitmapAlphaBounds(bitmap: Bitmap): AlphaBounds {
             val pixels = IntArray(small.width * small.height)
             small.getPixels(pixels, 0, small.width, 0, 0, small.width, small.height)
             val bounds = analyzeAlphaBounds(pixels, small.width, small.height)
-            if (isCutoutBounds(bounds)) {
-                val b = bounds!!
-                logAlphaDecision(
-                    "verdict=CUTOUT bounds=[${b.left},${b.top},${b.right},${b.bottom}] " +
-                        "transparentFraction=${b.transparentFraction} src=${bitmap.width}x${bitmap.height}"
-                )
-                b
-            } else {
-                logAlphaDecision(
-                    "verdict=NOT_A_CUTOUT reason=gate-rejected bounds=" +
-                        (bounds?.let { "[${it.left},${it.top},${it.right},${it.bottom}] tf=${it.transparentFraction}" }
-                            ?: "null(fully-transparent)") +
-                        " src=${bitmap.width}x${bitmap.height}"
-                )
-                AlphaBounds.NOT_A_CUTOUT
+            when {
+                // No opaque pixels at all: no person to measure.
+                bounds == null -> {
+                    logAlphaDecision(
+                        "verdict=NOT_A_CUTOUT reason=fully-transparent src=${bitmap.width}x${bitmap.height}"
+                    )
+                    AlphaBounds.NOT_A_CUTOUT
+                }
+                // Fully opaque: the measured box is the whole canvas and
+                // carries no subject information — the sentinel stands.
+                bounds.transparentFraction <= 0f -> {
+                    logAlphaDecision(
+                        "verdict=NOT_A_CUTOUT reason=fully-opaque src=${bitmap.width}x${bitmap.height}"
+                    )
+                    AlphaBounds.NOT_A_CUTOUT
+                }
+                // Round 33: PRESERVE the measured box whenever the photo has
+                // real transparency, even when the strict cutout verdict
+                // (isCutoutBounds) is not met — a head-and-shoulders matte
+                // touching all four canvas edges measures a near-full box
+                // and used to be collapsed to NOT_A_CUTOUT here, discarding
+                // the subject measurement and stranding the photo on the
+                // legacy full-canvas rendering (the owner's small-figure
+                // screenshot). Consumers now decide per use: fitBounds()
+                // fits this box inside the aperture; isCutoutBounds() alone
+                // still gates the over-frame strip and the edge bleed.
+                else -> {
+                    logAlphaDecision(
+                        "verdict=${if (isCutoutBounds(bounds)) "CUTOUT" else "MEASURED"} " +
+                            "bounds=[${bounds.left},${bounds.top},${bounds.right},${bounds.bottom}] " +
+                            "transparentFraction=${bounds.transparentFraction} src=${bitmap.width}x${bitmap.height}"
+                    )
+                    bounds
+                }
             }
         }
     } finally {
