@@ -29,6 +29,7 @@ import com.wesal.messenger.core.util.WelcomeGiftLogic
 import com.wesal.messenger.core.util.PhoneDiscoveryLogic
 import com.wesal.messenger.core.util.ReferralGiftLogic
 import com.wesal.messenger.core.util.PresenceWriteGate
+import com.wesal.messenger.core.util.ProfileLoadFallbackLogic
 import com.wesal.messenger.core.util.UserSearchLogic
 import com.wesal.messenger.core.util.NeonColorPreset
 import com.wesal.messenger.core.util.OwnProfileSnapshot
@@ -477,6 +478,9 @@ class UserRepositoryImpl @Inject constructor(
         var nameSearchKeyBackfillStarted = false
         var ownMirrorFallbackStarted = false
         var lastSavedSnapshot: CachedOwnProfile? = null
+        // Round 29: the last merged user actually emitted — an
+        // infrastructure error must never stomp it with null.
+        var lastEmittedOwn: WesalUser? = null
 
         fun emitMerged() {
             val pub = latestPublic ?: return
@@ -493,6 +497,7 @@ class UserRepositoryImpl @Inject constructor(
                 coverUrl = mergedCover
             )
             trySend(merged)
+            lastEmittedOwn = merged
             // Failover design §3.2: every successful own-doc emission
             // refreshes the on-device profile snapshot. Deduped on the
             // decision fields (savedAtMs excluded) so presence-driven
@@ -520,17 +525,53 @@ class UserRepositoryImpl @Inject constructor(
                     // Verdict errors (PERMISSION_DENIED and friends)
                     // keep the historical null: the mirror must never
                     // paper over a rules/ban decision.
-                    if (BackendHealthStore.isFirestoreInfraCode(error.code.name) &&
-                        !ownMirrorFallbackStarted
-                    ) {
+                    //
+                    // Round 29: the same defect class as the profile
+                    // detail screen, milder — the r25 fallback was
+                    // one-shot, never consulted the Firestore cache,
+                    // and the unconditional null below stomped a copy
+                    // already on screen (e.g. one the cache had just
+                    // delivered). Now: an infrastructure error never
+                    // emits null at all; with nothing rendered yet the
+                    // fallback retries on the mirror TTL — cache doc
+                    // first (full fidelity, routed through emitMerged
+                    // so the private merge, snapshot refresh and
+                    // mirror publish behave exactly as a live
+                    // emission), the mirror second (sent directly: a
+                    // mirror-built user must never flow through
+                    // emitMerged, where its absent phone fields would
+                    // degrade the saved gate snapshot).
+                    val isInfraError = BackendHealthStore.isFirestoreInfraCode(error.code.name)
+                    if (isInfraError && !ownMirrorFallbackStarted && lastEmittedOwn == null) {
                         ownMirrorFallbackStarted = true
                         launch {
-                            directorySync.fetchMergedUser(uid, null)?.let {
-                                trySend(it)
+                            while (isActive && latestPublic == null && lastEmittedOwn == null) {
+                                val cacheUser = runCatching {
+                                    firestore.collection(Constants.COLLECTION_USERS)
+                                        .document(uid)
+                                        .get(Source.CACHE)
+                                        .await()
+                                }.getOrNull()
+                                    ?.takeIf { it.exists() }
+                                    ?.toWesalUser(includePrivateUnredacted = true)
+                                if (cacheUser != null) {
+                                    latestPublic = cacheUser
+                                    emitMerged()
+                                    break
+                                }
+                                val mirrorUser = directorySync.fetchMergedUser(uid, null)
+                                if (mirrorUser != null) {
+                                    lastEmittedOwn = mirrorUser
+                                    trySend(mirrorUser)
+                                    break
+                                }
+                                delay(DirectoryMirrorSync.CACHE_TTL_MS)
                             }
                         }
                     }
-                    trySend(null)
+                    if (!isInfraError) {
+                        trySend(null)
+                    }
                     return@addSnapshotListener
                 }
                 latestPublic = snapshot?.takeIf { it.exists() }?.toWesalUser(includePrivateUnredacted = true)
@@ -648,28 +689,98 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun observeUserState(uid: String): Flow<com.wesal.messenger.domain.model.UserLoadState> = callbackFlow {
+    override fun observeUserState(uid: String): Flow<com.wesal.messenger.domain.model.UserLoadState> = channelFlow {
         val isSelf = uid == auth.currentUser?.uid
+        // Round 29: this path was the one profile read r25 never gave
+        // a fallback — a listener error went straight to Failed and
+        // the «بيانات الحساب» screen rendered a bare error on
+        // quota-dead nights while two renderable copies sat unused
+        // (the Firestore cache doc and the Supabase mirror). The
+        // decisions live in ProfileLoadFallbackLogic: never stomp a
+        // rendered copy with an error; on an infrastructure failure
+        // with no copy yet, fall back cache-doc → mirror; the error
+        // state remains only when no copy exists anywhere.
+        var lastLoaded: WesalUser? = null
+        var fallbackInFlight = false
+
         val registration = firestore.collection(Constants.COLLECTION_USERS)
             .document(uid)
             .addSnapshotListener { snapshot, error ->
                 when {
-                    // Round 13 (Addendum L2): an error is a FAILED load,
-                    // never silently folded into "no such account".
-                    error != null ->
-                        trySend(com.wesal.messenger.domain.model.UserLoadState.Failed(error))
-                    snapshot == null ->
-                        trySend(com.wesal.messenger.domain.model.UserLoadState.Loading)
-                    !snapshot.exists() ->
-                        trySend(com.wesal.messenger.domain.model.UserLoadState.NotFound)
-                    else -> trySend(
-                        com.wesal.messenger.domain.model.UserLoadState.Loaded(
-                            snapshot.toWesalUser(includePrivateUnredacted = isSelf)
+                    error != null -> {
+                        BackendHealthStore.reportFirestoreError(error)
+                        val isInfra = BackendHealthStore.isFirestoreInfraCode(
+                            (error as? FirebaseFirestoreException)?.code?.name
                         )
-                    )
+                        when (ProfileLoadFallbackLogic.errorAction(lastLoaded != null, isInfra)) {
+                            ProfileLoadFallbackLogic.ErrorAction.KEEP_CURRENT -> Unit
+                            ProfileLoadFallbackLogic.ErrorAction.FAIL ->
+                                trySend(com.wesal.messenger.domain.model.UserLoadState.Failed(error))
+                            ProfileLoadFallbackLogic.ErrorAction.TRY_FALLBACK -> {
+                                if (!fallbackInFlight) {
+                                    fallbackInFlight = true
+                                    launch {
+                                        val fallback = runCatching {
+                                            profileStateFallbackUser(uid, isSelf)
+                                        }.getOrNull()
+                                        fallbackInFlight = false
+                                        if (fallback != null) {
+                                            lastLoaded = fallback
+                                            trySend(
+                                                com.wesal.messenger.domain.model.UserLoadState.Loaded(fallback)
+                                            )
+                                        } else {
+                                            trySend(
+                                                com.wesal.messenger.domain.model.UserLoadState.Failed(error)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    snapshot == null -> {
+                        if (lastLoaded == null) {
+                            trySend(com.wesal.messenger.domain.model.UserLoadState.Loading)
+                        }
+                    }
+                    !snapshot.exists() -> {
+                        if (ProfileLoadFallbackLogic.shouldEmitNotFound(lastLoaded != null)) {
+                            trySend(com.wesal.messenger.domain.model.UserLoadState.NotFound)
+                        }
+                    }
+                    else -> {
+                        val user = snapshot.toWesalUser(includePrivateUnredacted = isSelf)
+                        lastLoaded = user
+                        trySend(com.wesal.messenger.domain.model.UserLoadState.Loaded(user))
+                    }
                 }
             }
         awaitClose { registration.remove() }
+    }
+
+    /**
+     * Round 29: the [observeUserState] fallback chain — the Firestore
+     * cache doc first (the full registry doc, exactly what the live
+     * listener would have delivered), the Supabase directory mirror
+     * second (display fields). Null only when no copy exists anywhere
+     * the device can reach. Never throws: every failure is a miss.
+     */
+    private suspend fun profileStateFallbackUser(uid: String, isSelf: Boolean): WesalUser? {
+        val cacheUser = runCatching {
+            firestore.collection(Constants.COLLECTION_USERS)
+                .document(uid)
+                .get(Source.CACHE)
+                .await()
+        }.getOrNull()
+            ?.takeIf { it.exists() }
+            ?.toWesalUser(includePrivateUnredacted = isSelf)
+        val mirrorUser = if (cacheUser == null) {
+            directorySync.fetchMergedUser(uid, null)
+        } else {
+            null
+        }
+        return ProfileLoadFallbackLogic.pickFallback(cacheUser, mirrorUser)
     }
 
     private suspend fun getDocCachedOrServer(uid: String): DocumentSnapshot? {
