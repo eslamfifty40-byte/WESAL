@@ -25,6 +25,17 @@ import { bumpPlaneStats, isValidId } from "../_shared/msg.ts";
 
 const MAX_GET_UIDS = 100;
 const MAX_TEXT = 2_000;
+// PREPARED in r30, NOT YET DEPLOYED (ships with the next function
+// deploy): media fields (photo/cover/icon) get a payload-sized cap.
+// The 2,000-char text cap truncates legacy inline `data:image/...`
+// photo payloads (pre-round-4 profiles; those strings run to
+// hundreds of thousands of chars) into corrupt half-strings no
+// renderer can decode. The profile_mirrors columns are `text`
+// (uncapped), so this constant is the only gate. Until this deploys,
+// the client withholds over-cap media from the mirror entirely
+// (MirrorPublishLogic) — rows stay renderable-or-blank, never
+// corrupt.
+const MAX_MEDIA_TEXT = 500_000;
 
 function str(value: unknown, max = MAX_TEXT): string {
   return typeof value === "string" ? value.slice(0, max) : "";
@@ -110,8 +121,8 @@ Deno.serve(async (req: Request) => {
       // stored — the registry stays the verification authority.
       phone_hash: /^[0-9a-f]{64}$/.test(phoneHash) ? phoneHash : "",
       display_name: str(profile.displayName, 200),
-      photo_url: str(profile.photoUrl),
-      cover_url: str(profile.coverUrl),
+      photo_url: str(profile.photoUrl, MAX_MEDIA_TEXT),
+      cover_url: str(profile.coverUrl, MAX_MEDIA_TEXT),
       public_id: str(profile.publicId, 100),
       numeric_id: str(profile.numericId, 32),
       bio: str(profile.bio, 500),
@@ -124,7 +135,7 @@ Deno.serve(async (req: Request) => {
       frame_id: str(profile.frameId, 100),
       frame_expires_at: num(profile.frameExpiresAt),
       icon_id: str(profile.iconId, 100),
-      icon_url: str(profile.iconUrl),
+      icon_url: str(profile.iconUrl, MAX_MEDIA_TEXT),
       neon_color: str(profile.neonColor, 64),
       neon_enabled: bool(profile.neonEnabled),
       neon_glow_intensity: num(profile.neonGlowIntensity) || 0.7,

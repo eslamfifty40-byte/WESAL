@@ -783,13 +783,46 @@ class UserRepositoryImpl @Inject constructor(
         return ProfileLoadFallbackLogic.pickFallback(cacheUser, mirrorUser)
     }
 
+    /**
+     * Round 30: the shared one-doc read behind [getUserOnce], the
+     * contacts hydration and the read-before-write flows. A failed
+     * live read used to collapse to null — indistinguishable from
+     * "the doc does not exist" — so on quota-dead nights every
+     * consumer (group members, channel rosters, the chat-detail peer
+     * fetch, contacts) lost the profile even though the device holds
+     * the doc in the Firestore cache. Now an INFRASTRUCTURE failure
+     * is reported to the health store and falls back to the cache
+     * doc (the r29 order); a VERDICT failure still returns null —
+     * a fallback never papers over PERMISSION_DENIED.
+     */
     private suspend fun getDocCachedOrServer(uid: String): DocumentSnapshot? {
         val ref = firestore.collection(Constants.COLLECTION_USERS).document(uid)
-        return runCatching { ref.get().await() }.getOrNull()
+        val live = runCatching { ref.get().await() }
+        live.getOrNull()?.let { return it }
+        val error = live.exceptionOrNull() ?: return null
+        BackendHealthStore.reportFirestoreError(error)
+        if (!BackendHealthStore.isFirestoreInfraCode(
+                (error as? FirebaseFirestoreException)?.code?.name
+            )
+        ) {
+            return null
+        }
+        return runCatching { ref.get(Source.CACHE).await() }.getOrNull()
     }
 
+    /** Round 30: the query twin of [getDocCachedOrServer] — same contract. */
     private suspend fun getQueryCachedOrServer(query: Query): QuerySnapshot? {
-        return runCatching { query.get().await() }.getOrNull()
+        val live = runCatching { query.get().await() }
+        live.getOrNull()?.let { return it }
+        val error = live.exceptionOrNull() ?: return null
+        BackendHealthStore.reportFirestoreError(error)
+        if (!BackendHealthStore.isFirestoreInfraCode(
+                (error as? FirebaseFirestoreException)?.code?.name
+            )
+        ) {
+            return null
+        }
+        return runCatching { query.get(Source.CACHE).await() }.getOrNull()
     }
 
     /**

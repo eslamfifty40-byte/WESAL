@@ -1,6 +1,7 @@
 package com.wesal.messenger.data.repository
 
 import com.wesal.messenger.core.util.ClassPlaneRouter
+import com.wesal.messenger.core.util.MirrorPublishLogic
 import com.wesal.messenger.domain.model.PresenceRow
 import com.wesal.messenger.domain.model.ProfileMirrorRow
 import com.wesal.messenger.domain.model.WesalUser
@@ -32,12 +33,21 @@ class SupabaseDirectoryClient @Inject constructor(
         val avatarHidden = user.privacySettings.hideAvatarPhoto ||
             user.privacySettings.profilePhotoVisibility ==
             com.wesal.messenger.domain.model.PrivacyVisibility.NOBODY
+        // Round 30 (MirrorPublishLogic): media values the deployed
+        // profile-mirror function would truncate into corrupt
+        // payloads (legacy inline data: URIs over its 2,000-char text
+        // cap) are published as "" — the mirror honestly has no photo
+        // for this user — never as a broken half-string. Storage URLs
+        // (every current avatar) pass through verbatim.
         val profile = JSONObject()
             .put("profileCompleted", user.profileCompleted)
             .put("phoneHash", user.phoneHash)
             .put("displayName", user.displayName)
-            .put("photoUrl", if (avatarHidden) "" else user.photoUrl)
-            .put("coverUrl", user.coverUrl)
+            .put(
+                "photoUrl",
+                if (avatarHidden) "" else MirrorPublishLogic.mirrorSafeMediaUrl(user.photoUrl)
+            )
+            .put("coverUrl", MirrorPublishLogic.mirrorSafeMediaUrl(user.coverUrl))
             .put("publicId", user.publicId)
             .put("numericId", user.numericId)
             .put("bio", user.bio)
@@ -49,7 +59,7 @@ class SupabaseDirectoryClient @Inject constructor(
             .put("frameId", user.frameId)
             .put("frameExpiresAt", user.frameExpiresAt)
             .put("iconId", user.iconId)
-            .put("iconUrl", user.iconUrl)
+            .put("iconUrl", MirrorPublishLogic.mirrorSafeMediaUrl(user.iconUrl))
             .put("neonColor", user.neonColor)
             .put("neonEnabled", user.neonEnabled)
             .put("neonGlowIntensity", user.neonGlowIntensity.toDouble())

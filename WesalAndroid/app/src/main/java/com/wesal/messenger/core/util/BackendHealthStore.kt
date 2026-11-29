@@ -169,6 +169,26 @@ object BackendHealthStore {
     fun isRoutable(state: State, backend: Backend): Boolean =
         healthOf(state, backend).health == Health.HEALTHY
 
+    /**
+     * Round 30: whether a Firestore snapshot emission is evidence
+     * that the SERVER answered — the only kind of snapshot that may
+     * be recorded as a successful probe via [recordProbeResult].
+     *
+     * The r29 field failure's hidden half: listeners emit their
+     * initial CACHE snapshot (metadata.isFromCache = true) before
+     * the server attempt fails, and the chats/messages listeners
+     * recorded EVERY emission as a successful Firestore probe. On a
+     * quota-dead night that first cache emission "healed" the
+     * persisted QUOTA_DEAD mark synchronously — moments before the
+     * preview builder resolved its peers — so every health-gated
+     * fallback (the directory mirror behind the chats list, the
+     * mirror loop behind the chat header) saw Firestore as routable
+     * and never engaged, in every pin posture. A cache snapshot
+     * proves the local store has data; it proves nothing about the
+     * server, and it must never heal a dead-backend mark.
+     */
+    fun snapshotProvesServerReachability(isFromCache: Boolean): Boolean = !isFromCache
+
     /** True when a dead backend's next probe may be attempted at [nowMs]. */
     fun probeDue(state: State, backend: Backend, nowMs: Long): Boolean {
         val h = healthOf(state, backend)

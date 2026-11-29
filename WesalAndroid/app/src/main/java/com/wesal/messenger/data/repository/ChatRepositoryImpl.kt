@@ -15,6 +15,7 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.wesal.messenger.core.util.Constants
 import com.wesal.messenger.core.util.BackendHealthStore
+import com.wesal.messenger.core.util.ChatCacheMergeLogic
 import com.wesal.messenger.core.util.InboxMergeLogic
 import com.wesal.messenger.core.util.MessageMergeLogic
 import com.wesal.messenger.core.util.MessageSyncErrorLogic
@@ -604,12 +605,24 @@ class ChatRepositoryImpl @Inject constructor(
                             return@addSnapshotListener
                         }
                         hasRemoteEmission.set(true)
-                        // Failover stage 2: a live chats snapshot is a
+                        // Failover stage 2: a live SERVER snapshot is a
                         // successful Firestore probe (heals quota-death;
                         // no-op while healthy — see BackendHealthStore).
-                        BackendHealthStore.recordProbeResult(
-                            BackendHealthStore.Backend.FIRESTORE, true
-                        )
+                        // Round 30: a CACHE snapshot is not — it precedes
+                        // the server attempt and proves nothing about
+                        // reachability; recording it healed QUOTA_DEAD
+                        // moments before the peer fetches below ran and
+                        // silently disengaged every health-gated
+                        // fallback (BackendHealthStore
+                        // .snapshotProvesServerReachability).
+                        if (BackendHealthStore.snapshotProvesServerReachability(
+                                snapshot.metadata.isFromCache
+                            )
+                        ) {
+                            BackendHealthStore.recordProbeResult(
+                                BackendHealthStore.Backend.FIRESTORE, true
+                            )
+                        }
                         if (paged) {
                             _chatListState.value = ChatListSyncState(
                                 status = ChatListSyncStatus.READY,
@@ -670,20 +683,33 @@ class ChatRepositoryImpl @Inject constructor(
                                     wesalDao.deleteMessagesForChat(hidden.chatId)
                                 }
                             }
+                            // Round 30 (ChatCacheMergeLogic): a preview
+                            // built while peer resolution failed carries
+                            // a blank title/avatar — upserting it verbatim
+                            // erased the stored row's good display copy,
+                            // so even the list's first-paint source went
+                            // blank. Stored display fields survive any
+                            // fresh row that could not resolve them.
+                            val storedById = runCatching {
+                                wesalDao.observeChats(uid).firstOrNull()
+                            }.getOrNull().orEmpty().associateBy { it.chatId }
                             wesalDao.upsertChats(previews.filter { it.chatId !in hiddenIds }.map {
-                                CachedChatEntity(
-                                    chatId = it.chatId,
-                                    isGroup = it.isGroup,
-                                    title = it.title,
-                                    avatarUrl = it.avatarUrl,
-                                    peerUid = it.peerUid,
-                                    lastMessagePreview = it.lastMessagePreview,
-                                    lastMessageTime = it.lastMessageTime,
-                                    unreadCount = it.unreadCount,
-                                    isPinned = it.isPinned,
-                                    isArchived = it.isArchived,
-                                    isMuted = it.isMuted,
-                                    ownerUid = uid
+                                ChatCacheMergeLogic.preserveStoredDisplay(
+                                    storedById[it.chatId],
+                                    CachedChatEntity(
+                                        chatId = it.chatId,
+                                        isGroup = it.isGroup,
+                                        title = it.title,
+                                        avatarUrl = it.avatarUrl,
+                                        peerUid = it.peerUid,
+                                        lastMessagePreview = it.lastMessagePreview,
+                                        lastMessageTime = it.lastMessageTime,
+                                        unreadCount = it.unreadCount,
+                                        isPinned = it.isPinned,
+                                        isArchived = it.isArchived,
+                                        isMuted = it.isMuted,
+                                        ownerUid = uid
+                                    )
                                 )
                             })
                             trySend(previews)
@@ -928,10 +954,47 @@ class ChatRepositoryImpl @Inject constructor(
             return existing.user
         }
         val ref = firestore.collection(Constants.COLLECTION_USERS).document(uid)
+        var liveError: Throwable? = null
         val snap = runCatching {
             if (forceServer) ref.get(Source.SERVER).await() else ref.get().await()
-        }.getOrNull() ?: runCatching { ref.get().await() }.getOrNull()
-            ?: return directoryFallbackUser(uid, userCache[uid]?.user, now)
+        }.onFailure { liveError = it }.getOrNull()
+        if (snap == null) {
+            // Round 30: the live read failed. The pre-r30 code retried
+            // the identical server get and then consulted a mirror
+            // fallback gated on the health store — which the chats
+            // listener's cache snapshot had just falsely healed — so
+            // on quota-dead nights every peer resolved to null and
+            // the chats list rendered initial-letter circles in every
+            // pin posture. Now: report the failure (the health store
+            // learns quota death from this choke point too), then —
+            // for INFRASTRUCTURE failures only — walk the copies in
+            // the r29 order: the Firestore cache doc (the full user
+            // doc this device already holds) → the directory mirror.
+            // A VERDICT failure (PERMISSION_DENIED…) is never papered
+            // over with a fallback copy (the r25/r29 line): the stale
+            // in-memory entry or null is the honest answer.
+            val error = liveError
+            if (error != null) BackendHealthStore.reportFirestoreError(error)
+            val isInfra = BackendHealthStore.isFirestoreInfraCode(
+                (error as? FirebaseFirestoreException)?.code?.name
+            )
+            if (!isInfra) return userCache[uid]?.user
+            val cacheUser = runCatching { ref.get(Source.CACHE).await() }
+                .getOrNull()
+                ?.takeIf { it.exists() }
+                ?.let { cacheSnap ->
+                    runCatching { cacheSnap.toWesalUser() }.getOrElse {
+                        buildFallbackUser(cacheSnap)
+                    }
+                }
+            if (cacheUser != null) {
+                userCache[uid] = CachedUserEntry(cacheUser, now)
+                return cacheUser
+            }
+            return directoryFallbackUser(
+                uid, userCache[uid]?.user, now, liveReadFailedInfra = true
+            )
+        }
         if (!snap.exists()) return directoryFallbackUser(uid, null, now)
         // Defence in depth (round-3): the strict parse must never be able to fail
         // every feature that reads users. One malformed field in an old document
@@ -954,14 +1017,24 @@ class ChatRepositoryImpl @Inject constructor(
      * presence speak for the peer instead — chat previews keep their
      * name/avatar/online state through an outage instead of going
      * blank. A mirror-built user is cached like a fetched one.
+     *
+     * Round 30: [liveReadFailedInfra] is the caller's fresh proof
+     * that the live Firestore read just failed with an infrastructure
+     * error. The health store's routable flag can lag reality (its
+     * marks are written by other paths' errors and probes), so when
+     * the caller holds that proof the mirror is consulted on it
+     * directly instead of being vetoed by a stale HEALTHY mark.
      */
     private suspend fun directoryFallbackUser(
         uid: String,
         stale: WesalUser?,
-        now: Long
+        now: Long,
+        liveReadFailedInfra: Boolean = false
     ): WesalUser? {
         val health = BackendHealthStore.currentState()
-        if (BackendHealthStore.isRoutable(health, BackendHealthStore.Backend.FIRESTORE)) {
+        if (!liveReadFailedInfra &&
+            BackendHealthStore.isRoutable(health, BackendHealthStore.Backend.FIRESTORE)
+        ) {
             return stale
         }
         val merged = directorySync.fetchMergedUser(uid, stale) ?: return stale
@@ -1164,12 +1237,21 @@ class ChatRepositoryImpl @Inject constructor(
                         }
                         hasRemoteMessages.set(true)
                         // Failover stage 2 (wiring the stage-1 state
-                        // machine): a live snapshot IS a successful
+                        // machine): a live SERVER snapshot IS a successful
                         // Firestore probe — it heals a quota-dead state
                         // and is a no-op while Firestore is healthy.
-                        BackendHealthStore.recordProbeResult(
-                            BackendHealthStore.Backend.FIRESTORE, true
-                        )
+                        // Round 30: cache snapshots are excluded — they
+                        // are not server evidence (see the chats
+                        // listener; BackendHealthStore
+                        // .snapshotProvesServerReachability).
+                        if (BackendHealthStore.snapshotProvesServerReachability(
+                                snapshot.metadata.isFromCache
+                            )
+                        ) {
+                            BackendHealthStore.recordProbeResult(
+                                BackendHealthStore.Backend.FIRESTORE, true
+                            )
+                        }
                         _messageSyncState.value = ChatListSyncState(
                             status = ChatListSyncStatus.READY,
                             fromCache = snapshot.metadata.isFromCache,
