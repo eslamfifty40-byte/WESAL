@@ -599,6 +599,12 @@ function init() {
   var homeTiles = document.querySelectorAll('.home-tile');
   for (var i = 0; i < homeTiles.length; i++) homeTiles[i].addEventListener('click', onHomeTileClick);
   $('login-btn').addEventListener('click', function () { doLogin(false); });
+  $('toggle-pass').addEventListener('click', function () {
+    var p = $('login-pass');
+    var show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    $('toggle-pass').textContent = show ? '🙈' : '👁';
+  });
   $('logout-btn').addEventListener('click', function () { doLogout(); });
   $('search-btn').addEventListener('click', function () { renderSearch(); });
   $('search-input').addEventListener('input', function () { renderSearch(); });
