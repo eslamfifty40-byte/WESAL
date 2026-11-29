@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -55,7 +56,10 @@ data class PlaneListPage(
  * - while DOWN and the next probe is not yet due, calls fail fast
  *   with `store_unavailable` WITHOUT touching the network (stickiness
  *   — a dead backend is never hammered); a call made when a probe IS
- *   due acts as the probe and records its outcome;
+ *   due acts as the probe and records its outcome. Round 28: an
+ *   explicit admin Supabase pin overrides the fast-fail in a
+ *   rate-limited way ([BackendHealthStore.planeCallDecision]) — the
+ *   pin must reach the network, never be vetoed by a stale mark;
  * - a 401 is NOT a health event: the Firebase token is force-refreshed
  *   once and the call retried once before surfacing `unauthenticated`.
  */
@@ -65,6 +69,16 @@ class SupabaseMessageClient @Inject constructor(
 ) {
 
     private val functionsBase = Constants.SUPABASE_BASE_URL + "/functions/v1"
+
+    /** Round 28: this transport's last pin-forced probe stamp (see
+     * [BackendHealthStore.planeCallDecision]). */
+    @Volatile
+    private var lastPinAttemptMs: Long = 0L
+
+    private companion object {
+        /** Round 28: bound on the Firebase ID-token await. */
+        const val TOKEN_FETCH_TIMEOUT_MS: Long = 10_000L
+    }
 
     private data class HttpResult(val status: Int, val body: String)
 
@@ -103,8 +117,17 @@ class SupabaseMessageClient @Inject constructor(
         val user = auth.currentUser ?: throw SupabaseMessageException(
             "unauthenticated", 401, "Not signed in"
         )
-        return user.getIdToken(forceRefresh).await().token
-            ?: throw SupabaseMessageException("unauthenticated", 401, "Empty ID token")
+        // Round 28: the token await used to be unbounded — a wedged
+        // FirebaseAuth token task hung the send at the clock icon
+        // forever, with no fallback and no outbox entry. A timeout is
+        // a store-unavailable outcome: routing falls through / queues
+        // honestly instead of hanging.
+        val token = withTimeoutOrNull(TOKEN_FETCH_TIMEOUT_MS) {
+            user.getIdToken(forceRefresh).await().token
+        } ?: throw SupabaseMessageException(
+            "store_unavailable", 0, "ID token fetch timed out"
+        )
+        return token
     }
 
     /**
@@ -117,15 +140,32 @@ class SupabaseMessageClient @Inject constructor(
         body: JSONObject,
         readTimeoutMs: Int = 20_000
     ): JSONObject = withContext(Dispatchers.IO) {
+        // Round 28: the gate is the pin-aware
+        // [BackendHealthStore.planeCallDecision] — an explicit
+        // Supabase pin for the message class turns this transport's
+        // calls into rate-limited probes instead of being vetoed by a
+        // stale DOWN mark (r26's "explicit picks are attempted first
+        // regardless of health" now holds at the network layer too).
         val health = BackendHealthStore.currentState()
-        val supabaseDown = !BackendHealthStore.isRoutable(
-            health, BackendHealthStore.Backend.SUPABASE
+        val nowMs = System.currentTimeMillis()
+        val messageConfig = com.wesal.messenger.core.util.MessagePlaneRouter.currentConfig()
+        val explicitPin = messageConfig.explicit &&
+            messageConfig.primary ==
+                com.wesal.messenger.core.util.MessagePlaneRouter.Store.SUPABASE
+        val decision = BackendHealthStore.planeCallDecision(
+            health, nowMs, explicitPin, lastPinAttemptMs
         )
-        val probing = supabaseDown && BackendHealthStore.probeDue(
-            health, BackendHealthStore.Backend.SUPABASE, System.currentTimeMillis()
-        )
-        if (supabaseDown && !probing) {
+        if (decision == BackendHealthStore.PlaneCallDecision.BLOCKED) {
             throw SupabaseMessageException("store_unavailable", 0, "Supabase down; probe not due")
+        }
+        val probing = decision == BackendHealthStore.PlaneCallDecision.PROBE
+        if (probing && !BackendHealthStore.probeDue(
+                health, BackendHealthStore.Backend.SUPABASE, nowMs
+            )
+        ) {
+            // A pin-forced (not schedule-due) probe: stamp it so the
+            // next forced attempt waits out the minimum interval.
+            lastPinAttemptMs = nowMs
         }
 
         fun onStoreFailure() {

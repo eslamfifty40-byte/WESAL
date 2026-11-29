@@ -2452,7 +2452,28 @@ class ChatRepositoryImpl @Inject constructor(
                 }
                 throw sdkError!!
             }
-            else -> throw MessageQueuedException()
+            else -> {
+                // Round 28: the ACK window elapsed with NO error —
+                // the silent-stall shape. Quota death characteristically
+                // stalls the SDK write stream instead of erroring
+                // inside the window, so the §5.2 rule-3 cross-retry
+                // must run HERE too: on the owner's quota-dead night
+                // this branch queued every Firestore-first send without
+                // the plane ever being attempted. A landed plane send
+                // is a full success; the SDK batch may ALSO land later
+                // — harmless, the message doc id IS the client id and
+                // the merged read dedupes by id (r18/r20 semantics).
+                if (planeEligible) {
+                    val landed = runCatching {
+                        sendTextViaPlane(chatId, messageData, participants)
+                    }.getOrNull()
+                    if (landed != null) {
+                        publishOwnPlaneMessage(chatId, myUid, messageData, landed)
+                        return@runCatching
+                    }
+                }
+                throw MessageQueuedException()
+            }
         }
     }
 

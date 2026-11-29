@@ -380,8 +380,43 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
 
     private fun flushOutboxOnce(uid: String) {
         if (!outboxFlushedForUids.add(uid)) return
-        appScope.launch {
-            runCatching {
+        appScope.launch { flushOutbox(uid) }
+        startOutboxRetryLoop(uid)
+    }
+
+    /**
+     * Round 28: in-session outbox retry. The once-per-process flush
+     * above left a message queued during an outage sitting at the
+     * clock for the WHOLE session even after the plane recovered
+     * (owner's r27 night: «الو» queued, probes later succeeded, the
+     * bubble never moved until a restart). While entries remain, the
+     * flush re-runs every [OUTBOX_RETRY_INTERVAL_MS]; each attempt
+     * re-runs the router + existence checks, so a healed plane drains
+     * the queue on its own. One loop per signed-in account; a new
+     * sign-in replaces it.
+     */
+    @Volatile
+    private var outboxRetryJob: kotlinx.coroutines.Job? = null
+
+    private companion object {
+        /** Round 28: in-session outbox retry cadence. */
+        const val OUTBOX_RETRY_INTERVAL_MS: Long = 120_000L
+    }
+
+    private fun startOutboxRetryLoop(uid: String) {
+        outboxRetryJob?.cancel()
+        outboxRetryJob = appScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(OUTBOX_RETRY_INTERVAL_MS)
+                val hasPending = runCatching {
+                    userPrefs.pendingOutboxMessages().isNotEmpty()
+                }.getOrDefault(false)
+                if (hasPending) runCatching { flushOutbox(uid) }
+            }
+        }
+    }
+
+    private suspend fun flushOutbox(uid: String) {
                 val pending = userPrefs.pendingOutboxMessages()
                 for (entry in pending) {
                     // Failover design §5.2 rule 5: replay re-runs the
@@ -450,7 +485,6 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
                         }
                     }
                 }
-            }
         }
     }
 
@@ -471,6 +505,7 @@ class WesalApplication : Application(), DefaultLifecycleObserver, ImageLoaderFac
             // ever observes a signed-out state.
             val u = a.currentUser
             if (u == null) {
+                outboxRetryJob?.cancel()
                 com.wesal.messenger.notifications.WesalListenerService.stop(this@WesalApplication)
                 return@addAuthStateListener
             }

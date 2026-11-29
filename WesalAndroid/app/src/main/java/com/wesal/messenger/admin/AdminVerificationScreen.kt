@@ -135,7 +135,13 @@ enum class AdminSection(
     // Round 18: the official-story publish entry moved here from
     // Settings (owner order 2026-11-28) — the admin panel is the only
     // surface that may offer it.
-    OFFICIAL_STORY(24, "نشر حالة رسمية", "Official Story", Icons.Default.Campaign);
+    OFFICIAL_STORY(24, "نشر حالة رسمية", "Official Story", Icons.Default.Campaign),
+    // Round 28 (owner order 2026-11-29): «تحويل» as a TOP-LEVEL tile
+    // on the panel's main grid — tapping it navigates straight to the
+    // dedicated plane-switch screen (Routes.PLANE_SWITCH) instead of
+    // opening a section body; the click sites intercept it. It stays
+    // inside this admin-gated panel only.
+    PLANE_SWITCH(25, "تحويل", "Plane Switch", Icons.Default.SwapHoriz);
 
     fun isAllowedFor(p: AdminPermissions): Boolean {
         if (!p.hasAnyAccess()) return false
@@ -157,6 +163,10 @@ enum class AdminSection(
             MODERATORS -> p.canManageAdmins
             GLOBAL_APPEARANCE -> p.canCustomizeGlobalTheme
             SUPPORT_TICKETS -> p.canManageReports || p.canManageUsersModeration
+            // Round 28: the plane switch is super-admin only (the
+            // isFullSuperAdmin early-return above admits 10001/10002;
+            // the plane screen re-checks with PlaneAdminGate anyway).
+            PLANE_SWITCH -> false
         }
     }
 }
@@ -1434,7 +1444,15 @@ fun AdminVerificationScreen(
                                     color = if (selected) palette.emerald else palette.border,
                                     shape = RoundedCornerShape(14.dp)
                                 )
-                                .clickable { currentSection = section }
+                                .clickable {
+                                    // Round 28: the «تحويل» tile is a
+                                    // navigation shortcut, not a section.
+                                    if (section == AdminSection.PLANE_SWITCH) {
+                                        onOpenPlaneSwitch()
+                                    } else {
+                                        currentSection = section
+                                    }
+                                }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1472,7 +1490,12 @@ fun AdminVerificationScreen(
                     currentAdminUser = currentUser,
                     canCustomizeAppearance = adminPermissions.isFullSuperAdmin || adminPermissions.canManageFramesAndNeon,
                     onCustomizeSelf = { u -> frameNeonInitialTab = 0; frameNeonTarget = u },
-                    onJumpTo = { currentSection = it }
+                    onJumpTo = {
+                        // Round 28: the «تحويل» grid tile navigates to
+                        // the plane-switch screen; it has no section body.
+                        if (it == AdminSection.PLANE_SWITCH) onOpenPlaneSwitch()
+                        else currentSection = it
+                    }
                 )
 
                 AdminSection.STATISTICS -> AdminStatisticsSection(
@@ -1755,6 +1778,43 @@ fun AdminVerificationScreen(
                     onOpenPlaneSwitch = onOpenPlaneSwitch,
                     onRefreshAll = viewModel::refreshAll
                 )
+
+                // Round 28: defensive body for the «تحويل» tile —
+                // both click sites navigate away instead of selecting
+                // this section, so this renders only if some future
+                // path selects it directly.
+                AdminSection.PLANE_SWITCH -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = palette.surface),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                if (strings.isEnglish) "Plane Switch" else "تحويل — التحويل بين الخوادم",
+                                color = palette.textPrimary,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Button(
+                                onClick = onOpenPlaneSwitch,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.SwapHoriz, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (strings.isEnglish) "Open Plane Switch" else "فتح التحويل")
+                            }
+                        }
+                    }
+                }
 
                 AdminSection.HIDDEN_ACCOUNTS -> {
                     var hiddenQuery by remember { mutableStateOf("") }

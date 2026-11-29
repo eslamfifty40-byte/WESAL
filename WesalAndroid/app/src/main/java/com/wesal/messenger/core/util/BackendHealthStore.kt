@@ -175,6 +175,62 @@ object BackendHealthStore {
         return h.health != Health.HEALTHY && nowMs >= h.nextProbeMs
     }
 
+    // ------------------------------------------------------------------
+    // Round 28: the pin-aware attempt gate.
+    //
+    // Rounds 23–27 contract gap (owner's r27 verdict: picks saved as
+    // Supabase, «مفعّل للكل», yet a test message sat at the clock):
+    // r26 made an explicit admin pin win in the ROUTER ("attempted
+    // first regardless of health"), but both plane transports still
+    // fast-failed with ZERO network traffic while this store carried
+    // a DOWN mark and the probe was not due — silently vetoing the
+    // pin at the only layer that touches the network. One transport
+    // hiccup on the owner's carrier armed windows of up to 15 minutes
+    // (the persisted ladder cap) in which NO class could reach the
+    // plane, however it was pinned.
+    //
+    // The rule now: an explicit Supabase pin for the calling class
+    // turns the caller's own calls into probes — rate-limited to one
+    // forced attempt per [PIN_ATTEMPT_MIN_INTERVAL_MS] per transport
+    // so background pollers cannot hammer a dead plane — and every
+    // forced attempt records its outcome through the normal probe
+    // path, so a success heals the store and a failure advances the
+    // ladder exactly like a scheduled probe.
+    // ------------------------------------------------------------------
+
+    /** Minimum spacing between pin-forced attempts per transport. */
+    const val PIN_ATTEMPT_MIN_INTERVAL_MS: Long = 60_000L
+
+    enum class PlaneCallDecision {
+        /** Backend routable — call normally, health untouched. */
+        NORMAL,
+
+        /** Backend DOWN but this call may proceed as a probe. */
+        PROBE,
+
+        /** Backend DOWN, no probe due and no pin allowance — fail fast. */
+        BLOCKED
+    }
+
+    /**
+     * Pure decision for one plane call. [explicitPin] is the calling
+     * class's live explicit-Supabase pin; [lastPinAttemptMs] is the
+     * calling transport's stamp of its last pin-forced attempt.
+     */
+    fun planeCallDecision(
+        state: State,
+        nowMs: Long,
+        explicitPin: Boolean,
+        lastPinAttemptMs: Long
+    ): PlaneCallDecision {
+        if (isRoutable(state, Backend.SUPABASE)) return PlaneCallDecision.NORMAL
+        if (probeDue(state, Backend.SUPABASE, nowMs)) return PlaneCallDecision.PROBE
+        if (explicitPin && nowMs - lastPinAttemptMs >= PIN_ATTEMPT_MIN_INTERVAL_MS) {
+            return PlaneCallDecision.PROBE
+        }
+        return PlaneCallDecision.BLOCKED
+    }
+
     // ---- process-wide live state (storage only; decisions stay pure) ----
 
     @Volatile

@@ -1,5 +1,6 @@
 package com.wesal.messenger.data.repository
 
+import com.wesal.messenger.core.util.ClassPlaneRouter
 import com.wesal.messenger.domain.model.PlaneCallRow
 import com.wesal.messenger.domain.model.PlaneIceCandidate
 import org.json.JSONArray
@@ -45,7 +46,8 @@ class SupabaseCallClient @Inject constructor(
     suspend fun createCall(callPayload: JSONObject): JSONObject {
         val body = JSONObject()
         body.put("call", callPayload)
-        return caller.callFunction("call-create", body)
+        return caller.callFunction("call-create", body,
+            trafficClass = ClassPlaneRouter.TrafficClass.CALL_SIGNALING)
     }
 
     /** One lifecycle mutation (op: ackRing / answer / restartOffer / requestRestart / status). */
@@ -61,7 +63,8 @@ class SupabaseCallClient @Inject constructor(
                 else -> body.put(key, value.toString())
             }
         }
-        return caller.callFunction("call-update", body)
+        return caller.callFunction("call-update", body,
+            trafficClass = ClassPlaneRouter.TrafficClass.CALL_SIGNALING)
     }
 
     /** Appends a batch of local ICE candidates (server stamps the sender's true role). */
@@ -77,14 +80,16 @@ class SupabaseCallClient @Inject constructor(
         val body = JSONObject()
         body.put("callId", callId)
         body.put("candidates", arr)
-        return caller.callFunction("call-candidates", body)
+        return caller.callFunction("call-candidates", body,
+            trafficClass = ClassPlaneRouter.TrafficClass.CALL_SIGNALING)
     }
 
     /** The callee inbox: recent CONNECTING/RINGING rows addressed to the caller. */
     suspend fun pollInbox(): List<PlaneCallRow> {
         val body = JSONObject()
         body.put("mode", "inbox")
-        val root = caller.callFunction("call-poll", body)
+        val root = caller.callFunction("call-poll", body,
+            trafficClass = ClassPlaneRouter.TrafficClass.CALL_SIGNALING)
         val arr = root.optJSONArray("calls") ?: return emptyList()
         val out = ArrayList<PlaneCallRow>(arr.length())
         for (i in 0 until arr.length()) {
@@ -108,7 +113,8 @@ class SupabaseCallClient @Inject constructor(
         body.put("callId", callId)
         body.put("afterCandidateSeq", afterSeq)
         body.put("listenForCaller", listenForCaller)
-        val root = caller.callFunction("call-poll", body)
+        val root = caller.callFunction("call-poll", body,
+            trafficClass = ClassPlaneRouter.TrafficClass.CALL_SIGNALING)
         val call = root.optJSONObject("call")?.toPlaneCallRow()
         val arr = root.optJSONArray("candidates")
         val candidates = ArrayList<PlaneIceCandidate>()

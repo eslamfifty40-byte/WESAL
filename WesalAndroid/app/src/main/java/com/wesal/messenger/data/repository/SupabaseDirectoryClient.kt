@@ -1,5 +1,6 @@
 package com.wesal.messenger.data.repository
 
+import com.wesal.messenger.core.util.ClassPlaneRouter
 import com.wesal.messenger.domain.model.PresenceRow
 import com.wesal.messenger.domain.model.ProfileMirrorRow
 import com.wesal.messenger.domain.model.WesalUser
@@ -68,7 +69,8 @@ class SupabaseDirectoryClient @Inject constructor(
         val body = JSONObject()
             .put("op", "upsert")
             .put("profile", profile)
-        caller.callFunction("profile-mirror", body, readTimeoutMs = 15_000)
+        caller.callFunction("profile-mirror", body, readTimeoutMs = 15_000,
+            trafficClass = ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES)
     }
 
     /** Mirror rows for [uids] (≤100 server-side). Peers' rows carry no gate fields. */
@@ -77,7 +79,8 @@ class SupabaseDirectoryClient @Inject constructor(
         val body = JSONObject()
             .put("op", "get")
             .put("uids", JSONArray(uids.distinct().take(100)))
-        val json = caller.callFunction("profile-mirror", body, readTimeoutMs = 15_000)
+        val json = caller.callFunction("profile-mirror", body, readTimeoutMs = 15_000,
+            trafficClass = ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES)
         val rows = ArrayList<ProfileMirrorRow>()
         val arr = json.optJSONArray("rows") ?: return rows
         for (i in 0 until arr.length()) {
@@ -132,7 +135,8 @@ class SupabaseDirectoryClient @Inject constructor(
             .put("lastSeenMs", lastSeenMs)
         if (activityType != null) body.put("activityType", activityType)
         if (activityChatId != null) body.put("activityChatId", activityChatId)
-        caller.callFunction("presence-set", body, readTimeoutMs = 10_000)
+        caller.callFunction("presence-set", body, readTimeoutMs = 10_000,
+            trafficClass = ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES)
     }
 
     /** Batched presence rows for [uids] (≤200 server-side). */
@@ -140,7 +144,8 @@ class SupabaseDirectoryClient @Inject constructor(
         if (uids.isEmpty()) return emptyList()
         val body = JSONObject()
             .put("uids", JSONArray(uids.distinct().take(200)))
-        val json = caller.callFunction("presence-get", body, readTimeoutMs = 15_000)
+        val json = caller.callFunction("presence-get", body, readTimeoutMs = 15_000,
+            trafficClass = ClassPlaneRouter.TrafficClass.PRESENCE_PROFILES)
         val rows = ArrayList<PresenceRow>()
         val arr = json.optJSONArray("rows") ?: return rows
         for (i in 0 until arr.length()) {
