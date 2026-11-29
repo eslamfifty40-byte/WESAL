@@ -50,6 +50,19 @@ package com.wesal.messenger.core.util
  * composite and set to 0.03xD (see HEAD_CLEARANCE_APERTURE_FRACTION): person
  * top = apertureTop + 0.03xD, bottom unchanged, rendered height 1.22xD.
  *
+ * ROUND 34 (owner's design12 spec, 2026-11-29 — supersedes the round-9 split):
+ * the photo is cropped FIRST to his «صورة 1» square (head→waist), then fitted
+ * per frame from the measured [FrameApertureCatalog]: figure height
+ * 0.87 x aperture height, head ~0.18 x aperture D fully inside with ~0.05 x D
+ * of clear glow above it, and the figure's bottom anchored ~0.08 x aperture
+ * height ABOVE the aperture's bottom edge, behind the frame's bottom
+ * ornaments. The round-12 width-fill boost is REMOVED — the square crop
+ * supplies the width (figure ~1.0 x aperture wide at the shoulders), and the
+ * width cap tightens to 1.05 x aperture width. The bottom pop-out window is
+ * no longer a full-width band: it is clipped to the RING BAND itself (see
+ * [ringBandPopOut]) so no limb can ever render severed in open space — the
+ * owner's «بلاش قطع الايد دا» rule.
+ *
  * Pure math, no Android classes — unit-tested on the JVM.
  */
 data class FramedCutoutTransform(
@@ -94,23 +107,35 @@ object FramedCutoutLayout {
      * aperture too low (visible glow gap above the hair — the owner's
      * "أبعاد الصورة مش متظبطة" complaint), so clearance returns to the
      * reference value 0.03; overflow already matched at 0.25 and is unchanged.
+     *
+     * Round 34 (design12): clearance is 0.05 — the owner's final composite
+     * keeps ~0.05 x D of clear glow above the hair, the head fully inside.
      */
-    const val HEAD_CLEARANCE_APERTURE_FRACTION = 0.03f
+    const val HEAD_CLEARANCE_APERTURE_FRACTION = 0.05f
 
     /**
      * Round 6: the person's bounding-box bottom lands this far (fraction of the
      * aperture diameter) BELOW the aperture's bottom edge, so the torso continues
      * behind the frame's bottom artwork (shield/plaque) exactly like the
      * reference composite and the aperture's bottom is never a void.
+     *
+     * Round 34 (design12): NEGATIVE — the bottom anchors 0.08 x aperture
+     * height ABOVE the aperture's bottom edge, behind the bottom ornaments
+     * (shield/plaque zone). With clearance 0.05 the figure height is
+     * 1 - 0.05 - 0.08 = 0.87 x aperture height, the design12 ratio.
      */
-    const val BOTTOM_OVERFLOW_APERTURE_FRACTION = 0.25f
+    const val BOTTOM_OVERFLOW_APERTURE_FRACTION = -0.08f
 
     /**
      * Round 6: cap on the rendered person width (fraction of the aperture
      * diameter). Height-first fitting of a very wide/short cutout would
      * otherwise zoom it past the ring's sides.
+     *
+     * Round 34: tightened 1.35 -> 1.05 — in the design12 composition the
+     * figure's width is ~1.0 x the aperture width (torso fills the opening
+     * edge-to-edge, arms crossing over the ring band at the lower sides).
      */
-    const val MAX_WIDTH_APERTURE_FRACTION = 1.35f
+    const val MAX_WIDTH_APERTURE_FRACTION = 1.05f
 
     /**
      * Extra window height above the aperture's top edge (fraction of container):
@@ -126,19 +151,18 @@ object FramedCutoutLayout {
      * NOT_A_CUTOUT) used to render with plain Crop/TopCenter: the photo
      * canvas exactly filled the disc, so the person sat at whatever size
      * the source framing left — visibly smaller than the reference
-     * composite, whose figure spans 1.22 aperture diameters (the same
-     * total the cutout fit targets: 1 − 0.03 clearance + 0.25 overflow).
-     * An opaque rectangle cannot overflow the ring like a cutout (its
-     * corners would paint over the frame art), so the reference
-     * proportions are reproduced INSIDE the disc instead: the photo is
-     * scaled to 1.22× its Crop fill and anchored TopCenter — the top of
-     * the photo (the head, in any normal portrait/editor output) sits at
-     * the disc's top edge and the torso extends past the disc's bottom
-     * edge, clipped by the circle exactly where the frame's plaque zone
-     * begins. For a square editor output the rendered canvas height is
-     * exactly 1.22× the aperture — the reference split.
+     * composite. An opaque rectangle cannot overflow the ring like a
+     * cutout (its corners would paint over the frame art), so the
+     * reference proportions are reproduced INSIDE the disc instead.
+     *
+     * Round 34 (design12): the value is now TARGET_FIGURE_HEIGHT_FRACTION
+     * (0.87) / OPAQUE_SUBJECT_HEIGHT_FRACTION (0.70) = 1.2429 — the canvas
+     * zoom that renders the modelled editor-canvas subject (0.70 of the
+     * canvas) at exactly the design12 figure height (0.87 x aperture).
+     * The subject-aware [opaqueSubjectFit] remains the primary path; this
+     * constant only backs the legacy [opaqueScaleFactor] helper.
      */
-    const val OPAQUE_REFERENCE_ZOOM = 1.22f
+    const val OPAQUE_REFERENCE_ZOOM = 1.2429f
 
     /**
      * Round 10 (item 9): the uniform scale factor for an opaque framed
@@ -173,12 +197,12 @@ object FramedCutoutLayout {
     // canvas height, its centre at [OPAQUE_SUBJECT_CENTER_Y_FRACTION] of
     // the canvas height. The fit then solves for the uniform scale that
     // renders the SUBJECT at the reference figure height
-    // (1 - clearance + overflow = 1.22 aperture diameters, the same total
-    // the cutout fit targets) and the vertical bias that places the
-    // subject's centre at the reference figure centre (clearance + 1.22/2
-    // = 0.64 of the aperture from its top). For the measured model case
-    // this reproduces the reference split EXACTLY: figure top at
-    // +0.03x aperture, figure bottom at aperture bottom + 0.25x aperture.
+    // (1 - clearance + overflow, the same total the cutout fit targets)
+    // and the vertical bias that places the subject's centre at the
+    // reference figure centre. Round 34 (design12): the split is now
+    // clearance 0.05 / overflow -0.08 / total 0.87 — for the measured
+    // model case the fit reproduces it exactly: figure top at +0.05x
+    // aperture height, figure bottom 0.08x above the aperture's bottom.
     // ------------------------------------------------------------------
 
     /** Subject height as a fraction of an opaque editor-output canvas height. */
@@ -198,30 +222,12 @@ object FramedCutoutLayout {
     val TARGET_FIGURE_CENTER_Y_FRACTION: Float =
         HEAD_CLEARANCE_APERTURE_FRACTION + TARGET_FIGURE_HEIGHT_FRACTION / 2f
 
-    /**
-     * Round 12 (addendum 5): minimum rendered person WIDTH (fraction of
-     * the aperture diameter) the fit targets when the figure is narrow.
-     * The reference figure fills the ring in BOTH dimensions — height
-     * 1.22x and shoulders ~0.92x with the torso clipped by the ring's
-     * sides at the bottom — while the height-first fit alone left a
-     * narrow bust (the owner's own avatar: box ~0.62 wide x 0.94 tall)
-     * at only ~0.81x wide with glow gaps at the sides (measured on his
-     * r11 screenshot: figure ~1.00x tall / 0.81x wide / clearance ~0.07,
-     * vs the reference 1.22x / ~0.92+ / 0.03). When the width fill binds,
-     * the scale grows and the anchor switches from the bottom edge to
-     * the HEAD CLEARANCE (the invariant the owner actually sees): the
-     * top stays at +0.03x and the extra height overflows further below
-     * the aperture, behind the plaque — exactly like the reference.
-     */
-    const val TARGET_MIN_WIDTH_FRACTION = 1.02f
-
-    /**
-     * Round 12 (addendum 5): cap on the width-fill boost relative to the
-     * height-fit scale, so a genuinely narrow subject (a head-only
-     * cutout) is enlarged toward the reference width without blowing the
-     * face up without bound.
-     */
-    const val MAX_WIDTH_FILL_BOOST = 1.45f
+    // Round 34: the round-12 width-fill boost (TARGET_MIN_WIDTH_FRACTION /
+    // MAX_WIDTH_FILL_BOOST) is REMOVED. It existed to widen narrow busts
+    // under the old 1.22x height spec; under design12 the photo is cropped
+    // to the owner's square (head→waist, sides at the figure) BEFORE the
+    // fit, so the crop itself supplies the width and a boost would only
+    // push the head out of its clearance or the waist past its anchor.
 
     /** Decode oversampling for the subject fit (the fit zooms past the r10 1.22x). */
     const val OPAQUE_SUBJECT_DECODE_OVERSAMPLE = 2f
@@ -274,10 +280,45 @@ object FramedCutoutLayout {
         )
     }
 
+    /**
+     * Round-frame convenience overload (round apertures are centred at
+     * x = 0.5 with width = height = diameter). Delegates to the full
+     * aperture-rect overload below.
+     */
     fun compute(
         containerPx: Float,
         apertureCenterYFraction: Float,
         apertureDiameterFraction: Float,
+        bounds: AlphaBounds,
+        imageWidthPx: Int,
+        imageHeightPx: Int,
+        padFraction: Float = DEFAULT_PAD_FRACTION
+    ): FramedCutoutTransform = compute(
+        containerPx = containerPx,
+        apertureCenterXFraction = 0.5f,
+        apertureCenterYFraction = apertureCenterYFraction,
+        apertureWidthFraction = apertureDiameterFraction,
+        apertureHeightFraction = apertureDiameterFraction,
+        bounds = bounds,
+        imageWidthPx = imageWidthPx,
+        imageHeightPx = imageHeightPx,
+        padFraction = padFraction
+    )
+
+    /**
+     * Round 34: the design12 fit against a frame's measured aperture RECT
+     * (centre-X / centre-Y / width / height from [FrameApertureCatalog]).
+     * Vertical fractions (head clearance, bottom anchor, target height)
+     * scale on the aperture HEIGHT; the width cap scales on its WIDTH —
+     * for round frames the two are equal and this reduces to the historic
+     * behaviour with the design12 split (0.05 / -0.08 / 0.87).
+     */
+    fun compute(
+        containerPx: Float,
+        apertureCenterXFraction: Float,
+        apertureCenterYFraction: Float,
+        apertureWidthFraction: Float,
+        apertureHeightFraction: Float,
         bounds: AlphaBounds,
         imageWidthPx: Int,
         imageHeightPx: Int,
@@ -287,68 +328,48 @@ object FramedCutoutLayout {
         val imgH = imageHeightPx.coerceAtLeast(1).toFloat()
         val b = bounds.padded(padFraction)
 
-        val apertureD = containerPx * apertureDiameterFraction
-        val apertureTop = containerPx * apertureCenterYFraction - apertureD / 2f
-        val apertureBottom = apertureTop + apertureD
+        val apertureW = containerPx * apertureWidthFraction
+        val apertureH = containerPx * apertureHeightFraction
+        val apertureTop = containerPx * apertureCenterYFraction - apertureH / 2f
+        val apertureBottom = apertureTop + apertureH
+        val apertureCenterX = containerPx * apertureCenterXFraction
 
         val boxW = (b.width * imgW).coerceAtLeast(1f)
         val boxH = (b.height * imgH).coerceAtLeast(1f)
 
-        // Height-first fit: the person spans from the head-clearance point just
-        // inside the aperture's top edge to the overflow point below its bottom
-        // edge — 1.22 aperture diameters for the round-9 fractions
-        // (1 - 0.03 clearance + 0.25 overflow, the owner's reference split).
-        val targetPersonH = apertureD *
+        // Height-first fit (design12): the person spans from the
+        // head-clearance point just inside the aperture's top edge to the
+        // anchor point 0.08 x aperture height ABOVE its bottom edge —
+        // 0.87 x aperture height in total (1 - 0.05 clearance - 0.08).
+        val targetPersonH = apertureH *
             (1f - HEAD_CLEARANCE_APERTURE_FRACTION + BOTTOM_OVERFLOW_APERTURE_FRACTION)
         var scale = targetPersonH / boxH
 
-        // Round 12 (addendum 5): WIDTH FILL for narrow figures. The
-        // height-first scale alone renders a narrow bust at its natural
-        // aspect — the owner's own avatar measured ~0.81x aperture wide
-        // with glow gaps at the sides, vs the reference whose torso fills
-        // the ring's width (shoulders ~0.92x, sides clipped at the
-        // bottom). Raise the scale toward TARGET_MIN_WIDTH_FRACTION,
-        // capped at MAX_WIDTH_FILL_BOOST x the height-fit scale; when the
-        // boost binds, the anchor below switches to the head clearance so
-        // the top stays at +0.03x and the extra height overflows behind
-        // the plaque instead of pushing the head into the crown zone.
-        var widthBoosted = false
-        val widthFillScale = TARGET_MIN_WIDTH_FRACTION * apertureD / boxW
-        if (widthFillScale > scale) {
-            val boosted = minOf(widthFillScale, scale * MAX_WIDTH_FILL_BOOST)
-            if (boosted > scale) {
-                scale = boosted
-                widthBoosted = true
-            }
-        }
-
-        // Width cap: a wide/short cutout must not be zoomed past the ring's
-        // sides. When the cap binds, the height shrinks and the bottom anchor
-        // (below) is kept, so the top sits lower inside the ring — still no
-        // bottom void and the head never enters the ornament zone.
-        val maxPersonW = MAX_WIDTH_APERTURE_FRACTION * apertureD
+        // Width cap: a wide/short cutout must not be zoomed past the
+        // ring's sides (r34: 1.05 x aperture width). When the cap binds,
+        // the height shrinks and the bottom anchor (below) is kept, so
+        // the top sits lower inside the ring — the head never enters the
+        // ornament zone and the waist stays behind the bottom ornaments.
+        val maxPersonW = MAX_WIDTH_APERTURE_FRACTION * apertureW
         if (boxW * scale > maxPersonW) {
             scale = maxPersonW / boxW
-            widthBoosted = false
         }
 
         val drawW = imgW * scale
         val drawH = imgH * scale
 
-        // Bounding box horizontally centred on the aperture centre (container centre).
-        val offsetX = containerPx / 2f - (b.left * drawW + (b.width * drawW) / 2f)
-        // Anchor: normally BOTTOM-ANCHORED — the bounding-box bottom lands at
-        // the overflow point below the aperture's bottom edge, and with the
-        // height-first scale the box top then lands exactly at apertureTop +
-        // HEAD_CLEARANCE x aperture. When the round-12 width fill raised the
-        // scale, the CLEARANCE becomes the anchor instead (box top pinned at
-        // apertureTop + HEAD_CLEARANCE x aperture) and the bottom overflows
-        // further behind the plaque — the reference composite's own split.
-        val offsetY = if (widthBoosted) {
-            (apertureTop + HEAD_CLEARANCE_APERTURE_FRACTION * apertureD) - b.top * drawH
-        } else {
-            (apertureBottom + BOTTOM_OVERFLOW_APERTURE_FRACTION * apertureD) - b.bottom * drawH
-        }
+        // Bounding box horizontally centred on the APERTURE centre
+        // (r34: not necessarily the container centre — admin_32's
+        // aperture sits at x = 0.40).
+        val offsetX = apertureCenterX - (b.left * drawW + (b.width * drawW) / 2f)
+        // BOTTOM-ANCHORED: the bounding-box bottom lands at the anchor
+        // point (aperture bottom + overflow x aperture height; r34's
+        // overflow is negative, so the anchor sits INSIDE the aperture,
+        // behind the bottom ornaments), and with the height-first scale
+        // the box top then lands exactly at apertureTop + HEAD_CLEARANCE
+        // x aperture height — head inside, clear glow above it.
+        val offsetY =
+            (apertureBottom + BOTTOM_OVERFLOW_APERTURE_FRACTION * apertureH) - b.bottom * drawH
 
         return FramedCutoutTransform(
             scale = scale,
@@ -362,40 +383,84 @@ object FramedCutoutLayout {
     }
 
     /**
-     * Round 33 (owner clarification, 2026-11-29): the BOTTOM POP-OUT band —
-     * the vertical span (container px) in which the cutout figure renders IN
-     * FRONT OF the frame artwork, exactly like the owner's reference
-     * composite: the torso exits the ring through its bottom and lower sides
-     * and overlaps the frame's bottom artwork, while at the top the crown
-     * stays in front of the head.
-     *
-     * The band runs from the aperture's CENTRE line (above it the ring stays
-     * in front of the figure — in the reference the arms are still inside
-     * the ring at mid-height) down to the rendered bitmap's bottom edge,
-     * clamped to the container. The renderer clips this band MINUS the
-     * aperture circle, so the figure is drawn over the frame only outside
-     * the ring; inside the ring the under-frame window already shows the
-     * identical pixels. The cutout's own alpha shapes the overlap — no
-     * rectangle ever paints over the artwork.
-     *
-     * Returns (bandTop, bandBottom), or null when the figure does not
-     * overflow the aperture's bottom edge at all (nothing to pop out).
+     * Round 34: outer radius of the pop-out RING BAND, as a multiple of the
+     * aperture's half-extents. Matches the renderer's shine-ring factor
+     * (the visible metal band of a typical frame): figure pixels may render
+     * over the frame only between the aperture edge (1.0) and this factor;
+     * anything further out stays BEHIND the frame artwork.
      */
-    fun bottomPopOutBandPx(
-        containerPx: Float,
-        apertureCenterYFraction: Float,
-        apertureDiameterFraction: Float,
-        transform: FramedCutoutTransform
-    ): Pair<Float, Float>? {
-        val apertureD = containerPx * apertureDiameterFraction
-        val apertureCenterY = containerPx * apertureCenterYFraction
-        val apertureBottom = apertureCenterY + apertureD / 2f
-        val figureBottom = transform.offsetYPx + transform.drawHeightPx
-        val bandBottom = minOf(containerPx, figureBottom)
-        return if (bandBottom > apertureBottom) {
-            apertureCenterY to bandBottom
-        } else {
-            null
+    const val RING_BAND_OUTER_FACTOR = 1.24f
+
+    /**
+     * Round 34 (owner, 2026-11-29: «بلاش قطع الايد دا» — NO ARM-CUTTING):
+     * the bottom pop-out window, re-specified. Round 33's window was the
+     * full-width band below the aperture's centre line minus the circle,
+     * extending to the bitmap's bottom edge — on the owner's own photo it
+     * drew his crossed arm hanging over the frame's ribbon in open space,
+     * reading as a severed limb. The window is now the RING BAND ONLY:
+     * the annulus between the aperture edge and [RING_BAND_OUTER_FACTOR] x
+     * the aperture, BOTTOM HALF only (at the top the crown stays in front
+     * of the head). The crossed arm stays whole over the ring's bottom
+     * arc; whatever passes the ring's outer edge goes behind the frame's
+     * own artwork (lions/ribbon), exactly like the reference composite.
+     * For DIAMOND apertures the band is the region between the aperture
+     * diamond and its x1.24 scaling, bottom half.
+     *
+     * The renderer builds its clip path from these parameters; [contains]
+     * is the pure point test the JVM tests pin.
+     */
+    data class RingBandPopOut(
+        val centerXPx: Float,
+        val centerYPx: Float,
+        val innerWidthPx: Float,
+        val innerHeightPx: Float,
+        val outerFactor: Float,
+        val shape: ApertureShape
+    ) {
+        /** True when (xPx, yPx) lies in the band: outside the aperture,
+         *  inside the scaled outer edge, and not above the centre line. */
+        fun contains(xPx: Float, yPx: Float): Boolean {
+            if (yPx < centerYPx) return false
+            val halfW = innerWidthPx / 2f
+            val halfH = innerHeightPx / 2f
+            if (halfW <= 0f || halfH <= 0f) return false
+            val nx = (xPx - centerXPx) / halfW
+            val ny = (yPx - centerYPx) / halfH
+            return when (shape) {
+                ApertureShape.CIRCLE -> {
+                    val r2 = nx * nx + ny * ny
+                    r2 >= 1f && r2 <= outerFactor * outerFactor
+                }
+                ApertureShape.DIAMOND -> {
+                    val d = kotlin.math.abs(nx) + kotlin.math.abs(ny)
+                    d >= 1f && d <= outerFactor
+                }
+            }
         }
+    }
+
+    /**
+     * The pop-out band for a frame's measured [aperture] and the figure's
+     * [transform], or null when the figure never reaches the band (its
+     * rendered bottom stays above the aperture's centre line — nothing
+     * crosses the ring's lower arc, so there is nothing to pop out).
+     */
+    fun ringBandPopOut(
+        containerPx: Float,
+        aperture: FrameAperture,
+        transform: FramedCutoutTransform
+    ): RingBandPopOut? {
+        val centerX = containerPx * aperture.centerXFraction
+        val centerY = containerPx * aperture.centerYFraction
+        val figureBottom = transform.offsetYPx + transform.drawHeightPx
+        if (figureBottom <= centerY) return null
+        return RingBandPopOut(
+            centerXPx = centerX,
+            centerYPx = centerY,
+            innerWidthPx = containerPx * aperture.widthFraction,
+            innerHeightPx = containerPx * aperture.heightFraction,
+            outerFactor = RING_BAND_OUTER_FACTOR,
+            shape = aperture.shape
+        )
     }
 }

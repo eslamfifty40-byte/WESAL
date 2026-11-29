@@ -127,7 +127,8 @@ class R12AddendaLogicTest {
     }
 
     // ---------------------------------------------------------------
-    // Addendum 5: framed cutout width fill
+    // Addendum 5: framed cutout width fill — SUPERSEDED in round 34 by
+    // the design12 height fit (the width fill was removed; see below).
     // ---------------------------------------------------------------
 
     private fun transformFor(bounds: AlphaBounds) = FramedCutoutLayout.compute(
@@ -141,8 +142,12 @@ class R12AddendaLogicTest {
 
     // Aperture: D = 496, top = 148, bottom = 644 (container 1000).
 
+    // Round 34 SUPERSESSION (design12): the r12 width fill is removed and
+    // the split is now clearance 0.05 / bottom anchor -0.08 / height 0.87.
+    // The three frame tests below pin the new geometry on the same shapes.
+
     @Test
-    fun `frame - narrow bust fills the width and keeps the head clearance`() {
+    fun `frame - narrow bust takes the pure height fit and keeps the head clearance`() {
         // The owner's avatar shape: box 0.62 wide x 0.94 tall.
         val t = transformFor(AlphaBounds(0.19f, 0.03f, 0.81f, 0.97f, 0.4f))
         val padded = AlphaBounds(0.19f, 0.03f, 0.81f, 0.97f, 0.4f)
@@ -150,15 +155,23 @@ class R12AddendaLogicTest {
         val boxW = padded.width * 1000f * t.scale
         val boxTop = t.offsetYPx + padded.top * t.drawHeightPx
         val boxBottom = t.offsetYPx + padded.bottom * t.drawHeightPx
-        // Width now fills the aperture (was ~0.81x with the height-only fit).
-        assertTrue("box width $boxW must reach ~1.02x aperture", boxW >= 1.0f * 496f)
-        // Head clearance stays at the reference 0.03x aperture.
+        // No width boost anymore: the width follows the box's aspect at the
+        // design12 height (~0.59x aperture for this shape).
+        assertTrue("box width $boxW must stay under the aperture", boxW < 496f)
+        assertTrue(
+            "box height must be the design12 target",
+            abs(padded.height * 1000f * t.scale - 0.87f * 496f) < 1f
+        )
+        // Head clearance is the design12 0.05x aperture.
         assertTrue(
             "clearance ${(boxTop - 148f) / 496f}",
-            abs((boxTop - 148f) / 496f - 0.03f) < 0.005f
+            abs((boxTop - 148f) / 496f - 0.05f) < 0.005f
         )
-        // Bottom overflows at least the reference 0.25x behind the plaque.
-        assertTrue("overflow ${(boxBottom - 644f) / 496f}", (boxBottom - 644f) / 496f >= 0.25f)
+        // Bottom anchors at -0.08x (inside, behind the bottom ornaments).
+        assertTrue(
+            "anchor ${(boxBottom - 644f) / 496f}",
+            abs((boxBottom - 644f) / 496f - (-0.08f)) < 0.005f
+        )
     }
 
     @Test
@@ -168,26 +181,29 @@ class R12AddendaLogicTest {
             .padded(FramedCutoutLayout.DEFAULT_PAD_FRACTION)
         val boxTop = t.offsetYPx + padded.top * t.drawHeightPx
         val boxBottom = t.offsetYPx + padded.bottom * t.drawHeightPx
-        // Height-fit identity: top at +0.03 clearance, bottom at +0.25 overflow.
-        assertTrue(abs((boxTop - 148f) / 496f - 0.03f) < 0.005f)
-        assertTrue(abs((boxBottom - 644f) / 496f - 0.25f) < 0.005f)
-        // And never past the width cap.
-        assertTrue(padded.width * 1000f * t.scale <= 1.35f * 496f + 0.5f)
+        // Height-fit identity (design12): top at +0.05 clearance, bottom
+        // anchored at -0.08.
+        assertTrue(abs((boxTop - 148f) / 496f - 0.05f) < 0.005f)
+        assertTrue(abs((boxBottom - 644f) / 496f - (-0.08f)) < 0.005f)
+        // And never past the width cap (1.05x since round 34).
+        assertTrue(padded.width * 1000f * t.scale <= 1.05f * 496f + 0.5f)
     }
 
     @Test
-    fun `frame - width boost is capped for a very narrow figure`() {
+    fun `frame - no width boost for a very narrow figure`() {
         val bounds = AlphaBounds(0.40f, 0.05f, 0.60f, 0.95f, 0.7f)
         val t = transformFor(bounds)
         val padded = bounds.padded(FramedCutoutLayout.DEFAULT_PAD_FRACTION)
-        val heightScale = (1.22f * 496f) / (padded.height * 1000f)
+        // The scale is EXACTLY the height-fit scale — the round-12 boost
+        // (and its MAX_WIDTH_FILL_BOOST cap) no longer exists.
+        val heightScale = (0.87f * 496f) / (padded.height * 1000f)
         assertTrue(
-            "scale ${t.scale} must not exceed height-fit x ${FramedCutoutLayout.MAX_WIDTH_FILL_BOOST}",
-            t.scale <= heightScale * FramedCutoutLayout.MAX_WIDTH_FILL_BOOST + 0.001f
+            "scale ${t.scale} must equal the pure height-fit scale $heightScale",
+            abs(t.scale - heightScale) < 0.001f
         )
-        // Even capped, the head clearance anchor holds.
+        // And the head clearance anchor holds at the design12 0.05.
         val boxTop = t.offsetYPx + padded.top * t.drawHeightPx
-        assertTrue(abs((boxTop - 148f) / 496f - 0.03f) < 0.005f)
+        assertTrue(abs((boxTop - 148f) / 496f - 0.05f) < 0.005f)
     }
 
     // ---------------------------------------------------------------

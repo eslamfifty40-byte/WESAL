@@ -163,14 +163,21 @@ class R33LogicTest {
         assertFalse(FramedAvatarPathLogic.bottomPopOutAllowed(null))
     }
 
+    // Round 34 SUPERSESSION: the r33 full-width band (bottomPopOutBandPx)
+    // is replaced by the RING BAND (ringBandPopOut) — the owner's
+    // no-arm-cutting rule. The three band tests below pin the new window:
+    // annulus between the aperture edge and 1.24x, bottom half only.
+
     @Test
-    fun bottomPopOutBand_referenceTransform_spansCentreLineToFigureBottom() {
+    fun ringBand_referenceTransform_coversTheBottomArcOnly() {
         // Royal reference frame; composite-like bust fitted by compute().
         val s = 1000f
         val cyF = 0.396f
         val dF = 0.496f
         val apertureD = s * dF
-        val apertureBottom = s * cyF + apertureD / 2f // 644
+        val r = apertureD / 2f
+        val cx = s / 2f
+        val cy = s * cyF
         val bounds = AlphaBounds(0.05f, 0.02f, 0.95f, 0.98f, 0.15f)
         val t = FramedCutoutLayout.compute(
             containerPx = s,
@@ -181,37 +188,40 @@ class R33LogicTest {
             imageHeightPx = 640,
             padFraction = 0f
         )
-        val band = FramedCutoutLayout.bottomPopOutBandPx(
+        val band = FramedCutoutLayout.ringBandPopOut(
             containerPx = s,
-            apertureCenterYFraction = cyF,
-            apertureDiameterFraction = dF,
+            aperture = com.wesal.messenger.core.util.FrameAperture.legacyCircle(cyF, dF),
             transform = t
         )
         assertNotNull(band)
-        // Band top is the aperture's centre line (above it the ring stays in
-        // front of the figure); band bottom is the rendered bitmap's bottom
-        // edge — past the aperture's bottom edge, i.e. the torso genuinely
-        // exits the ring — and never past the container.
-        assertEquals(s * cyF, band!!.first, 0.5f)
-        assertEquals(t.offsetYPx + t.drawHeightPx, band.second, 0.5f)
-        assertTrue(band.second > apertureBottom)
-        assertTrue(band.second <= s)
+        band!!
+        assertEquals(cx, band.centerXPx, 0.5f)
+        assertEquals(cy, band.centerYPx, 0.5f)
+        // On the ring band at the bottom arc: the figure renders OVER the ring.
+        assertTrue(band.contains(cx, cy + r * 1.12f))
+        // Inside the aperture: NOT the band (the under-frame window owns it).
+        assertFalse(band.contains(cx, cy + r * 0.5f))
+        // The same radius in the TOP half: NOT the band (crown stays in front).
+        assertFalse(band.contains(cx, cy - r * 1.12f))
+        // Past the ring's outer edge (1.24x): NOT the band — the figure goes
+        // BEHIND the frame artwork there; nothing renders severed in open space.
+        assertFalse(band.contains(cx, cy + r * 1.35f))
+        assertFalse(band.contains(cx - r * 1.35f, cy + r * 0.4f))
     }
 
     @Test
-    fun bottomPopOutBand_widthBoostedFigure_overflowsFurther() {
-        // When the width fill boosts the scale, the bottom anchor switches
-        // to the head clearance and the figure overflows FURTHER behind —
-        // now in front of — the frame's bottom: the band must follow the
-        // transform, not the nominal 0.25 overflow point.
+    fun ringBand_widthCappedFigure_staysBottomAnchored() {
+        // Round 34: the width fill is gone; a wide/short figure is capped
+        // at 1.05 x aperture width and keeps the design12 bottom anchor —
+        // and its band still opens (its lower sides cross the ring band).
         val s = 1000f
         val cyF = 0.396f
         val dF = 0.496f
         val apertureD = s * dF
         val apertureBottom = s * cyF + apertureD / 2f
-        val overflowPoint = apertureBottom +
+        val anchorPoint = apertureBottom +
             FramedCutoutLayout.BOTTOM_OVERFLOW_APERTURE_FRACTION * apertureD
-        val bounds = AlphaBounds(0.19f, 0.03f, 0.81f, 0.97f, 0.28f)
+        val bounds = AlphaBounds(0.02f, 0.30f, 0.98f, 0.90f, 0.35f)
         val t = FramedCutoutLayout.compute(
             containerPx = s,
             apertureCenterYFraction = cyF,
@@ -221,18 +231,23 @@ class R33LogicTest {
             imageHeightPx = 640,
             padFraction = 0f
         )
-        val band = FramedCutoutLayout.bottomPopOutBandPx(
-            containerPx = s,
-            apertureCenterYFraction = cyF,
-            apertureDiameterFraction = dF,
-            transform = t
+        assertEquals(
+            FramedCutoutLayout.MAX_WIDTH_APERTURE_FRACTION * apertureD,
+            bounds.width * t.drawWidthPx,
+            1f
         )
-        assertNotNull(band)
-        assertTrue(band!!.second > overflowPoint)
+        assertEquals(anchorPoint, t.offsetYPx + bounds.bottom * t.drawHeightPx, 1f)
+        assertNotNull(
+            FramedCutoutLayout.ringBandPopOut(
+                containerPx = s,
+                aperture = com.wesal.messenger.core.util.FrameAperture.legacyCircle(cyF, dF),
+                transform = t
+            )
+        )
     }
 
     @Test
-    fun bottomPopOutBand_noOverflow_returnsNull_andHugeFigure_clampsToContainer() {
+    fun ringBand_figureNeverReachingTheLowerHalf_returnsNull() {
         val s = 1000f
         val cyF = 0.396f
         val dF = 0.496f
@@ -241,25 +256,24 @@ class R33LogicTest {
             offsetXPx = 0f, offsetYPx = 0f, stripPx = 20f
         )
         assertNull(
-            FramedCutoutLayout.bottomPopOutBandPx(
+            FramedCutoutLayout.ringBandPopOut(
                 containerPx = s,
-                apertureCenterYFraction = cyF,
-                apertureDiameterFraction = dF,
+                aperture = com.wesal.messenger.core.util.FrameAperture.legacyCircle(cyF, dF),
                 transform = tiny
             )
         )
-        val huge = com.wesal.messenger.core.util.FramedCutoutTransform(
-            scale = 3f, drawWidthPx = 1900f, drawHeightPx = 1900f,
+        // A figure whose bottom crosses the centre line opens the band.
+        val crossing = com.wesal.messenger.core.util.FramedCutoutTransform(
+            scale = 1f, drawWidthPx = 400f, drawHeightPx = 500f,
             offsetXPx = 0f, offsetYPx = 100f, stripPx = 20f
         )
-        val band = FramedCutoutLayout.bottomPopOutBandPx(
-            containerPx = s,
-            apertureCenterYFraction = cyF,
-            apertureDiameterFraction = dF,
-            transform = huge
+        assertNotNull(
+            FramedCutoutLayout.ringBandPopOut(
+                containerPx = s,
+                aperture = com.wesal.messenger.core.util.FrameAperture.legacyCircle(cyF, dF),
+                transform = crossing
+            )
         )
-        assertNotNull(band)
-        assertEquals(s, band!!.second, 0.5f)
     }
 
     // ---- opaqueFitApplies: the r33 unification ----
@@ -305,30 +319,34 @@ class R33LogicTest {
         val personBottom = t.offsetYPx + bounds.bottom * t.drawHeightPx
         val personWidth = bounds.width * t.drawWidthPx
         val personHeight = bounds.height * t.drawHeightPx
-        // Reference split, exactly: head at +0.03 x aperture, bottom at
-        // aperture bottom + 0.25 x aperture, height 1.22 x aperture.
+        // Design12 split, exactly (round 34 — derived from the shipped
+        // constants): head at +0.05 x aperture, bottom anchored 0.08 x
+        // aperture ABOVE the aperture's bottom, height 0.87 x aperture.
         assertEquals(apertureTop + clearance, personTop, 1f)
         assertEquals(apertureBottom + overflow, personBottom, 1f)
-        assertEquals(1.22f * apertureD, personHeight, 1f)
-        // Width inside the accepted band-or-above region for a wide bust:
-        // at least the 0.92 shoulder span, never past the 1.35 cap.
-        assertTrue(personWidth >= 0.92f * apertureD)
+        assertEquals(FramedCutoutLayout.TARGET_FIGURE_HEIGHT_FRACTION * apertureD, personHeight, 1f)
+        // Width from the figure's own aspect (round 34: no width boost):
+        // ~0.87 x aperture for this near-square box, never past the cap.
+        assertTrue(personWidth >= 0.85f * apertureD)
         assertTrue(personWidth <= FramedCutoutLayout.MAX_WIDTH_APERTURE_FRACTION * apertureD)
     }
 
     @Test
-    fun geometry_narrowBust_widthFillLandsInTheAcceptedBand() {
+    fun geometry_narrowBust_heightFitOnlyUnderDesign12() {
         // The r12 owner bust shape (box 0.62 wide x 0.94 tall) on the royal
-        // reference frame: the width fill raises the scale until the figure
-        // spans TARGET_MIN_WIDTH_FRACTION (1.02) of the aperture — the top
-        // of the owner's accepted 0.92–1.02 band — head pinned at the
-        // clearance point.
+        // reference frame. Round 34 SUPERSEDES the r12/r33 width fill: the
+        // scale is the pure height fit, so the figure lands at exactly the
+        // design12 height with head at the clearance point and bottom on
+        // the anchor — its width (~0.57 x aperture) follows its aspect;
+        // width now comes from the owner's square crop, not from a boost.
         val s = 1000f
         val cyF = 0.396f
         val dF = 0.496f
         val apertureD = s * dF // 496
         val apertureTop = s * cyF - apertureD / 2f // 148
+        val apertureBottom = apertureTop + apertureD // 644
         val clearance = FramedCutoutLayout.HEAD_CLEARANCE_APERTURE_FRACTION * apertureD
+        val overflow = FramedCutoutLayout.BOTTOM_OVERFLOW_APERTURE_FRACTION * apertureD
         val bounds = AlphaBounds(0.19f, 0.03f, 0.81f, 0.97f, 0.28f)
         val t = FramedCutoutLayout.compute(
             containerPx = s,
@@ -340,10 +358,18 @@ class R33LogicTest {
             padFraction = 0f
         )
         val personWidth = bounds.width * t.drawWidthPx
+        val personHeight = bounds.height * t.drawHeightPx
         val personTop = t.offsetYPx + bounds.top * t.drawHeightPx
-        assertEquals(FramedCutoutLayout.TARGET_MIN_WIDTH_FRACTION * apertureD, personWidth, 1f)
-        assertTrue(personWidth >= 0.92f * apertureD && personWidth <= 1.02f * apertureD + 1f)
+        val personBottom = t.offsetYPx + bounds.bottom * t.drawHeightPx
+        assertEquals(FramedCutoutLayout.TARGET_FIGURE_HEIGHT_FRACTION * apertureD, personHeight, 1f)
         assertEquals(apertureTop + clearance, personTop, 1f)
+        assertEquals(apertureBottom + overflow, personBottom, 1f)
+        assertTrue(personWidth < apertureD)
+        assertEquals(
+            (bounds.width / bounds.height) * FramedCutoutLayout.TARGET_FIGURE_HEIGHT_FRACTION * apertureD,
+            personWidth,
+            1f
+        )
     }
 
     @Test

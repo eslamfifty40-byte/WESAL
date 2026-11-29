@@ -47,8 +47,10 @@ package com.wesal.messenger.core.util
  * the renderer had NO bottom window at all: the transform's 0.25 x
  * aperture bottom overflow was clipped away behind the artwork, so the
  * figure read as "clipped by the ring" — the look the owner rejected.
- * [bottomPopOutAllowed] gates that window; [FramedCutoutLayout
- * .bottomPopOutBandPx] computes its band.
+ * [bottomPopOutAllowed] gates that window; round 33 computed its band
+ * with FramedCutoutLayout.bottomPopOutBandPx, round 34 replaced the band
+ * with the ring-band window (FramedCutoutLayout.ringBandPopOut — the
+ * owner's no-arm-cutting rule).
  *
  * Pure logic, no Android classes — unit-tested on the JVM.
  */
