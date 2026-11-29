@@ -575,3 +575,31 @@ https://avr.host247.net/live/emantv/playlist.m3u8
 https://amg30483-amg30483c23-amgplt0794.playout.now3.amagi.tv/ts-ap-s1-n1/playlist/amg30483-amg30483c23-amgplt0794/playlist.m3u8?ads.appname=[APP_NAME]&ads.appstoreurl=[APP_STOREURL]&ads.appversion=[APP_VERSION]&ads.bundleid=[APP_BUNDLE]&ads.coppa=0&ads.country=[COUNTRY]&ads.deviceid=[DEVICE_ID]&ads.devicemake=[DEVICE_MAKE]&ads.devicemodel=[DEVICE_MODEL]&ads.devicetype=[DEVICE_TYPE]&ads.donotsell=[DNS]&ads.fck=[FCK]&ads.gdpr=[GDPR]&ads.gdprconsent=[GDPR_CONSENT]&ads.givn=[NONCE]&ads.ic=[IC]&ads.ifa=[IFA]&ads.ifatype=[IFA_TYPE]&ads.ip=[IP]&ads.lat=[LMT]&ads.network_name=[networkname]&ads.targetad=[TARGETAD_ALLOWED]&ads.ua=[UA]&ads.usprivacy=[US_PRIVACY]&ads.viewsize=[VIEWSIZE]
 #EXTINF:-1 tvg-logo="https://i.imgur.com/5dNJlLo.png" group-title="أخبار",الجزيرة الوثائقية
 https://live-hls-apps-ajd-fa.getaj.net/AJD/index.m3u8
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/BigBuckBunny_328" group-title="كارتون",الأرنب المشاغب (Big Buck Bunny)
+https://archive.org/download/BigBuckBunny_328/BigBuckBunny_512kb.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/sintel_cc_by_2010" group-title="أفلام جديدة",سينتل (Sintel)
+https://archive.org/download/sintel_cc_by_2010/sintel-2048-stereo.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/ElephantsDream" group-title="خيال علمي",حلم الفيلة (Elephants Dream)
+https://archive.org/download/ElephantsDream/ed_1024.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/tears_of_steel" group-title="خيال علمي",دموع من فولاذ (Tears of Steel)
+https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/night-of-the-living-dead-1968-720p" group-title="أفلام رعب",ليلة الموتى الأحياء (Night of the Living Dead)
+https://archive.org/download/night-of-the-living-dead-1968-720p/Night%20of%20the%20Living%20Dead%20(1968)%20720p.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/charade-1963-cary-grant-audrey-hepburn-comedy-mystery-romance-thriller-full-movie" group-title="أفلام قديمة",الأحجية (Charade)
+https://archive.org/download/charade-1963-cary-grant-audrey-hepburn-comedy-mystery-romance-thriller-full-movie/Charade_READY.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/his_girl_friday" group-title="أفلام قديمة",فتاة الجمعة (His Girl Friday)
+https://archive.org/download/his_girl_friday/his_girl_friday_512kb.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/TheLittleShopOfHorrors1960" group-title="أفلام رعب",محل الرعب الصغير (The Little Shop of Horrors)
+https://archive.org/download/TheLittleShopOfHorrors1960/The-Little-Shop-of-Horrors_512kb.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/carnival_of_souls" group-title="أفلام رعب",كرنفال الأرواح (Carnival of Souls)
+https://archive.org/download/carnival_of_souls/carnival_of_souls_512kb.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/plan-9-from-outer-space_202009" group-title="خيال علمي",الخطة ٩ من الفضاء (Plan 9 from Outer Space)
+https://archive.org/download/plan-9-from-outer-space_202009/Plan%209%20from%20Outer%20Space.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/superman_the_mechanical_monsters" group-title="كارتون",سوبرمان: الوحوش الميكانيكية
+https://archive.org/download/superman_the_mechanical_monsters/superman_the_mechanical_monsters_512kb.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/popeye-the-sailor-meets-sindbad-the-sailor-1936" group-title="كارتون",بوباي يقابل سندباد
+https://archive.org/download/popeye-the-sailor-meets-sindbad-the-sailor-1936/Popeye%20the%20Sailor%20Meets%20Sindbad%20the%20Sailor%20(1936).mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/Dragnet_TheBigCrime" group-title="مسلسلات قديمة",دراغنت: الجريمة الكبيرة
+https://archive.org/download/Dragnet_TheBigCrime/S04E03_TheBigCrime_512kb.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/Bonanza-TheAvenger" group-title="مسلسلات قديمة",بونانزا: المنتقم
+https://archive.org/download/Bonanza-TheAvenger/Bonanza_-_The_Avenger_S01-E26_512kb.mp4
