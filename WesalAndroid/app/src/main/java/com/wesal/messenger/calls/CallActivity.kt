@@ -8,6 +8,7 @@ import android.app.RemoteAction
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.util.Log
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
@@ -200,14 +201,29 @@ class CallActivity : AppCompatActivity() {
                 alreadyInPip = inPipState
             )
         ) {
+            // Round 36: a refusal used to be indistinguishable from
+            // success in the field («الصور الصغيرة ما بتظهرش» with no
+            // evidence). Log the gate values; behaviour unchanged.
+            Log.w(
+                "WesalCallActivity",
+                "PiP not entered: gate refused (video=${session?.isVideo}, " +
+                    "live=${session != null}, alreadyInPip=$inPipState)"
+            )
             return false
         }
         if (isInPictureInPictureMode) {
             inPipState = true
             return true
         }
-        return runCatching { enterPictureInPictureMode(buildPipParams()) }
+        val entered = runCatching { enterPictureInPictureMode(buildPipParams()) }
             .getOrDefault(false)
+        if (!entered) {
+            // Platform/OEM refusal (e.g. per-app PiP permission off in
+            // ColorOS settings) — logged so a device report can be
+            // matched against evidence instead of guesswork.
+            Log.w("WesalCallActivity", "PiP not entered: platform refused enterPictureInPictureMode")
+        }
+        return entered
     }
 
     /**

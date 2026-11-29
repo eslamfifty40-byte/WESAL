@@ -79,4 +79,31 @@ object CallTimeoutLogic {
         hasConnected: Boolean,
         answered: Boolean
     ): Boolean = hasConnected || answered
+
+    /**
+     * Round 36 (ghost-call fix): the media-failure grace is a PERSISTENT
+     * deadline, not a per-transition countdown. Returns the timestamp the
+     * current bad-media episode began: the FIRST bad observation starts
+     * the clock, later bad observations (ICE flapping FAILED → CHECKING →
+     * DISCONNECTED → FAILED during restart cycles) keep the ORIGINAL
+     * start, and a good observation clears it. Pre-r36 the watchdog's
+     * collectLatest restarted a fresh 25 s delay on every ICE/connection
+     * transition, so a flapping answered call could sit in
+     * «انقطع الاتصال — جاري إعادة المحاولة» unboundedly.
+     */
+    fun mediaBadSince(
+        previousBadSinceMs: Long?,
+        isBadNow: Boolean,
+        nowMs: Long
+    ): Long? = when {
+        !isBadNow -> null
+        previousBadSinceMs != null -> previousBadSinceMs
+        else -> nowMs
+    }
+
+    /** True once the bad-media episode has lasted the full grace. */
+    fun mediaFailureDue(
+        badSinceMs: Long?,
+        nowMs: Long
+    ): Boolean = badSinceMs != null && nowMs - badSinceMs >= MEDIA_FAILURE_GRACE_MS
 }

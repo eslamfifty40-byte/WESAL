@@ -288,10 +288,15 @@ class CallSessionController @Inject constructor(
             } else {
                 // Offer never arrived: release the caller from waiting
                 // on us, then end (the UI shows the server-error copy).
-                runCatching {
-                    callRepository.updateCallStatus(callId, CallStatus.ENDED, 0L)
-                }
+                // Round 36: teardown FIRST, ENDED stamp detached — the
+                // stamp must never gate the local session's death.
+                val timedOutCallId = callId
                 terminate(CallEndReason.OFFER_TIMEOUT)
+                scope.launch {
+                    runCatching {
+                        callRepository.updateCallStatus(timedOutCallId, CallStatus.ENDED, 0L)
+                    }
+                }
             }
         }
         return true
@@ -618,49 +623,74 @@ class CallSessionController @Inject constructor(
                 )
             ) {
                 val cid = _session.value?.callId.orEmpty()
+                // Round 36: teardown FIRST, MISSED stamp detached —
+                // the stamp must never gate the local session's death.
+                terminate(CallEndReason.MISSED)
                 if (cid.isNotBlank()) {
-                    runCatching {
-                        callRepository.updateCallStatus(cid, CallStatus.MISSED, 0L)
+                    scope.launch {
+                        runCatching {
+                            callRepository.updateCallStatus(cid, CallStatus.MISSED, 0L)
+                        }
                     }
                 }
-                terminate(CallEndReason.MISSED)
             }
         })
     }
 
     /**
      * Terminal media-failure watchdog (rounds 10/18): armed ONLY for
-     * an established call; any ICE recovery cancels the countdown
-     * (collectLatest restarts the block on every state change).
+     * an established call. Round 36: the grace is a PERSISTENT deadline
+     * measured from the moment the bad ICE state first began
+     * ([CallTimeoutLogic.mediaBadSince]) — collectLatest still restarts
+     * this block on every state transition, but a restart can only
+     * shorten the remaining wait, never push the deadline out, so ICE
+     * flapping during restart cycles can no longer starve it. A genuine
+     * recovery (a good ICE state) clears the deadline entirely.
      */
     private fun startMediaFailureWatchdog() {
         trackJob(scope.launch {
+            var badSinceMs: Long? = null
             combine(
                 webRtcManager.iceConnectionState,
                 webRtcManager.connectionState,
                 _answeredAtMs
             ) { ice, conn, answeredAt -> Triple(ice, conn, answeredAt) }
                 .collectLatest { (ice, _, answeredAt) ->
-                    if ((ice == PeerConnection.IceConnectionState.FAILED ||
-                            ice == PeerConnection.IceConnectionState.DISCONNECTED) &&
+                    val isBad = (ice == PeerConnection.IceConnectionState.FAILED ||
+                        ice == PeerConnection.IceConnectionState.DISCONNECTED) &&
                         CallTimeoutLogic.mediaFailureWatchdogArmed(
                             hasConnected = hasConnected,
                             answered = answeredAt != null
                         )
-                    ) {
-                        delay(CallTimeoutLogic.MEDIA_FAILURE_GRACE_MS)
-                        if (isActive()) {
+                    badSinceMs = CallTimeoutLogic.mediaBadSince(
+                        badSinceMs, isBad, System.currentTimeMillis()
+                    )
+                    val since = badSinceMs
+                    if (since != null) {
+                        val remainingMs = CallTimeoutLogic.MEDIA_FAILURE_GRACE_MS -
+                            (System.currentTimeMillis() - since)
+                        if (remainingMs > 0L) delay(remainingMs)
+                        if (isActive() &&
+                            CallTimeoutLogic.mediaFailureDue(
+                                badSinceMs, System.currentTimeMillis()
+                            )
+                        ) {
                             Log.e(
                                 TAG,
                                 "MEDIA FAILURE terminal: ice=$ice — ending call with user-visible reason"
                             )
                             val cid = _session.value?.callId.orEmpty()
+                            // Round 36: teardown FIRST, ENDED stamp
+                            // detached — the stamp must never gate the
+                            // local session's death.
+                            terminate(CallEndReason.MEDIA_FAILURE)
                             if (cid.isNotBlank()) {
-                                runCatching {
-                                    callRepository.updateCallStatus(cid, CallStatus.ENDED, 0L)
+                                scope.launch {
+                                    runCatching {
+                                        callRepository.updateCallStatus(cid, CallStatus.ENDED, 0L)
+                                    }
                                 }
                             }
-                            terminate(CallEndReason.MEDIA_FAILURE)
                         }
                     }
                 }
@@ -673,7 +703,13 @@ class CallSessionController @Inject constructor(
 
     /**
      * The explicit end-call action — the ONLY user action that ends a
-     * call. Stamps ENDED with the answered duration, then tears down.
+     * call. Round 36 (ghost-call fix): tears the local session down
+     * FIRST — synchronously, so the session, the UI and the call
+     * notification die with the tap itself — and stamps ENDED
+     * best-effort in a detached launch. Pre-r36 the ENDED stamp was
+     * awaited BEFORE terminate(): a Firestore write whose ACK hangs in
+     * an adverse network state (the r13 lesson) blocked the teardown
+     * indefinitely, and the call "refused to close" on both sides.
      */
     fun endCall() {
         val info = _session.value ?: return
@@ -682,13 +718,13 @@ class CallSessionController @Inject constructor(
         val durationSeconds = _answeredAtMs.value?.let {
             (System.currentTimeMillis() - it) / 1000L
         } ?: 0L
-        scope.launch {
-            if (info.callId.isNotBlank()) {
+        terminate(CallEndReason.LOCAL_HANGUP)
+        if (info.callId.isNotBlank()) {
+            scope.launch {
                 runCatching {
                     callRepository.updateCallStatus(info.callId, CallStatus.ENDED, durationSeconds)
                 }
             }
-            terminate(CallEndReason.LOCAL_HANGUP)
         }
     }
 
