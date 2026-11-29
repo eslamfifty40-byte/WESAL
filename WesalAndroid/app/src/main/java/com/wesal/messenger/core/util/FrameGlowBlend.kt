@@ -43,7 +43,11 @@ enum class FrameGlowBlend(
         fun fromKey(raw: String?): FrameGlowBlend =
             entries.firstOrNull { it.key.equals(raw?.trim(), ignoreCase = true) } ?: FRAME_DEFAULT
 
-        /** Blends offered in the picker (the default is the absence of a choice). */
-        val pickerBlends: List<FrameGlowBlend> = entries.filter { it != FRAME_DEFAULT }
+        /**
+         * Blends offered in the picker — ALL of them, FRAME_DEFAULT first:
+         * the default (the frame's own colours) must stay selectable so a
+         * user who picked a nebula blend can always switch back.
+         */
+        val pickerBlends: List<FrameGlowBlend> = entries
     }
 }

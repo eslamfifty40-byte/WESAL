@@ -228,10 +228,10 @@ class R34LogicTest {
 
     @Test
     fun glowBlend_pickerOffersEveryBlend_andNamedBlendsHaveTextures() {
-        // The picker offers every blend except BLUE (kept as a stored
-        // value only — the owner's approved set leads the picker).
-        assertEquals(FrameGlowBlend.entries.size - 1, FrameGlowBlend.pickerBlends.size)
-        assertFalse(FrameGlowBlend.pickerBlends.contains(FrameGlowBlend.BLUE))
+        // The picker offers every blend, FRAME_DEFAULT first — the
+        // default must stay selectable so users can switch back to the
+        // frame's own colours after trying a nebula blend.
+        assertEquals(FrameGlowBlend.entries.size, FrameGlowBlend.pickerBlends.size)
         assertEquals(FrameGlowBlend.FRAME_DEFAULT, FrameGlowBlend.pickerBlends.first())
         for (blend in FrameGlowBlend.entries) {
             if (blend != FrameGlowBlend.FRAME_DEFAULT) {
