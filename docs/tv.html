@@ -207,8 +207,12 @@ video{width:100%;height:100%;max-height:calc(100vh - 84px);background:#000}
 <script>
 var CODES = {"WTV-UF1E7K":"2026-12-29","WTV-I2MEY7":"2026-12-29"};
 var LS_KEY = "wesal_tv_file_code";
-// Live code list published next to this page; refreshed by the bot sync.
-fetch("codes.json",{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){ if(j&&typeof j==="object") CODES=j; }).catch(function(){});
+// Live code list published next to this page; the bot republishes it the
+// moment it issues or disables a code. Cache-busted on every check.
+function refreshCodes(done){
+  fetch("codes.json?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){ if(j&&typeof j==="object") CODES=j; if(done)done(); }).catch(function(){ if(done)done(); });
+}
+refreshCodes();
 function codeExpiry(v){ return CODES[v]||null; }
 
 var CHANNELS = [
@@ -272,7 +276,8 @@ function showLock(){
   homeView.classList.add('hidden'); playerView.classList.add('hidden'); lockView.classList.remove('hidden');
   setTimeout(function(){ document.getElementById('codeInput').focus(); },60);
 }
-function tryActivate(){
+function tryActivate(){ refreshCodes(doTryActivate); }
+function doTryActivate(){
   var v=(document.getElementById('codeInput').value||'').trim().toUpperCase();
   var err=document.getElementById('lockErr');
   var expStr=codeExpiry(v);
