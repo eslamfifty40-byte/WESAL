@@ -222,13 +222,22 @@ suspend fun uploadRawBytesToStorage(
  * Uploads profile media (avatar / cover / group, channel, wallpaper, attachment images) to
  * Firebase Storage and returns the download URL.
  *
- * §5.4 (round 4): the old small base64 fallback is REMOVED — a `data:` string is never
- * returned, so it can never be stored into photoUrl/coverUrl again. On Storage failure this
- * throws the real upload exception; every repository caller wraps the call in
- * runCatching/try-catch and surfaces it as Result.failure, and the profile screens render
- * that error. The name and signature are kept identical for the existing callers.
- * [uriToBase64Smart] is still used internally ONLY to produce the compact bytes that are
- * decoded straight back and uploaded via putBytes — its data: string never leaves this file.
+ * §5.4 (round 4) removed the base64 fallback on the assumption that Storage
+ * would be provisioned. It never was on this project (a Google MANAGED
+ * project with no human owner — Storage cannot be enabled), so every
+ * avatar/cover save either failed outright (updateProfileImages throws)
+ * or silently kept the old photo (updateProfile swallowed the failure) —
+ * the owner's r35 report: «الصور لما بغيرها مش بتتغير».
+ *
+ * r35: Storage is still tried FIRST (a provisioned bucket wins whenever it
+ * works), but on failure the compact inline data URL produced by
+ * [uriToBase64Smart] is returned instead of throwing — the same
+ * representation the rest of the app already stores and renders (chat
+ * media, subscription ID documents) and the same one existing photoUrl
+ * values already use. The encode is size-capped (~320 KB JPEG / ~260 KB
+ * PNG before base64), so the user document stays well under Firestore's
+ * 1 MiB limit. A failure is thrown ONLY when the source image cannot be
+ * encoded at all — callers surface that as an honest save error.
  */
 suspend fun uploadProfileMediaToStorageOrSmallFallback(
     ctx: Context,
@@ -239,10 +248,12 @@ suspend fun uploadProfileMediaToStorageOrSmallFallback(
 ): String {
     val mime = runCatching { ctx.contentResolver.getType(uri).orEmpty() }.getOrDefault("image/jpeg")
     var storageFailure: Throwable? = null
+    var compactDataUrl: String? = null
     val storageUrl = try {
         val compactImage = uriToBase64Smart(ctx, uri, maxSide = maxSide, quality = quality, preserveAlphaIfPng = true)
         val base64Part = compactImage.substringAfter("base64,", "")
         if (base64Part.isNotBlank()) {
+            compactDataUrl = compactImage
             val outMime = compactImage.substringAfter("data:", "image/jpeg").substringBefore(";base64", "image/jpeg")
             val rawBytes = Base64.decode(base64Part, Base64.DEFAULT)
             uploadRawBytesToStorage(storagePath, rawBytes, outMime)
@@ -263,6 +274,11 @@ suspend fun uploadProfileMediaToStorageOrSmallFallback(
         null
     }
     if (!storageUrl.isNullOrBlank()) return storageUrl
+
+    // r35 inline fallback: Storage is unreachable on this project, but the
+    // photo itself encoded fine — store it inline rather than losing the
+    // change (or pretending it saved).
+    compactDataUrl?.takeIf { it.startsWith("data:image/") }?.let { return it }
 
     throw (storageFailure ?: IllegalStateException("تعذر رفع الصورة إلى التخزين السحابي"))
 }
