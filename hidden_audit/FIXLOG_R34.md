@@ -178,8 +178,15 @@ built + CI-verified.
   off-centre aperture + overload equivalence, ring-band `contains`
   for circle and diamond, band null rule, glow-blend parsing/picker,
   crop-guide choice.
-- CI evidence: run **46277809402** — see the git log / run page
-  (result appended below on completion).
+- CI evidence: **run 46279894670 (run number 292) — SUCCESS** on the
+  final code HEAD (`3e3434c`): compile + full debug unit-test suite +
+  debug APK all green. Three earlier branch runs failed and were fixed
+  in-branch, each catching a real defect: 46277809402 (compile —
+  `OwnerAdminIdentity` lacked `glowBlend`), 46278336939 and
+  46279049327 (one R34 test asserting the wrong picker contract; the
+  second failure exposed that the picker could never re-select
+  FRAME_DEFAULT — fixed in the enum so the default stays selectable,
+  see §6).
 
 ## Asset-size delta
 - +34 frame WebPs: **+3,584 KB**; +5 nebula WebPs: **+84 KB**.
@@ -190,3 +197,6 @@ built + CI-verified.
 - `949186d` — assets + aperture catalog + registration
 - `46e6bc0` — design12 fit + ring-band pop-out + aperture-rect renderer
 - `a84f3be` — glow plumbing + chooser + square crop + R34 tests
+- `938915a` — OwnerAdminIdentity carries glowBlend (CI compile fix)
+- `6345e46` — R34 test picker-size assertion fix
+- `3e3434c` — picker offers FRAME_DEFAULT too (switch-back fix)
