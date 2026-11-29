@@ -70,6 +70,7 @@ object MirrorMergeLogic {
             verificationGlowIntensity = mirror.verificationGlowIntensity,
             frameId = mirror.frameId,
             frameExpiresAt = mirror.frameExpiresAt,
+            glowBlend = mirror.glowBlend,
             iconId = mirror.iconId,
             iconUrl = mirror.iconUrl,
             neonColor = mirror.neonColor,

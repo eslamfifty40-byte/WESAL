@@ -807,6 +807,7 @@ fun UserProfileDetailScreen(
                             size = 118.dp,
                             isOnline = canSeeOnline && target.isOnline,
                             frameId = target.frameId,
+                            glowBlend = target.glowBlend,
                             frameExpiresAt = target.frameExpiresAt,
                             isCutout = target.photoRemovedBg,
                             isUserFramed = target.photoUserFramed,

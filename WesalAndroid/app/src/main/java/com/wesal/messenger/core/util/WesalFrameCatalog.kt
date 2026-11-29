@@ -298,6 +298,20 @@ data class WesalFrameSpec(
     val accentColorHex: Long = 0xFF00D9E8L,
     val apertureCenterYFraction: Float = 0.50f,
     val apertureDiameterFraction: Float = 0.62f,
+    /**
+     * r34: aperture centre-X as a fraction of the canvas width. Modelled now
+     * that [FrameApertureCatalog] measures it per frame — most frames sit at
+     * x≈0.50, but a few genuinely sit off-centre (e.g. admin_32 at 0.40).
+     */
+    val apertureCenterXFraction: Float = 0.5f,
+    /**
+     * r34: aperture height as a fraction of the canvas height; 0f means "same
+     * as [apertureDiameterFraction]" (round apertures). The diamond frames
+     * carry a distinct width/height pair.
+     */
+    val apertureHeightFraction: Float = 0f,
+    /** r34: aperture shape — CIRCLE for round frames, DIAMOND for the diamond set. */
+    val apertureShape: ApertureShape = ApertureShape.CIRCLE,
     val defaultAnimated: Boolean = false,
     val defaultAnimationStyle: String = "PULSE_GLOW",
     /**
@@ -393,7 +407,23 @@ object WesalFrameCatalog {
         WesalFrameSpec("admin_35", "إطار إدارة #35", "Admin Frame #35", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_35, true, 0xFF00E5FFL, apertureCenterYFraction = 0.405f, apertureDiameterFraction = 0.56f),
         WesalFrameSpec("admin_36", "إطار إدارة #36", "Admin Frame #36", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_36, true, 0xFFFFD740L, apertureCenterYFraction = 0.41f, apertureDiameterFraction = 0.56f),
         WesalFrameSpec("admin_37", "إطار إدارة #37", "Admin Frame #37", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_37, true, 0xFFFF6E40L, apertureCenterYFraction = 0.41f, apertureDiameterFraction = 0.55f),
-        WesalFrameSpec("admin_38", "إطار إدارة #38", "Admin Frame #38", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_38, true, 0xFF00D9E8L, apertureCenterYFraction = 0.40f, apertureDiameterFraction = 0.56f)
+        WesalFrameSpec("admin_38", "إطار إدارة #38", "Admin Frame #38", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_38, true, 0xFF00D9E8L, apertureCenterYFraction = 0.40f, apertureDiameterFraction = 0.56f),
+        // ——— r34: the owner's new round ADMIN set (crystal-wing lions, ADMIN/WESAL text baked in) ———
+        WesalFrameSpec("admin_40", "إطار إدارة #40", "Admin Frame #40", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_40, true, 0xFF40C4FFL, apertureCenterYFraction = 0.419f, apertureDiameterFraction = 0.4044f, apertureCenterXFraction = 0.5006f, apertureHeightFraction = 0.4044f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_41", "إطار إدارة #41", "Admin Frame #41", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_41, true, 0xFF90CAF9L, apertureCenterYFraction = 0.4353f, apertureDiameterFraction = 0.4144f, apertureCenterXFraction = 0.5016f, apertureHeightFraction = 0.4144f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_42", "إطار إدارة #42", "Admin Frame #42", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_42, true, 0xFF00E676L, apertureCenterYFraction = 0.4578f, apertureDiameterFraction = 0.4481f, apertureCenterXFraction = 0.501f, apertureHeightFraction = 0.4481f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_43", "إطار إدارة #43", "Admin Frame #43", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_43, true, 0xFF00C853L, apertureCenterYFraction = 0.4541f, apertureDiameterFraction = 0.4656f, apertureCenterXFraction = 0.5012f, apertureHeightFraction = 0.4656f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_44", "إطار إدارة #44", "Admin Frame #44", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_44, true, 0xFF69F0AEL, apertureCenterYFraction = 0.45f, apertureDiameterFraction = 0.4587f, apertureCenterXFraction = 0.5007f, apertureHeightFraction = 0.4587f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_45", "إطار إدارة #45", "Admin Frame #45", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_45, true, 0xFFFF5252L, apertureCenterYFraction = 0.4168f, apertureDiameterFraction = 0.3588f, apertureCenterXFraction = 0.5003f, apertureHeightFraction = 0.3588f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_46", "إطار إدارة #46", "Admin Frame #46", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_46, true, 0xFFB388FFL, apertureCenterYFraction = 0.4819f, apertureDiameterFraction = 0.4487f, apertureCenterXFraction = 0.5003f, apertureHeightFraction = 0.4487f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_47", "إطار إدارة #47", "Admin Frame #47", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_47, true, 0xFFE040FBL, apertureCenterYFraction = 0.4625f, apertureDiameterFraction = 0.4075f, apertureCenterXFraction = 0.5003f, apertureHeightFraction = 0.4075f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_48", "إطار إدارة #48", "Admin Frame #48", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_48, true, 0xFFFF1744L, apertureCenterYFraction = 0.4575f, apertureDiameterFraction = 0.4163f, apertureCenterXFraction = 0.5003f, apertureHeightFraction = 0.4163f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_49", "إطار إدارة #49", "Admin Frame #49", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_49, true, 0xFFFFD54FL, apertureCenterYFraction = 0.4541f, apertureDiameterFraction = 0.4644f, apertureCenterXFraction = 0.5003f, apertureHeightFraction = 0.4644f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_50", "إطار إدارة #50", "Admin Frame #50", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_50, true, 0xFFCE93D8L, apertureCenterYFraction = 0.4446f, apertureDiameterFraction = 0.3969f, apertureCenterXFraction = 0.5007f, apertureHeightFraction = 0.3969f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_51", "إطار إدارة #51", "Admin Frame #51", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_51, true, 0xFF00E676L, apertureCenterYFraction = 0.4578f, apertureDiameterFraction = 0.4794f, apertureCenterXFraction = 0.5035f, apertureHeightFraction = 0.4794f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_52", "إطار إدارة #52", "Admin Frame #52", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_52, true, 0xFFFFD740L, apertureCenterYFraction = 0.4541f, apertureDiameterFraction = 0.4456f, apertureCenterXFraction = 0.5003f, apertureHeightFraction = 0.4456f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_53", "إطار إدارة #53", "Admin Frame #53", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_53, true, 0xFFFFD54FL, apertureCenterYFraction = 0.4416f, apertureDiameterFraction = 0.4406f, apertureCenterXFraction = 0.5006f, apertureHeightFraction = 0.4406f, apertureShape = ApertureShape.CIRCLE),
+        WesalFrameSpec("admin_54", "إطار إدارة #54", "Admin Frame #54", FrameCategory.ADMIN, R.drawable.wesal_frame_admin_54, true, 0xFFCFD8DCL, apertureCenterYFraction = 0.4447f, apertureDiameterFraction = 0.4263f, apertureCenterXFraction = 0.5012f, apertureHeightFraction = 0.4263f, apertureShape = ApertureShape.CIRCLE),
     )
 
     /**
@@ -473,6 +503,35 @@ object WesalFrameCatalog {
         WesalFrameSpec("anim_45", "ملكي · أجنحة الأسود الذهبية", "Royal · Lion Wings", FrameCategory.ANIMATED, R.drawable.wesal_frame_new_45, true, 0xFFFBD382L, apertureCenterYFraction = 0.445f, apertureDiameterFraction = 0.460f, defaultAnimated = true, tier = 4)
     )
 
+    /**
+     * r34: the owner's diamond frames (no ADMIN text) — square/diamond apertures,
+     * so the renderer fits the photo into a DIAMOND window and the cropper offers
+     * the SQUARE crop for them. Registered as tier-4 «ملكي» animated frames: they
+     * list with «إطارات متحركة» and, like the other tier-4 royals, also surface
+     * in the ADMIN picker. Apertures measured per frame (see FrameApertureCatalog).
+     */
+    val diamondFrames: List<WesalFrameSpec> = listOf(
+        WesalFrameSpec("diamond_01", "ملكي · ألماسي رخام وردي", "Royal · Pink Marble Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_01, true, 0xFFF8BBD0L, apertureCenterYFraction = 0.4957f, apertureDiameterFraction = 0.5694f, apertureCenterXFraction = 0.5022f, apertureHeightFraction = 0.5925f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_02", "ملكي · ألماسي تروس البخار", "Royal · Steampunk Gears Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_02, true, 0xFFBCAAA4L, apertureCenterYFraction = 0.4825f, apertureDiameterFraction = 0.4894f, apertureCenterXFraction = 0.5015f, apertureHeightFraction = 0.575f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_03", "ملكي · ألماسي جلد أسود وذهب", "Royal · Black Leather & Gold Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_03, true, 0xFFFFD54FL, apertureCenterYFraction = 0.5f, apertureDiameterFraction = 0.6169f, apertureCenterXFraction = 0.5022f, apertureHeightFraction = 0.6225f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_04", "ملكي · ألماسي ثيران ذهبية", "Royal · Golden Bulls Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_04, true, 0xFFFFD740L, apertureCenterYFraction = 0.4985f, apertureDiameterFraction = 0.645f, apertureCenterXFraction = 0.5031f, apertureHeightFraction = 0.6119f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_05", "ملكي · ألماسي دلافين فيروزية", "Royal · Teal Dolphins Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_05, true, 0xFF4DD0E1L, apertureCenterYFraction = 0.5003f, apertureDiameterFraction = 0.5494f, apertureCenterXFraction = 0.5028f, apertureHeightFraction = 0.5619f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_06", "ملكي · ألماسي صقور مخملية", "Royal · Velvet Falcons Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_06, true, 0xFFFF5252L, apertureCenterYFraction = 0.5019f, apertureDiameterFraction = 0.6f, apertureCenterXFraction = 0.5019f, apertureHeightFraction = 0.585f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_07", "ملكي · ألماسي شطرنج أسود وذهب", "Royal · Black-Gold Chess Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_07, true, 0xFFFFD54FL, apertureCenterYFraction = 0.4893f, apertureDiameterFraction = 0.5594f, apertureCenterXFraction = 0.5015f, apertureHeightFraction = 0.5825f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_08", "ملكي · ألماسي مجرة بنفسجية", "Royal · Purple Galaxy Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_08, true, 0xFFB388FFL, apertureCenterYFraction = 0.4985f, apertureDiameterFraction = 0.5288f, apertureCenterXFraction = 0.5019f, apertureHeightFraction = 0.5594f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_09", "ملكي · ألماسي نسور وسيوف", "Royal · Eagles & Swords Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_09, true, 0xFFFF7043L, apertureCenterYFraction = 0.4978f, apertureDiameterFraction = 0.5125f, apertureCenterXFraction = 0.5012f, apertureHeightFraction = 0.5194f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_10", "ملكي · ألماسي عقارب ذهبية", "Royal · Golden Scorpions Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_10, true, 0xFFFFD740L, apertureCenterYFraction = 0.4987f, apertureDiameterFraction = 0.6312f, apertureCenterXFraction = 0.5007f, apertureHeightFraction = 0.6f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_11", "ملكي · ألماسي عاجي زيتوني", "Royal · Ivory Olive Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_11, true, 0xFFDCE775L, apertureCenterYFraction = 0.5031f, apertureDiameterFraction = 0.4825f, apertureCenterXFraction = 0.5007f, apertureHeightFraction = 0.58f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_12", "ملكي · ألماسي ذئاب الثلج", "Royal · Snow Wolves Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_12, true, 0xFFCFD8DCL, apertureCenterYFraction = 0.4915f, apertureDiameterFraction = 0.5088f, apertureCenterXFraction = 0.5012f, apertureHeightFraction = 0.5419f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_13", "ملكي · ألماسي فرعوني ذهبي", "Royal · Pharaonic Gold Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_13, true, 0xFFFFD54FL, apertureCenterYFraction = 0.5022f, apertureDiameterFraction = 0.6125f, apertureCenterXFraction = 0.5012f, apertureHeightFraction = 0.6069f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_14", "ملكي · ألماسي ثعابين زمردية", "Royal · Emerald Snakes Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_14, true, 0xFF69F0AEL, apertureCenterYFraction = 0.4956f, apertureDiameterFraction = 0.5062f, apertureCenterXFraction = 0.5019f, apertureHeightFraction = 0.6138f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_15", "ملكي · ألماسي نمور حمراء", "Royal · Red Tigers Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_15, true, 0xFFFF5252L, apertureCenterYFraction = 0.4884f, apertureDiameterFraction = 0.5419f, apertureCenterXFraction = 0.5003f, apertureHeightFraction = 0.6006f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_16", "ملكي · ألماسي ثعابين فضية", "Royal · Silver Snakes Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_16, true, 0xFFE0E0E0L, apertureCenterYFraction = 0.4953f, apertureDiameterFraction = 0.6119f, apertureCenterXFraction = 0.5034f, apertureHeightFraction = 0.5956f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_17", "ملكي · ألماسي نسور مخملية خضراء", "Royal · Green Velvet Eagles Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_17, true, 0xFF66BB6AL, apertureCenterYFraction = 0.4793f, apertureDiameterFraction = 0.5575f, apertureCenterXFraction = 0.5019f, apertureHeightFraction = 0.5513f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_18", "ملكي · ألماسي عنقاء سوداء", "Royal · Black Phoenix Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_18, true, 0xFFFFAB40L, apertureCenterYFraction = 0.4909f, apertureDiameterFraction = 0.5012f, apertureCenterXFraction = 0.5006f, apertureHeightFraction = 0.5656f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+        WesalFrameSpec("diamond_19", "ملكي · ألماسي صقور برتقالية", "Royal · Orange Falcons Diamond", FrameCategory.ANIMATED, R.drawable.wesal_frame_diamond_19, true, 0xFFFF9100L, apertureCenterYFraction = 0.4919f, apertureDiameterFraction = 0.5206f, apertureCenterXFraction = 0.5003f, apertureHeightFraction = 0.5925f, apertureShape = ApertureShape.DIAMOND, defaultAnimated = true, tier = 4),
+    )
+
     val builtinIcons: List<WesalBuiltinIconSpec> = listOf(
         WesalBuiltinIconSpec("builtin_icon_crown", "التاج الملكي", "Royal Crown", R.drawable.wesal_ic_badge_crown, 0xFFFFD54FL),
         WesalBuiltinIconSpec("builtin_icon_diamond", "الألماسة الفيروزية", "Turquoise Diamond", R.drawable.wesal_ic_badge_diamond, 0xFF00E5FFL),
@@ -488,7 +547,7 @@ object WesalFrameCatalog {
         WesalBuiltinIconSpec("builtin_icon_vip", "وسام VIP", "VIP Crest", R.drawable.wesal_ic_badge_vip, 0xFFFFD54FL)
     )
 
-    val allFrames: List<WesalFrameSpec> = customerFrames + adminFrames + animatedFrames
+    val allFrames: List<WesalFrameSpec> = customerFrames + adminFrames + animatedFrames + diamondFrames
 
     val builtinGlow: Map<String, Long> = allFrames.associate { it.id to it.accentColorHex }
 

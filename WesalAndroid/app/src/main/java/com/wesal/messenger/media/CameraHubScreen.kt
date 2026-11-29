@@ -448,6 +448,7 @@ fun CameraHubScreen(
                                     name = chat.title.ifBlank { strings.appShortName },
                                     isOnline = chat.peerOnline,
                                     frameId = if (!chat.isGroup) chat.peerFrameId else "",
+                                    glowBlend = if (!chat.isGroup) chat.peerGlowBlend else "",
                                     frameExpiresAt = chat.peerFrameExpiresAt,
                                     isCutout = !chat.isGroup && chat.peerPhotoRemovedBg,
                                     isUserFramed = !chat.isGroup && chat.peerPhotoUserFramed,

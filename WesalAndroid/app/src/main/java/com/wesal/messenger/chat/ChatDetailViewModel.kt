@@ -212,6 +212,7 @@ class ChatDetailViewModel @Inject constructor(
                             peerVerificationGlowIntensity = peer.verificationGlowIntensity,
                             peerFrameId = peer.frameId,
                             peerFrameExpiresAt = peer.frameExpiresAt,
+                            peerGlowBlend = peer.glowBlend,
                             peerIconUrl = com.wesal.messenger.core.util.WesalFrameLibrary.resolveIconUrl(peer.iconId, peer.iconUrl),
                             peerPhotoRemovedBg = peer.photoRemovedBg,
                             peerNeonColor = peer.neonColor,

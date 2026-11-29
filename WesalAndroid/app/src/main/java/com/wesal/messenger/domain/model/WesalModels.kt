@@ -87,6 +87,8 @@ data class ProfileMirrorRow(
     val verificationGlowIntensity: Float = 0.7f,
     val frameId: String = "",
     val frameExpiresAt: Long = 0L,
+    // Round 34: the mirrored glow-blend key (see WesalUser.glowBlend).
+    val glowBlend: String = "",
     val iconId: String = "",
     val iconUrl: String = "",
     val neonColor: String = "",
@@ -474,6 +476,10 @@ data class WesalUser(
     val frameId: String = "",
     val frameUrl: String = "",
     val frameExpiresAt: Long = 0L, // 0 = permanent
+    // Round 34: the user's chosen multi-colour glow blend for the framed
+    // avatar's disc backdrop (a FrameGlowBlend key; "" = the frame's own
+    // colours). Purely cosmetic; travels with the profile like frameId.
+    val glowBlend: String = "",
     // Frames an admin has granted this account over time. The owner may re-apply any of
     // these (or no frame) from the profile picker; firestore.rules enforces the same list.
     val grantedFrameIds: List<String> = emptyList(),
@@ -859,6 +865,8 @@ data class ChatPreview(
     val peerFrameId: String = "",
     val peerFrameUrl: String = "",
     val peerFrameExpiresAt: Long = 0L,
+    // Round 34: the peer's chosen glow blend (see WesalUser.glowBlend).
+    val peerGlowBlend: String = "",
     val peerIconUrl: String = "",
     val peerPhotoRemovedBg: Boolean = false,
     val peerNeonColor: String = "",

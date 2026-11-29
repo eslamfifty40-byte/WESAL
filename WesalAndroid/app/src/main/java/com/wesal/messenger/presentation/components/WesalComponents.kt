@@ -51,6 +51,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -97,7 +98,10 @@ import kotlin.math.sin
 import com.wesal.messenger.core.theme.WesalColors
 import com.wesal.messenger.core.theme.WesalNameplateColorPreset
 import com.wesal.messenger.core.util.AlphaBounds
+import com.wesal.messenger.core.util.ApertureShape
 import com.wesal.messenger.core.util.FrameAnimationPolicy
+import com.wesal.messenger.core.util.FrameAperture
+import com.wesal.messenger.core.util.FrameGlowBlend
 import com.wesal.messenger.core.util.FrameGlowDisc
 import com.wesal.messenger.core.util.FrameMotionTier
 import com.wesal.messenger.core.util.FramedAvatarPathLogic
@@ -264,6 +268,12 @@ fun WesalAvatar(
     neonColor: String = "",
     neonGlowIntensity: Float = 0.7f,
     fitInsideBounds: Boolean = false,
+    // Round 34: the wearer's chosen multi-colour glow blend (WesalUser
+    // .glowBlend, a FrameGlowBlend key). "" = the frame's own colours —
+    // the historical gradient disc; a named blend swaps the disc's
+    // backdrop for the approved dark nebula texture in that blend. The
+    // glow lives ONLY inside the aperture disc, behind the photo.
+    glowBlend: String = "",
     @DrawableRes fallbackResId: Int? = null
 ) {
     val context = LocalContext.current
@@ -408,11 +418,35 @@ fun WesalAvatar(
     // Measured aperture used verbatim (spec §5.5): the old x1.07 inflation is gone — the frame
     // artwork is drawn OVER the photo, so a photo disc of exactly the aperture size meets the
     // artwork's ring cleanly, matching the measured reference geometry.
+    // Round 34: the aperture is a RECT from the measured catalog (centre-X,
+    // centre-Y, width, height, shape) — apertures vary per frame (round ADMIN
+    // 0.36-0.50, diamond 0.49-0.66) and a few sit off-centre, so the disc is
+    // sized/positioned per axis. The old 0.46..0.80 clamp widened to
+    // 0.30..0.90: the smallest measured aperture (0.363) must not be
+    // inflated past the frame's real opening.
     val effectiveAperture = activeFrame?.apertureDiameterFraction ?: 0.62f
-    val innerAvatarSize = if (activeFrame == null) {
+    val apertureWidthFraction = effectiveAperture
+    val apertureHeightFraction = activeFrame?.let {
+        if (it.apertureHeightFraction > 0f) it.apertureHeightFraction else it.apertureDiameterFraction
+    } ?: 0.62f
+    val apertureShape = activeFrame?.apertureShape ?: ApertureShape.CIRCLE
+    val innerAvatarWidth = if (activeFrame == null) {
         footprintBaseSize
     } else {
-        containerSize * effectiveAperture.coerceIn(0.46f, 0.80f)
+        containerSize * apertureWidthFraction.coerceIn(0.30f, 0.90f)
+    }
+    val innerAvatarHeight = if (activeFrame == null) {
+        footprintBaseSize
+    } else {
+        containerSize * apertureHeightFraction.coerceIn(0.30f, 0.90f)
+    }
+    // Square-era alias: icon sizing, halo radius and decode sizes keep
+    // reading one dimension (the aperture width).
+    val innerAvatarSize = innerAvatarWidth
+    val apertureOffsetX = if (activeFrame == null) {
+        0.dp
+    } else {
+        containerSize * (activeFrame.apertureCenterXFraction - 0.50f)
     }
     val apertureOffsetY = if (activeFrame == null) {
         0.dp
@@ -424,6 +458,8 @@ fun WesalAvatar(
     val density = LocalDensity.current
     val containerPx = with(density) { containerSize.roundToPx() }.coerceAtLeast(1)
     val innerPx = with(density) { innerAvatarSize.roundToPx() }.coerceAtLeast(1)
+    val innerWidthPx = with(density) { innerAvatarWidth.roundToPx() }.coerceAtLeast(1)
+    val innerHeightPx = with(density) { innerAvatarHeight.roundToPx() }.coerceAtLeast(1)
     val iconPx = with(density) { (innerAvatarSize * 0.36f).coerceIn(16.dp, 26.dp).roundToPx() }.coerceAtLeast(1)
     // Inside a frame, a background-removed (cutout) photo renders like the reference
     // composite — an opaque photo filling the circle — so cutout styling applies ONLY to
@@ -490,12 +526,16 @@ fun WesalAvatar(
     val needSoftwareCheck = activeFrame != null && cachedCutout == null && !isCutout
     val popOutStrip = containerSize * 0.10f
     val popOutStripPx = with(density) { popOutStrip.roundToPx() }.coerceAtLeast(1)
+    val apertureOffsetXPx = with(density) { apertureOffsetX.roundToPx() }
     val apertureOffsetYPx = with(density) { apertureOffsetY.roundToPx() }
-    val apertureRadiusPx = innerPx / 2f
+    // Mean half-extent of the aperture rect — drives the (circular) shine
+    // ring / sparkle effects, which stay round even on diamond frames.
+    val apertureRadiusPx = (innerWidthPx + innerHeightPx) / 4f
     // Bounds-driven placement of the PERSON (not the padded canvas) inside the aperture:
-    // round-6 height-first, bottom-anchored fit (see FramedCutoutLayout) — the person
-    // spans 1.22 x the aperture height, bottom anchored below the aperture's bottom
-    // edge, head just inside its top edge.
+    // height-first, bottom-anchored fit (see FramedCutoutLayout) — round 34
+    // (design12): the person spans 0.87 x the aperture height, bottom anchored
+    // 0.08 x aperture height ABOVE the aperture's bottom edge (behind the
+    // bottom ornaments), head 0.05 x aperture height inside its top edge.
     // The aspect comes from the bounds record's SOURCE dimensions (published by
     // AlphaBoundsTransformation from its input bitmap), never from a delivered drawable.
     // Null until a measured box is known; the legacy full-canvas rendering covers the
@@ -506,10 +546,14 @@ fun WesalAvatar(
     // over-frame strip (below) stays verified-only.
     val cutoutTransform: FramedCutoutTransform? = if (measuredFitBounds != null && activeFrame != null) {
         detectedBoundsRecord?.let { record ->
+            // Round 34: fit against the frame's measured aperture RECT
+            // (design12 split inside FramedCutoutLayout).
             FramedCutoutLayout.compute(
                 containerPx = containerPx.toFloat(),
+                apertureCenterXFraction = activeFrame.apertureCenterXFraction,
                 apertureCenterYFraction = activeFrame.apertureCenterYFraction,
-                apertureDiameterFraction = effectiveAperture,
+                apertureWidthFraction = apertureWidthFraction,
+                apertureHeightFraction = apertureHeightFraction,
                 bounds = measuredFitBounds,
                 imageWidthPx = record.sourceWidthPx,
                 imageHeightPx = record.sourceHeightPx
@@ -582,13 +626,14 @@ fun WesalAvatar(
         frame: ResolvedFrame,
         spinnerSize: Dp,
         centerOffsetY: Dp,
-        includeBlades: Boolean
+        includeBlades: Boolean,
+        centerOffsetX: Dp = 0.dp
     ) {
         val goldTint = Color(0xFFFFD54F)
         Canvas(
             modifier = Modifier
                 .size(spinnerSize)
-                .offset(y = centerOffsetY)
+                .offset(x = centerOffsetX, y = centerOffsetY)
                 .graphicsLayer {
                     rotationZ = animRotation
                     transformOrigin = TransformOrigin.Center
@@ -650,7 +695,7 @@ fun WesalAvatar(
     fun FrameShineSparkles(frame: ResolvedFrame) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val ringCenter = Offset(
-                x = this.size.width / 2f,
+                x = this.size.width / 2f + apertureOffsetXPx,
                 y = this.size.height / 2f + apertureOffsetYPx
             )
             val ringRadius = apertureRadiusPx * 1.24f
@@ -746,7 +791,8 @@ fun WesalAvatar(
                     frame = frame,
                     spinnerSize = (innerAvatarSize * 1.12f).coerceAtMost(containerSize),
                     centerOffsetY = apertureOffsetY,
-                    includeBlades = false
+                    includeBlades = false,
+                    centerOffsetX = apertureOffsetX
                 )
             }
             if (frame.imageUrl.isNotBlank()) {
@@ -790,10 +836,39 @@ fun WesalAvatar(
     // aperture's top edge (over the frame). Same scale/offset in both windows, so the person
     // is one coherent figure; the cutout's transparency guarantees no rectangular
     // artifacts in the strip. The bounds-driven layer below is the round-6 path.
+    // Round 34: the aperture window follows the frame's measured aperture
+    // RECT + shape — an oval for round frames (an ellipse when the measured
+    // width/height differ), a diamond polygon for the diamond set.
     val apertureClipShape = GenericShape { size, _ ->
-        val cx = size.width / 2f
+        val cx = size.width / 2f + apertureOffsetXPx
         val cy = size.height / 2f + apertureOffsetYPx
-        addOval(Rect(cx - apertureRadiusPx, cy - apertureRadiusPx, cx + apertureRadiusPx, cy + apertureRadiusPx))
+        val halfW = innerWidthPx / 2f
+        val halfH = innerHeightPx / 2f
+        when (apertureShape) {
+            ApertureShape.CIRCLE ->
+                addOval(Rect(cx - halfW, cy - halfH, cx + halfW, cy + halfH))
+            ApertureShape.DIAMOND -> {
+                moveTo(cx, cy - halfH)
+                lineTo(cx + halfW, cy)
+                lineTo(cx, cy + halfH)
+                lineTo(cx - halfW, cy)
+                close()
+            }
+        }
+    }
+    // The same aperture outline in the DISC BOX's local coordinates (the
+    // disc box is exactly the aperture rect, so the outline is its bounds).
+    val discClipShape = GenericShape { size, _ ->
+        when (apertureShape) {
+            ApertureShape.CIRCLE -> addOval(Rect(0f, 0f, size.width, size.height))
+            ApertureShape.DIAMOND -> {
+                moveTo(size.width / 2f, 0f)
+                lineTo(size.width, size.height / 2f)
+                lineTo(size.width / 2f, size.height)
+                lineTo(0f, size.height / 2f)
+                close()
+            }
+        }
     }
     // Round-6: the strip window's height comes from the bounds transform itself,
     // which now returns only the crown-margin sliver — the head renders INSIDE
@@ -803,30 +878,33 @@ fun WesalAvatar(
     // never actually rendered.
     val stripWindowPx = cutoutTransform?.stripPx ?: popOutStripPx.toFloat()
     val popOutStripClipShape = GenericShape { size, _ ->
-        val left = (size.width - innerPx) / 2f
-        val apertureTop = size.height / 2f + apertureOffsetYPx - apertureRadiusPx
-        addRect(Rect(left, apertureTop - stripWindowPx, left + innerPx, apertureTop))
+        val cx = size.width / 2f + apertureOffsetXPx
+        val left = cx - innerWidthPx / 2f
+        val apertureTop = size.height / 2f + apertureOffsetYPx - innerHeightPx / 2f
+        addRect(Rect(left, apertureTop - stripWindowPx, left + innerWidthPx, apertureTop))
     }
 
-    // Round 33 (owner clarification): the BOTTOM POP-OUT window — the third
-    // window of the bounds rendering, drawn OVER the frame so the torso
-    // exits the ring's bottom edge in front of the bottom artwork, exactly
-    // like the owner's reference composite (at the top the ordering stays
-    // reversed: crown in front of the head). The band comes from
-    // FramedCutoutLayout.bottomPopOutBandPx (aperture centre line down to
-    // the rendered bitmap's bottom); the clip traces the band MINUS the
-    // aperture circle — a single outline: across the centre line to the
-    // circle's left point, along the circle's lower semicircle, out to the
-    // right edge, down and back along the band's bottom. Inside the ring
-    // the under-frame window already renders the identical pixels, so the
-    // figure is one coherent shape across the ring's edge, and the
-    // cutout's own alpha shapes the overlap (no rectangle over the art).
-    val bottomPopOutBand = if (activeFrame != null) {
+    // Round 34 (owner: «بلاش قطع الايد دا» — NO ARM-CUTTING; supersedes the
+    // round-33 full-width band): the BOTTOM POP-OUT window is the RING BAND
+    // only — the annulus between the aperture edge and 1.24x the aperture
+    // (the ring's outer edge / shine-ring factor), bottom half only. The
+    // crossed arm stays whole over the ring's bottom arc; figure pixels
+    // beyond the ring's outer edge stay BEHIND the frame artwork. Inside
+    // the aperture the under-frame window already renders the identical
+    // pixels, so the figure is one coherent shape across the ring's edge,
+    // and the cutout's own alpha shapes the overlap (no rectangle over
+    // the art). Band parameters: FramedCutoutLayout.ringBandPopOut.
+    val ringBandPopOut = if (activeFrame != null) {
         cutoutTransform?.let { transform ->
-            FramedCutoutLayout.bottomPopOutBandPx(
+            FramedCutoutLayout.ringBandPopOut(
                 containerPx = containerPx.toFloat(),
-                apertureCenterYFraction = activeFrame.apertureCenterYFraction,
-                apertureDiameterFraction = effectiveAperture,
+                aperture = FrameAperture(
+                    centerXFraction = activeFrame.apertureCenterXFraction,
+                    centerYFraction = activeFrame.apertureCenterYFraction,
+                    widthFraction = apertureWidthFraction,
+                    heightFraction = apertureHeightFraction,
+                    shape = apertureShape
+                ),
                 transform = transform
             )
         }
@@ -834,18 +912,40 @@ fun WesalAvatar(
         null
     }
     val bottomPopOutClipShape = GenericShape { size, _ ->
-        val band = bottomPopOutBand
+        val band = ringBandPopOut
         if (band != null) {
-            val cx = size.width / 2f
-            val cy = size.height / 2f + apertureOffsetYPx
-            val r = apertureRadiusPx
-            moveTo(0f, band.first)
-            lineTo(cx - r, band.first)
-            arcTo(Rect(cx - r, cy - r, cx + r, cy + r), 180f, -180f, false)
-            lineTo(size.width, band.first)
-            lineTo(size.width, band.second)
-            lineTo(0f, band.second)
-            close()
+            val cx = band.centerXPx
+            val cy = band.centerYPx
+            val halfW = band.innerWidthPx / 2f
+            val halfH = band.innerHeightPx / 2f
+            val f = band.outerFactor
+            val outer = Path()
+            val inner = Path()
+            when (band.shape) {
+                ApertureShape.CIRCLE -> {
+                    outer.addOval(Rect(cx - halfW * f, cy - halfH * f, cx + halfW * f, cy + halfH * f))
+                    inner.addOval(Rect(cx - halfW, cy - halfH, cx + halfW, cy + halfH))
+                }
+                ApertureShape.DIAMOND -> {
+                    outer.moveTo(cx, cy - halfH * f)
+                    outer.lineTo(cx + halfW * f, cy)
+                    outer.lineTo(cx, cy + halfH * f)
+                    outer.lineTo(cx - halfW * f, cy)
+                    outer.close()
+                    inner.moveTo(cx, cy - halfH)
+                    inner.lineTo(cx + halfW, cy)
+                    inner.lineTo(cx, cy + halfH)
+                    inner.lineTo(cx - halfW, cy)
+                    inner.close()
+                }
+            }
+            val annulus = Path()
+            annulus.op(outer, inner, PathOperation.Difference)
+            val lowerHalf = Path()
+            lowerHalf.addRect(Rect(0f, cy, size.width, size.height))
+            val bandPath = Path()
+            bandPath.op(annulus, lowerHalf, PathOperation.Intersect)
+            addPath(bandPath)
         }
     }
 
@@ -857,8 +957,8 @@ fun WesalAvatar(
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = innerAvatarSize, height = innerAvatarSize + popOutStrip)
-                    .offset(y = apertureOffsetY - popOutStrip / 2),
+                    .size(width = innerAvatarWidth, height = innerAvatarHeight + popOutStrip)
+                    .offset(x = apertureOffsetX, y = apertureOffsetY - popOutStrip / 2),
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
@@ -961,7 +1061,7 @@ fun WesalAvatar(
                 if (avatarGlowColor != null) {
                     Modifier.drawBehind {
                         val glowCenter = Offset(
-                            x = center.x,
+                            x = center.x + apertureOffsetX.toPx(),
                             y = center.y + apertureOffsetY.toPx()
                         )
                         val glowRadius = if (activeFrame != null) {
@@ -993,16 +1093,19 @@ fun WesalAvatar(
                 frame = activeFrame,
                 spinnerSize = containerSize * 0.94f,
                 centerOffsetY = apertureOffsetY,
-                includeBlades = true
+                includeBlades = true,
+                centerOffsetX = apertureOffsetX
             )
         }
         // OPAQUE photos in a frame (alpha-bounds verdict NOT_A_CUTOUT —
         // e.g. the crop editor's glow-background output) get the
         // reference-composite treatment so the figure lands at the same
-        // 1.22×-aperture proportions as a bounds-fitted cutout instead of
-        // shrinking to the plain disc fill. Round 10 zoomed the whole
-        // CANVAS ×1.22 (TopCenter); round 11 (item 7) fits the SUBJECT
-        // instead — see FramedCutoutLayout.opaqueSubjectFit.
+        // reference proportions as a bounds-fitted cutout instead of
+        // shrinking to the plain disc fill (round 34 design12: figure
+        // 0.87 x aperture height — the fit's targets are derived from the
+        // layout constants). Round 10 zoomed the whole CANVAS (TopCenter);
+        // round 11 (item 7) fits the SUBJECT instead — see
+        // FramedCutoutLayout.opaqueSubjectFit.
         // Round 33: the fit now applies to user-framed photos too. The
         // r9/r13 exclusion ("their saved square already IS the owner's
         // composition") is what left the settings header squeezing editor
@@ -1023,10 +1126,11 @@ fun WesalAvatar(
         // Round 11 (item 7): the SUBJECT-aware fit (FramedCutoutLayout
         // .opaqueSubjectFit) supersedes the round-10 canvas zoom — measured
         // on the owner's r10 screenshot, the canvas zoom left the figure at
-        // ~0.84x aperture vs the reference 1.22x, because the figure only
+        // ~0.84x aperture vs the reference, because the figure only
         // occupies ~0.70 of the editor canvas. The fit scales/positions by
-        // the subject model and reproduces the reference split (figure
-        // 1.22x aperture, head clearance 0.03, bottom overflow 0.25).
+        // the subject model and reproduces the reference split (round 34
+        // design12: figure 0.87x aperture height, head clearance 0.05,
+        // bottom anchor -0.08 — all derived from the layout constants).
         val opaqueFitHolder = remember { OpaqueFitHolder() }
         val framedOpaqueContentScale = remember(opaqueFitHolder) {
             object : ContentScale {
@@ -1044,11 +1148,18 @@ fun WesalAvatar(
         // recolours the glow behind the photo automatically.
         val innerBackdropColor = avatarGlowColor ?: palette.turquoise
         val frameDiscGlowColor = activeFrame?.glow ?: innerBackdropColor
+        // Round 34: the wearer's multi-colour glow blend. FRAME_DEFAULT keeps
+        // the gradient disc below (zero regression); a named blend replaces
+        // the backdrop with the approved dark nebula texture (drawn as the
+        // disc's first child), still ONLY inside the aperture, behind the
+        // photo — outside the frame artwork everything stays transparent.
+        val glowBlendType = FrameGlowBlend.fromKey(glowBlend)
+        val useNebulaGlow = activeFrame != null && glowBlendType != FrameGlowBlend.FRAME_DEFAULT
         Box(
             modifier = Modifier
-                .size(innerAvatarSize)
-                .offset(y = apertureOffsetY)
-                .clip(CircleShape)
+                .size(width = innerAvatarWidth, height = innerAvatarHeight)
+                .offset(x = apertureOffsetX, y = apertureOffsetY)
+                .clip(discClipShape)
                 .then(
                     when {
                         // Framed avatars sit on a FULLY OPAQUE GLOW disc (owner's spec):
@@ -1059,7 +1170,7 @@ fun WesalAvatar(
                         // cover nor any background can ever show through the frame's
                         // opening. Per-frame glowIntensity (§5.8) drives the core's
                         // brightness; at 0 the disc falls back to the old flat dark tint.
-                        activeFrame != null -> {
+                        activeFrame != null && !useNebulaGlow -> {
                             val stops = FrameGlowDisc.discStops(
                                 glowArgb = frameDiscGlowColor.toArgb().toLong() and 0xFFFFFFFFL,
                                 intensity = frameGlowIntensity * discPulseFactor
@@ -1102,6 +1213,18 @@ fun WesalAvatar(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            // Round 34: the nebula glow backdrop — the disc's first child,
+            // behind the photo, clipped to the aperture by the box's own
+            // clip. The texture is fully opaque, so the disc's opacity
+            // invariant holds exactly as with the gradient.
+            if (useNebulaGlow) {
+                Image(
+                    painter = painterResource(id = glowBlendType.nebulaResId),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
             val borderColor = if (neonPreset != NeonColorPreset.NONE) neonPreset.glowColor else palette.border
             val borderWidth = if (neonPreset != NeonColorPreset.NONE) 1.8.dp else 1.dp
             if (framedCutout && imageUrl.isNotBlank() && !loadFailed) {
@@ -1174,7 +1297,9 @@ fun WesalAvatar(
                         // photos (round 10/11, extended to user-framed
                         // photos in round 33): the reference subject fit —
                         // see framedOpaqueContentScale.
-                        .clip(CircleShape)
+                        // Round 34: framed photos clip to the aperture
+                        // shape (oval / diamond), not always a circle.
+                        .clip(if (activeFrame != null) discClipShape else CircleShape)
                         .then(
                             if (activeFrame == null) {
                                 Modifier.border(borderWidth, borderColor, CircleShape)
@@ -1192,8 +1317,8 @@ fun WesalAvatar(
                     contentDescription = name,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(CircleShape)
-                        .border(borderWidth, palette.emerald.copy(alpha = 0.55f), CircleShape),
+                        .clip(if (activeFrame != null) discClipShape else CircleShape)
+                        .border(borderWidth, palette.emerald.copy(alpha = 0.55f), if (activeFrame != null) discClipShape else CircleShape),
                     contentScale = ContentScale.Crop
                 )
             } else {
@@ -1201,9 +1326,9 @@ fun WesalAvatar(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(CircleShape)
+                        .clip(if (activeFrame != null) discClipShape else CircleShape)
                         .background(palette.emeraldDark.copy(alpha = 0.35f))
-                        .border(borderWidth, if (neonPreset != NeonColorPreset.NONE) neonPreset.glowColor else palette.emerald.copy(alpha = 0.45f), CircleShape),
+                        .border(borderWidth, if (neonPreset != NeonColorPreset.NONE) neonPreset.glowColor else palette.emerald.copy(alpha = 0.45f), if (activeFrame != null) discClipShape else CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -1263,24 +1388,25 @@ fun WesalAvatar(
             BoundsPhotoLayer(clipShape = popOutStripClipShape, transform = stripTransform, withCallbacks = false)
         }
 
-        // Window 3 of 3 (round 33, owner clarification): the BOTTOM POP-OUT —
-        // the SAME bounds rendering clipped to the band below the aperture's
-        // centre line outside the ring, drawn OVER the frame artwork, so the
-        // torso exits the ring's bottom edge in front of the frame exactly
-        // like the owner's reference composite. Before round 33 this window
-        // did not exist: the transform's bottom overflow (0.25 x aperture,
-        // more when the width fill boosts) was clipped away behind the
-        // artwork and the figure read as cut by the ring. Like the strip,
-        // it paints over frame artwork, so it opens only on the strict
-        // verified verdict (FramedAvatarPathLogic.bottomPopOutAllowed) with
-        // a real overflow band; a merely measured box keeps the in-aperture
-        // fill only. The legacy canvas path never opens it.
+        // Window 3 of 3 (round 33, owner clarification; round 34 band
+        // re-spec): the BOTTOM POP-OUT — the SAME bounds rendering clipped
+        // to the RING BAND (bottomPopOutClipShape: aperture edge to 1.24x,
+        // bottom half), drawn OVER the frame artwork, so the torso crosses
+        // the ring's bottom arc in front of the ring exactly like the
+        // owner's reference composite — while anything past the ring's
+        // outer edge stays behind the frame's artwork, so no limb can
+        // render severed in open space (the r33 full-width band did
+        // exactly that to his crossed arm). Like the strip, it paints over
+        // frame artwork, so it opens only on the strict verified verdict
+        // (FramedAvatarPathLogic.bottomPopOutAllowed) with a real band; a
+        // merely measured box keeps the in-aperture fill only. The legacy
+        // canvas path never opens it.
         val bottomPopOutTransform = if (FramedAvatarPathLogic.bottomPopOutAllowed(recordBounds)) {
             cutoutTransform
         } else {
             null
         }
-        if (bottomPopOutTransform != null && bottomPopOutBand != null &&
+        if (bottomPopOutTransform != null && ringBandPopOut != null &&
             imageUrl.isNotBlank() && !loadFailed
         ) {
             BoundsPhotoLayer(

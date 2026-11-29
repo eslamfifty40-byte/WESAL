@@ -14,14 +14,18 @@ import org.junit.Test
  * Round-6 geometry (item 10 — replaces the round-4 pop-out spec the owner rejected
  * on device): HEIGHT-FIRST, BOTTOM-ANCHORED, head INSIDE the ring.
  * Round 9 (item 7): the clearance fraction was re-measured on the owner's
- * definitive reference composite and set to 0.03 (overflow unchanged at 0.25),
- * so the expectations below are derived from the shipped constants:
- * - person height = aperture x (1 - clearance + 0.25 overflow) = 1.22 x aperture;
- * - box bottom anchored at apertureBottom + 0.25 x aperture (torso continues behind
- *   the frame's bottom artwork — no void inside the ring);
+ * definitive reference composite and set to 0.03 (overflow unchanged at 0.25).
+ * Round 34 (design12 — SUPERSEDES the round-9/12 split): clearance 0.05,
+ * overflow -0.08 (the bottom anchors INSIDE the aperture, behind the bottom
+ * ornaments), figure height 0.87 x aperture, width cap 1.05 x aperture, and
+ * the round-12 width-fill boost REMOVED (the owner's square crop supplies
+ * the width). Expectations below are derived from the shipped constants:
+ * - person height = aperture x (1 - 0.05 clearance - 0.08) = 0.87 x aperture;
+ * - box bottom anchored at apertureBottom - 0.08 x aperture (behind the
+ *   frame's bottom ornaments);
  * - box top lands at apertureTop + clearance x aperture (head near the top INSIDE
- *   the ring, clear of the crown ornament zone);
- * - rendered width capped at 1.35 x aperture (bottom anchor kept when it binds);
+ *   the ring, clear of the crown ornament zone, ~0.05 x D of glow above it);
+ * - rendered width capped at 1.05 x aperture (bottom anchor kept when it binds);
  * - the over-frame strip is just the 2%-of-container crown-margin sliver.
  */
 class FramedCutoutLayoutTest {
@@ -60,17 +64,14 @@ class FramedCutoutLayoutTest {
     private fun personWidth(t: FramedCutoutTransform, box: AlphaBounds): Float =
         box.width * t.drawWidthPx
 
-    /** The core round-6 invariants: fill-from-bottom, head inside, no void. */
+    /** The core invariants: bottom anchored, head inside, figure spans the aperture. */
     private fun assertFillFromBottomHeadInside(t: FramedCutoutTransform, box: AlphaBounds) {
-        // Bottom reaches AT LEAST the overflow point below the aperture's
-        // bottom edge: the torso continues behind the bottom artwork, so the
-        // ring's bottom is never a bare glow void. (Round-12 addendum 5: when
-        // the width fill boosts the scale, the head-clearance anchor lets the
-        // bottom overflow FURTHER behind the plaque — more is fine, less is
-        // the void this invariant exists to forbid. Unboosted cases still
-        // land exactly on the point.)
+        // Bottom lands ON the anchor point (round 34: 0.08 x aperture ABOVE
+        // the aperture's bottom edge, behind the bottom ornaments) — never
+        // below it (that would push the waist past the ornaments) and the
+        // height-first cases land exactly on it.
         assertTrue(
-            "person bottom must reach the overflow point (bottom=${personBottom(t, box)}, point=${apertureBottom + overflow})",
+            "person bottom must reach the anchor point (bottom=${personBottom(t, box)}, point=${apertureBottom + overflow})",
             personBottom(t, box) >= apertureBottom + overflow - 1f
         )
         // Head INSIDE the ring: the box top never rises above the aperture's top
@@ -80,9 +81,11 @@ class FramedCutoutLayoutTest {
             "person top must stay inside the aperture (top=${personTop(t, box)}, apertureTop=$apertureTop)",
             personTop(t, box) >= apertureTop + clearance - 1f
         )
-        // No void: the person spans the aperture's full height.
+        // The figure spans the aperture: top at the clearance point (or
+        // lower when the width cap shrank the height) and bottom at the
+        // anchor, well inside the aperture's height.
         assertTrue(personTop(t, box) <= apertureTop + clearance + 1f || personHeight(t, box) < targetPersonH)
-        assertTrue(personBottom(t, box) > apertureBottom)
+        assertTrue(personBottom(t, box) > apertureTop + clearance)
         // The over-frame strip is only the crown-margin sliver now.
         assertEquals(crown, t.stripPx, 0.5f)
     }
@@ -100,14 +103,15 @@ class FramedCutoutLayoutTest {
         // Person occupies 90% of the canvas width, like the owner's reference composite.
         val bounds = AlphaBounds(0.05f, 0.02f, 0.95f, 0.98f, 0.15f)
         val t = compute(bounds, 640, 640)
-        // Height-first: person height is exactly the target (1.22 x aperture).
+        // Height-first: person height is exactly the target (0.87 x aperture).
         assertEquals(targetPersonH, personHeight(t, bounds), 1f)
         assertEquals(targetPersonH / (bounds.height * 640f), t.scale, 0.001f)
         // Head top lands exactly at the clearance point inside the ring.
         assertEquals(apertureTop + clearance, personTop(t, bounds), 1f)
-        // Person spans ~1.13 x aperture wide (the circle clips the sides, so the
-        // shoulders meet the ring like the reference composite's ~0.92 visible span).
-        assertTrue(personWidth(t, bounds) > 0.85f * apertureD)
+        // Person spans ~0.82 x aperture wide from its own aspect (round 34:
+        // no width boost — the owner's square crop supplies the width; a
+        // square-cropped bust lands at ~1.0 x by construction of the crop).
+        assertTrue(personWidth(t, bounds) > 0.80f * apertureD)
         assertTrue(personWidth(t, bounds) <= FramedCutoutLayout.MAX_WIDTH_APERTURE_FRACTION * apertureD)
         assertFillFromBottomHeadInside(t, bounds)
         assertCentredAndAspect(t, bounds, 640, 640)
@@ -128,20 +132,18 @@ class FramedCutoutLayoutTest {
 
     @Test
     fun tallFullBody_heightFirstKeepsHeadInsideAndBottomFilled() {
-        // Narrow full-body person. Round-12 addendum 5 supersedes the old
-        // exact-height expectation for narrow figures: the width fill now
-        // raises the scale (capped at 1.45x the height-fit scale) and pins
-        // the head at the clearance point, so the figure is TALLER than
-        // 1.22 x aperture with the extra height overflowing behind the
-        // plaque. Even boosted, this very narrow figure stays narrower
+        // Narrow full-body person. Round 34 supersedes the round-12 width
+        // fill: NO boost — the figure renders at exactly the design12
+        // height (0.87 x aperture), head at the clearance point, bottom on
+        // the anchor point, and this very narrow figure stays narrower
         // than the aperture (side glow, like the reference) — the old
         // width-first/guard math that exploded him to 2.1 x aperture is
-        // still impossible. Head-inside + bottom-filled invariants hold.
+        // still impossible. Head-inside + bottom-anchored invariants hold.
         val bounds = AlphaBounds(0.30f, 0f, 0.70f, 1f, 0.6f)
         val t = compute(bounds, 640, 640)
-        assertTrue(personHeight(t, bounds) > targetPersonH)
+        assertEquals(targetPersonH, personHeight(t, bounds), 1f)
         assertEquals(apertureTop + clearance, personTop(t, bounds), 1f)
-        assertTrue(personBottom(t, bounds) > apertureBottom + overflow)
+        assertEquals(apertureBottom + overflow, personBottom(t, bounds), 1f)
         assertTrue(personWidth(t, bounds) < apertureD)
         assertFillFromBottomHeadInside(t, bounds)
         assertCentredAndAspect(t, bounds, 640, 640)
@@ -150,9 +152,9 @@ class FramedCutoutLayoutTest {
     @Test
     fun wideShortCutout_widthCapBinds_bottomAnchorKept() {
         // Very wide/short box (1.6 x wider than tall): height-first scale would
-        // render him 1.94 x aperture wide; the 1.35 cap binds instead. Height
+        // render him ~1.39 x aperture wide; the 1.05 cap binds instead. Height
         // shrinks, the bottom anchor is kept, and the top sits LOWER inside the
-        // ring (never above the clearance point, never a bottom void).
+        // ring (never above the clearance point, waist still on the anchor).
         val bounds = AlphaBounds(0.02f, 0.30f, 0.98f, 0.90f, 0.35f)
         val t = compute(bounds, 640, 640)
         assertEquals(
@@ -183,14 +185,13 @@ class FramedCutoutLayoutTest {
     fun smallPerson_scaledUpToFillFromBottom() {
         // Person is only 20% of the canvas wide / 40% tall (deep transparent
         // padding): the bounds fit scales the PERSON up instead of rendering
-        // the padded canvas small inside the ring. Round-12 addendum 5: the
-        // width fill boosts the scale further (capped), the head stays
-        // pinned at the clearance point and the bottom overflows behind
-        // the plaque — the person ends up at least the full target height.
+        // the padded canvas small inside the ring. Round 34: pure height
+        // fit (no width boost) — the person ends up at exactly the target
+        // height, head at the clearance point, bottom on the anchor.
         val bounds = AlphaBounds(0.40f, 0.30f, 0.60f, 0.70f, 0.92f)
         val t = compute(bounds, 640, 640)
         assertTrue(t.drawWidthPx.isFinite() && t.drawHeightPx.isFinite())
-        assertTrue(personHeight(t, bounds) >= targetPersonH)
+        assertEquals(targetPersonH, personHeight(t, bounds), 1f)
         assertEquals(apertureTop + clearance, personTop(t, bounds), 1f)
         assertFillFromBottomHeadInside(t, bounds)
         assertCentredAndAspect(t, bounds, 640, 640)
@@ -208,21 +209,16 @@ class FramedCutoutLayoutTest {
 
     @Test
     fun nonSquareImage_aspectPreservedAndPersonLands() {
-        // Portrait source 480x640, person centred. Round-12 addendum 5:
-        // this figure renders 0.81 x aperture wide under the height fit —
-        // the owner's exact rejected case — so the width fill raises the
-        // scale until the person spans TARGET_MIN_WIDTH_FRACTION of the
-        // aperture, head pinned at the clearance point, bottom
-        // overflowing behind the plaque. Aspect + centring unchanged.
+        // Portrait source 480x640, person centred. Round 34 supersedes the
+        // round-12 width fill: the height fit alone places the figure —
+        // height exactly the design12 target, head at the clearance point,
+        // bottom on the anchor; the width follows the source aspect
+        // (~0.58 x aperture for this box). Aspect + centring unchanged.
         val bounds = AlphaBounds(0.10f, 0.05f, 0.90f, 0.95f, 0.28f)
         val t = compute(bounds, 480, 640)
-        assertEquals(
-            FramedCutoutLayout.TARGET_MIN_WIDTH_FRACTION * apertureD,
-            personWidth(t, bounds),
-            1f
-        )
-        assertTrue(personHeight(t, bounds) > targetPersonH)
+        assertEquals(targetPersonH, personHeight(t, bounds), 1f)
         assertEquals(apertureTop + clearance, personTop(t, bounds), 1f)
+        assertEquals(apertureBottom + overflow, personBottom(t, bounds), 1f)
         assertFillFromBottomHeadInside(t, bounds)
         assertCentredAndAspect(t, bounds, 480, 640)
     }
@@ -243,11 +239,18 @@ class FramedCutoutLayoutTest {
     fun opaqueZoom_squareEditorOutput_rendersAtReferenceProportions() {
         // Square source (the crop editor's output shape) into a square
         // aperture disc: Crop fill is 1:1, so the rendered canvas height is
-        // exactly the reference figure total — 1.22 x aperture, the same
-        // total the bounds-driven cutout fit targets.
+        // exactly OPAQUE_REFERENCE_ZOOM x the disc. Round 34 (design12):
+        // the zoom is 0.87 / 0.70 = 1.2429 — the modelled subject (0.70 of
+        // the canvas) lands at the design12 figure height, 0.87 x aperture.
         val factor = FramedCutoutLayout.opaqueScaleFactor(800f, 800f, 200f, 200f)
-        assertEquals(200f * 1.22f, 800f * factor, 0.5f)
-        assertEquals(1.22f, FramedCutoutLayout.OPAQUE_REFERENCE_ZOOM, 0.001f)
+        assertEquals(200f * FramedCutoutLayout.OPAQUE_REFERENCE_ZOOM, 800f * factor, 0.5f)
+        assertEquals(1.2429f, FramedCutoutLayout.OPAQUE_REFERENCE_ZOOM, 0.001f)
+        assertEquals(
+            FramedCutoutLayout.TARGET_FIGURE_HEIGHT_FRACTION /
+                FramedCutoutLayout.OPAQUE_SUBJECT_HEIGHT_FRACTION,
+            FramedCutoutLayout.OPAQUE_REFERENCE_ZOOM,
+            0.001f
+        )
     }
 
     @Test
@@ -257,7 +260,7 @@ class FramedCutoutLayoutTest {
         // aspect is preserved and both dimensions exceed the disc (the
         // overflow is what the circle clips).
         val factor = FramedCutoutLayout.opaqueScaleFactor(750f, 1000f, 200f, 200f)
-        assertEquals((200f / 750f) * 1.22f, factor, 0.001f)
+        assertEquals((200f / 750f) * FramedCutoutLayout.OPAQUE_REFERENCE_ZOOM, factor, 0.001f)
         assertTrue(750f * factor >= 200f)
         assertTrue(1000f * factor >= 200f)
     }
@@ -271,8 +274,11 @@ class FramedCutoutLayoutTest {
     // ------------------------------------------------------------------
     // Round 11 (item 7): subject-aware opaque fit. The r10 canvas zoom
     // rendered the owner's figure at ~0.84x aperture (measured); the
-    // subject fit must land the FIGURE at the reference 1.22x aperture
-    // with 0.03 head clearance for the measured subject model.
+    // subject fit must land the FIGURE at the reference figure height
+    // with the reference head clearance for the measured subject model.
+    // Round 34 (design12): the reference split is now 0.87 figure height /
+    // 0.05 clearance / -0.08 bottom anchor, all derived from the layout
+    // constants (TARGET_FIGURE_HEIGHT_FRACTION et al).
     // ------------------------------------------------------------------
 
     @Test
@@ -280,9 +286,10 @@ class FramedCutoutLayoutTest {
         // Square editor output (1000x1000) into a 200x200 aperture box.
         val fit = FramedCutoutLayout.opaqueSubjectFit(1000f, 1000f, 200f, 200f)
         val renderedH = 1000f * fit.scale
-        // Subject (figure) height = 0.70 of canvas -> must render at 1.22x the aperture.
+        // Subject (figure) height = 0.70 of canvas -> must render at the
+        // target figure height (0.87x the aperture under design12).
         val figureH = FramedCutoutLayout.OPAQUE_SUBJECT_HEIGHT_FRACTION * renderedH
-        assertEquals(1.22f * 200f, figureH, 0.5f)
+        assertEquals(FramedCutoutLayout.TARGET_FIGURE_HEIGHT_FRACTION * 200f, figureH, 0.5f)
         // Reconstruct the drawn offset from the bias: offset = (dstH - renderedH) * (bias+1)/2.
         val offsetY = (200f - renderedH) * (fit.biasY + 1f) / 2f
         // Subject top in the source sits at (centre - height/2) = 0.44 - 0.35 = 0.09 of canvas.
@@ -290,12 +297,20 @@ class FramedCutoutLayoutTest {
             FramedCutoutLayout.OPAQUE_SUBJECT_HEIGHT_FRACTION / 2f
         val figureTop = offsetY + subjectTopSrcFrac * renderedH
         val figureBottom = figureTop + figureH
-        // Head clearance = 0.03x aperture below the aperture top; bottom
-        // overflows the aperture bottom by 0.25x aperture.
-        assertEquals(0.03f * 200f, figureTop, 0.5f)
-        assertEquals(200f + 0.25f * 200f, figureBottom, 0.5f)
-        // Zoom vs plain Crop fill (0.2): 1.22 / 0.70 = ~1.743.
-        assertEquals(1.22f / 0.70f, fit.zoomVsCrop, 0.01f)
+        // Head clearance = 0.05x aperture below the aperture top; bottom
+        // anchors at 0.08x aperture ABOVE the aperture's bottom edge.
+        assertEquals(FramedCutoutLayout.HEAD_CLEARANCE_APERTURE_FRACTION * 200f, figureTop, 0.5f)
+        assertEquals(
+            200f + FramedCutoutLayout.BOTTOM_OVERFLOW_APERTURE_FRACTION * 200f,
+            figureBottom,
+            0.5f
+        )
+        // Zoom vs plain Crop fill (0.2): 0.87 / 0.70 = ~1.2429.
+        assertEquals(
+            FramedCutoutLayout.TARGET_FIGURE_HEIGHT_FRACTION / 0.70f,
+            fit.zoomVsCrop,
+            0.01f
+        )
     }
 
     @Test

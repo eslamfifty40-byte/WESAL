@@ -90,6 +90,7 @@ class SupabaseAdminDirectoryClient @Inject constructor(
                 verificationGlowIntensity = row.optDouble("verificationGlowIntensity", 0.7).toFloat(),
                 frameId = row.optString("frameId"),
                 frameExpiresAt = row.optLong("frameExpiresAt"),
+                glowBlend = row.optString("glowBlend"),
                 iconId = row.optString("iconId"),
                 iconUrl = row.optString("iconUrl"),
                 neonColor = row.optString("neonColor"),

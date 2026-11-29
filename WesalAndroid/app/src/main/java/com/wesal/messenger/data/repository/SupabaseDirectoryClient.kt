@@ -63,6 +63,11 @@ class SupabaseDirectoryClient @Inject constructor(
             .put("verificationGlowIntensity", user.verificationGlowIntensity.toDouble())
             .put("frameId", user.frameId)
             .put("frameExpiresAt", user.frameExpiresAt)
+            // Round 34 (additive): the glow-blend key. The deployed
+            // profile-mirror function ignores unknown fields until its
+            // next server pass maps glow_blend — Firestore stays the
+            // field's home meanwhile (see FIXLOG_R34).
+            .put("glowBlend", user.glowBlend)
             .put("iconId", user.iconId)
             .put("iconUrl", MirrorPublishLogic.mirrorSafeMediaUrl(user.iconUrl))
             .put("neonColor", user.neonColor)
@@ -115,6 +120,7 @@ class SupabaseDirectoryClient @Inject constructor(
                 verificationGlowIntensity = row.optDouble("verificationGlowIntensity", 0.7).toFloat(),
                 frameId = row.optString("frameId"),
                 frameExpiresAt = row.optLong("frameExpiresAt"),
+                glowBlend = row.optString("glowBlend"),
                 iconId = row.optString("iconId"),
                 iconUrl = row.optString("iconUrl"),
                 neonColor = row.optString("neonColor"),
