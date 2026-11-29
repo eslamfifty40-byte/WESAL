@@ -1569,6 +1569,12 @@ class UserRepositoryImpl @Inject constructor(
                 // intent here — a Storage failure on the optional new avatar
                 // degrades to "keep the old photo" instead of aborting the
                 // whole profile write.
+                // r35: that degradation was SILENT — the save reported
+                // success while the photo never changed (owner: «الصور لما
+                // بغيرها مش بتتغير»). The upload helper now falls back to
+                // the inline data URL when Storage is unreachable, so a
+                // blank result here means the picked image itself could
+                // not be prepared — fail honestly instead of pretending.
                 val uploadedAvatar = runCatching {
                     withContext(Dispatchers.IO) {
                         uploadProfileMediaToStorageOrSmallFallback(
@@ -1580,6 +1586,11 @@ class UserRepositoryImpl @Inject constructor(
                         )
                     }
                 }.getOrDefault("")
+                if (uploadedAvatar.isBlank()) {
+                    return Result.failure(
+                        IllegalStateException("تعذر حفظ الصورة الشخصية الجديدة — لم تتغير صورتك، حاول بصورة أخرى")
+                    )
+                }
                 if (uploadedAvatar.isNotBlank()) {
                     updates["photoUrl"] = if (hideAvatar) "" else uploadedAvatar
                     val hasAlphaFlag = isCutout ||
@@ -1611,6 +1622,13 @@ class UserRepositoryImpl @Inject constructor(
                         )
                     }
                 }.getOrDefault("")
+                if (uploadedCover.isBlank()) {
+                    // r35: same honesty rule as the avatar above — never
+                    // report success while a picked cover silently stayed old.
+                    return Result.failure(
+                        IllegalStateException("تعذر حفظ صورة الغلاف الجديدة — لم تتغير صورتك، حاول بصورة أخرى")
+                    )
+                }
                 if (uploadedCover.isNotBlank()) {
                     updates["coverUrl"] = if (hideCover) "" else uploadedCover
                     userRef.collection(Constants.SUBCOLLECTION_PRIVATE).document("info")

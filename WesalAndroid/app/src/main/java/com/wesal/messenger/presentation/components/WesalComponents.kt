@@ -257,12 +257,15 @@ fun WesalAvatar(
     glowEnabled: Boolean = true,
     isCutout: Boolean = false,
     // Round 9 (item 7): the photo's square carries the owner's manual
-    // crop-editor framing. Round 33: framed rendering no longer branches on
-    // this flag — the reference geometry (bounds fit for cutouts, subject
-    // fit for opaque photos) applies to user-framed photos exactly as to
-    // every other photo, since the r9 as-is rule is what squeezed editor
-    // outputs small inside frames. The flag is kept as provenance (call
-    // sites still pass it; the unframed rendering is unchanged either way).
+    // crop-editor framing. Round 33: framed CUTOUT rendering does not
+    // branch on this flag (the bounds fit measures the real figure, so
+    // preview and surfaces agree). Round 35: for OPAQUE photos the flag
+    // gates the reference subject fit again — a user-framed opaque photo
+    // renders its saved composition as-is, because the fit's fixed
+    // 0.70-canvas subject model re-frames a صورة-1 crop into a shape the
+    // user never picked (see FramedAvatarPathLogic). Call sites pass it
+    // from the user doc's photoUserFramed; the unframed rendering is
+    // unchanged either way.
     isUserFramed: Boolean = false,
     iconUrl: String = "",
     neonColor: String = "",
@@ -516,6 +519,11 @@ fun WesalAvatar(
     // the record now overrules the stored cutout flag, so an opaque
     // photo mis-flagged as a cutout leaves the pop-out path for the
     // opaque reference fit instead of being stranded on the canvas fit.
+    // Round 35: for OPAQUE photos the round-13 sentence above holds
+    // again — isUserFramed governs them (as-is rendering); the round-33
+    // subject-fit unification for user-framed opaque photos is reversed
+    // (see FramedAvatarPathLogic's class doc). The cutout path here is
+    // unchanged: bounds geometry at every site, flag or not.
     val framedCutout = FramedAvatarPathLogic.isCutoutForRender(
         hasFrame = activeFrame != null,
         recordExists = detectedBoundsRecord != null,
@@ -1119,9 +1127,19 @@ fun WesalAvatar(
         // post-crop confirm preview renders through this same composable,
         // so what the owner approves at save time is what every surface
         // shows. (FramedAvatarPathLogic.opaqueFitApplies pins the rule.)
+        // Round 35 (owner's clarification): user-framed photos are
+        // EXCLUDED again — the fit's subject model is a fixed assumption
+        // (figure = 0.70 of the canvas) that does not hold for a cropper
+        // صورة-1 square, whose figure fills the canvas; applying it
+        // re-framed his chosen crop (figure ~1.24x the aperture, head
+        // through the ring). A user-framed opaque photo now renders
+        // as-is (plain Crop + TopCenter below), in the preview and on
+        // every surface alike; the fit still governs opaque photos with
+        // no saved user crop.
         val framedOpaqueZoom = FramedAvatarPathLogic.opaqueFitApplies(
             hasFrame = activeFrame != null,
-            cutoutForRender = framedCutout
+            cutoutForRender = framedCutout,
+            isUserFramed = isUserFramed
         )
         // Round 11 (item 7): the SUBJECT-aware fit (FramedCutoutLayout
         // .opaqueSubjectFit) supersedes the round-10 canvas zoom — measured
