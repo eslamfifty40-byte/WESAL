@@ -29,6 +29,13 @@ import org.junit.Test
  * Plus the opaque unification: framed opaque photos take the reference
  * subject fit whether or not they carry a saved user crop.
  *
+ * And the owner's clarification (2026-11-29 08:57): the target look is the
+ * CUTOUT treatment — figure on the frame's glow, torso POPPING OUT of the
+ * ring's bottom edge in front of the frame. The renderer had no bottom
+ * pop-out window at all (the transform's bottom overflow was clipped
+ * behind the artwork); the band math and its strict-verdict gate are
+ * pinned below.
+ *
  * Geometry expectations use the owner's actual frame (admin_07: aperture
  * centre Y 0.415, diameter 0.56) and the royal reference frame of
  * FramedCutoutLayoutTest (0.396 / 0.496).
@@ -141,6 +148,118 @@ class R33LogicTest {
         assertFalse(FramedAvatarPathLogic.stripAllowed(AlphaBounds(0.01f, 0.01f, 0.99f, 0.995f, 0.035f)))
         assertFalse(FramedAvatarPathLogic.stripAllowed(AlphaBounds.NOT_A_CUTOUT))
         assertFalse(FramedAvatarPathLogic.stripAllowed(null))
+    }
+
+    // ---- bottom pop-out: gate + band (owner's clarification) ----
+
+    @Test
+    fun bottomPopOut_opensOnlyOnTheStrictVerdict() {
+        // Same rule as the strip: over-frame windows require the verified
+        // verdict. A merely measured (gate-rejected) box fills the aperture
+        // but never paints over the frame's bottom artwork.
+        assertTrue(FramedAvatarPathLogic.bottomPopOutAllowed(AlphaBounds(0.10f, 0.025f, 0.90f, 0.975f, 0.24f)))
+        assertFalse(FramedAvatarPathLogic.bottomPopOutAllowed(AlphaBounds(0.01f, 0.01f, 0.99f, 0.995f, 0.035f)))
+        assertFalse(FramedAvatarPathLogic.bottomPopOutAllowed(AlphaBounds.NOT_A_CUTOUT))
+        assertFalse(FramedAvatarPathLogic.bottomPopOutAllowed(null))
+    }
+
+    @Test
+    fun bottomPopOutBand_referenceTransform_spansCentreLineToFigureBottom() {
+        // Royal reference frame; composite-like bust fitted by compute().
+        val s = 1000f
+        val cyF = 0.396f
+        val dF = 0.496f
+        val apertureD = s * dF
+        val apertureBottom = s * cyF + apertureD / 2f // 644
+        val bounds = AlphaBounds(0.05f, 0.02f, 0.95f, 0.98f, 0.15f)
+        val t = FramedCutoutLayout.compute(
+            containerPx = s,
+            apertureCenterYFraction = cyF,
+            apertureDiameterFraction = dF,
+            bounds = bounds,
+            imageWidthPx = 640,
+            imageHeightPx = 640,
+            padFraction = 0f
+        )
+        val band = FramedCutoutLayout.bottomPopOutBandPx(
+            containerPx = s,
+            apertureCenterYFraction = cyF,
+            apertureDiameterFraction = dF,
+            transform = t
+        )
+        assertNotNull(band)
+        // Band top is the aperture's centre line (above it the ring stays in
+        // front of the figure); band bottom is the rendered bitmap's bottom
+        // edge — past the aperture's bottom edge, i.e. the torso genuinely
+        // exits the ring — and never past the container.
+        assertEquals(s * cyF, band!!.first, 0.5f)
+        assertEquals(t.offsetYPx + t.drawHeightPx, band.second, 0.5f)
+        assertTrue(band.second > apertureBottom)
+        assertTrue(band.second <= s)
+    }
+
+    @Test
+    fun bottomPopOutBand_widthBoostedFigure_overflowsFurther() {
+        // When the width fill boosts the scale, the bottom anchor switches
+        // to the head clearance and the figure overflows FURTHER behind —
+        // now in front of — the frame's bottom: the band must follow the
+        // transform, not the nominal 0.25 overflow point.
+        val s = 1000f
+        val cyF = 0.396f
+        val dF = 0.496f
+        val apertureD = s * dF
+        val apertureBottom = s * cyF + apertureD / 2f
+        val overflowPoint = apertureBottom +
+            FramedCutoutLayout.BOTTOM_OVERFLOW_APERTURE_FRACTION * apertureD
+        val bounds = AlphaBounds(0.19f, 0.03f, 0.81f, 0.97f, 0.28f)
+        val t = FramedCutoutLayout.compute(
+            containerPx = s,
+            apertureCenterYFraction = cyF,
+            apertureDiameterFraction = dF,
+            bounds = bounds,
+            imageWidthPx = 640,
+            imageHeightPx = 640,
+            padFraction = 0f
+        )
+        val band = FramedCutoutLayout.bottomPopOutBandPx(
+            containerPx = s,
+            apertureCenterYFraction = cyF,
+            apertureDiameterFraction = dF,
+            transform = t
+        )
+        assertNotNull(band)
+        assertTrue(band!!.second > overflowPoint)
+    }
+
+    @Test
+    fun bottomPopOutBand_noOverflow_returnsNull_andHugeFigure_clampsToContainer() {
+        val s = 1000f
+        val cyF = 0.396f
+        val dF = 0.496f
+        val tiny = com.wesal.messenger.core.util.FramedCutoutTransform(
+            scale = 1f, drawWidthPx = 100f, drawHeightPx = 100f,
+            offsetXPx = 0f, offsetYPx = 0f, stripPx = 20f
+        )
+        assertNull(
+            FramedCutoutLayout.bottomPopOutBandPx(
+                containerPx = s,
+                apertureCenterYFraction = cyF,
+                apertureDiameterFraction = dF,
+                transform = tiny
+            )
+        )
+        val huge = com.wesal.messenger.core.util.FramedCutoutTransform(
+            scale = 3f, drawWidthPx = 1900f, drawHeightPx = 1900f,
+            offsetXPx = 0f, offsetYPx = 100f, stripPx = 20f
+        )
+        val band = FramedCutoutLayout.bottomPopOutBandPx(
+            containerPx = s,
+            apertureCenterYFraction = cyF,
+            apertureDiameterFraction = dF,
+            transform = huge
+        )
+        assertNotNull(band)
+        assertEquals(s, band!!.second, 0.5f)
     }
 
     // ---- opaqueFitApplies: the r33 unification ----

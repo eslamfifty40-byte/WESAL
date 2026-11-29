@@ -808,6 +808,47 @@ fun WesalAvatar(
         addRect(Rect(left, apertureTop - stripWindowPx, left + innerPx, apertureTop))
     }
 
+    // Round 33 (owner clarification): the BOTTOM POP-OUT window — the third
+    // window of the bounds rendering, drawn OVER the frame so the torso
+    // exits the ring's bottom edge in front of the bottom artwork, exactly
+    // like the owner's reference composite (at the top the ordering stays
+    // reversed: crown in front of the head). The band comes from
+    // FramedCutoutLayout.bottomPopOutBandPx (aperture centre line down to
+    // the rendered bitmap's bottom); the clip traces the band MINUS the
+    // aperture circle — a single outline: across the centre line to the
+    // circle's left point, along the circle's lower semicircle, out to the
+    // right edge, down and back along the band's bottom. Inside the ring
+    // the under-frame window already renders the identical pixels, so the
+    // figure is one coherent shape across the ring's edge, and the
+    // cutout's own alpha shapes the overlap (no rectangle over the art).
+    val bottomPopOutBand = if (activeFrame != null) {
+        cutoutTransform?.let { transform ->
+            FramedCutoutLayout.bottomPopOutBandPx(
+                containerPx = containerPx.toFloat(),
+                apertureCenterYFraction = activeFrame.apertureCenterYFraction,
+                apertureDiameterFraction = effectiveAperture,
+                transform = transform
+            )
+        }
+    } else {
+        null
+    }
+    val bottomPopOutClipShape = GenericShape { size, _ ->
+        val band = bottomPopOutBand
+        if (band != null) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f + apertureOffsetYPx
+            val r = apertureRadiusPx
+            moveTo(0f, band.first)
+            lineTo(cx - r, band.first)
+            arcTo(Rect(cx - r, cy - r, cx + r, cy + r), 180f, -180f, false)
+            lineTo(size.width, band.first)
+            lineTo(size.width, band.second)
+            lineTo(0f, band.second)
+            close()
+        }
+    }
+
     @Composable
     fun PopOutPhotoLayer(clipShape: Shape, withCallbacks: Boolean) {
         Box(
@@ -1175,7 +1216,7 @@ fun WesalAvatar(
             }
         }
 
-        // Pop-out window 1 of 2: the framed cutout photo seen through the aperture circle,
+        // Pop-out window 1 of 3: the framed cutout photo seen through the aperture circle,
         // UNDER the frame artwork (same rendering as the head strip below). With verified
         // alpha bounds the PERSON is fitted into the aperture by the bounds transform;
         // before bounds are known (first load) the legacy full-canvas rendering shows.
@@ -1200,7 +1241,7 @@ fun WesalAvatar(
             FrameShineSparkles(activeFrame)
         }
 
-        // Window 2 of 2: the SAME rendering clipped to the sliver above the
+        // Window 2 of 3: the SAME rendering clipped to the sliver above the
         // aperture's top edge, drawn OVER the frame. Round 6: the transform's
         // strip is only the crown margin and the head sits INSIDE the ring, so
         // this window normally renders nothing — it is a safety sliver, not a
@@ -1220,6 +1261,33 @@ fun WesalAvatar(
         }
         if (stripTransform != null && imageUrl.isNotBlank() && !loadFailed) {
             BoundsPhotoLayer(clipShape = popOutStripClipShape, transform = stripTransform, withCallbacks = false)
+        }
+
+        // Window 3 of 3 (round 33, owner clarification): the BOTTOM POP-OUT —
+        // the SAME bounds rendering clipped to the band below the aperture's
+        // centre line outside the ring, drawn OVER the frame artwork, so the
+        // torso exits the ring's bottom edge in front of the frame exactly
+        // like the owner's reference composite. Before round 33 this window
+        // did not exist: the transform's bottom overflow (0.25 x aperture,
+        // more when the width fill boosts) was clipped away behind the
+        // artwork and the figure read as cut by the ring. Like the strip,
+        // it paints over frame artwork, so it opens only on the strict
+        // verified verdict (FramedAvatarPathLogic.bottomPopOutAllowed) with
+        // a real overflow band; a merely measured box keeps the in-aperture
+        // fill only. The legacy canvas path never opens it.
+        val bottomPopOutTransform = if (FramedAvatarPathLogic.bottomPopOutAllowed(recordBounds)) {
+            cutoutTransform
+        } else {
+            null
+        }
+        if (bottomPopOutTransform != null && bottomPopOutBand != null &&
+            imageUrl.isNotBlank() && !loadFailed
+        ) {
+            BoundsPhotoLayer(
+                clipShape = bottomPopOutClipShape,
+                transform = bottomPopOutTransform,
+                withCallbacks = false
+            )
         }
 
         if (iconUrl.isNotBlank()) {

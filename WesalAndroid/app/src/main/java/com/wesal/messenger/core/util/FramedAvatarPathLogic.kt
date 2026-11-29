@@ -39,6 +39,17 @@ package com.wesal.messenger.core.util
  * overflows behind the plaque) while enforcing the fill/anchor rules.
  * Unframed rendering of user-framed photos is untouched.
  *
+ * Layer ordering for framed cutouts (owner's clarification, 2026-11-29 —
+ * the reference composite's z-order): the figure renders UNDER the frame
+ * inside the aperture and at the top (crown in front of the head, strip
+ * sliver aside), and OVER the frame at the bottom — the torso pops out of
+ * the ring's bottom edge in front of the bottom artwork. Before round 33
+ * the renderer had NO bottom window at all: the transform's 0.25 x
+ * aperture bottom overflow was clipped away behind the artwork, so the
+ * figure read as "clipped by the ring" — the look the owner rejected.
+ * [bottomPopOutAllowed] gates that window; [FramedCutoutLayout
+ * .bottomPopOutBandPx] computes its band.
+ *
  * Pure logic, no Android classes — unit-tested on the JVM.
  */
 object FramedAvatarPathLogic {
@@ -71,6 +82,15 @@ object FramedAvatarPathLogic {
      * a merely measured box, and never on the stored flag alone.
      */
     fun stripAllowed(recordBounds: AlphaBounds?): Boolean = isCutoutBounds(recordBounds)
+
+    /**
+     * The BOTTOM POP-OUT window (round 33, owner's clarification) — the
+     * torso rendering in front of the frame's bottom artwork — is an
+     * over-frame window too, so it obeys the same rule as the strip: the
+     * strict verified verdict only. A merely measured box still earns the
+     * in-aperture bounds fit, but never paints over frame artwork.
+     */
+    fun bottomPopOutAllowed(recordBounds: AlphaBounds?): Boolean = isCutoutBounds(recordBounds)
 
     /**
      * Framed photos that are not on the cutout path are opaque, and opaque
