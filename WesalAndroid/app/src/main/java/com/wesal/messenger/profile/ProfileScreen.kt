@@ -55,6 +55,7 @@ import com.wesal.messenger.core.util.LocalWesalStrings
 import com.wesal.messenger.core.util.NeonColorPreset
 import com.wesal.messenger.core.util.PhoneOtpLogic
 import com.wesal.messenger.core.util.PhoneUtils
+import com.wesal.messenger.core.util.FrameGlowBlend
 import com.wesal.messenger.core.util.WesalFrameCatalog
 import com.wesal.messenger.core.util.WesalFrameLibrary
 import androidx.compose.foundation.border
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.wesal.messenger.core.util.WesalShareUtils
 import com.wesal.messenger.crop.CropActivity
+import com.wesal.messenger.core.util.FramedAvatarPathLogic
 import com.wesal.messenger.domain.model.BusinessDayHours
 import com.wesal.messenger.domain.model.BusinessDaySlot
 import com.wesal.messenger.domain.model.BusinessHoursSchedule
@@ -215,6 +217,33 @@ class ProfileViewModel @Inject constructor(
                     navigateBackOnSuccess = false
                 )
             }
+        }
+    }
+
+    /**
+     * Round 34: the user's glow-blend choice (multi-colour nebula blends for
+     * the framed avatar's disc backdrop; "" = the frame's own colours).
+     * Free personalization — no grant involved.
+     */
+    fun applyMyGlowBlend(blendKey: String, isEn: Boolean) {
+        if (currentUser.value == null) return
+        viewModelScope.launch {
+            _uiStatus.value = ProfileUiStatus(isSaving = true)
+            userRepository.setOwnGlowBlend(blendKey)
+                .onSuccess {
+                    _uiStatus.value = ProfileUiStatus(
+                        message = if (isEn) "Glow updated" else "تم تحديث التوهج",
+                        isError = false,
+                        navigateBackOnSuccess = false
+                    )
+                }
+                .onFailure { err ->
+                    _uiStatus.value = ProfileUiStatus(
+                        message = ErrorCopy.friendly(err, if (isEn) "Failed to update the glow" else "تعذر تحديث التوهج"),
+                        isError = true,
+                        navigateBackOnSuccess = false
+                    )
+                }
         }
     }
 
@@ -724,7 +753,19 @@ fun ProfileScreen(
     fun launchCropFor(kind: PendingCropKind, sourceUri: Uri) {
         activeCropKind = kind
         pendingRawUri = sourceUri
-        val mode = if (kind == PendingCropKind.COVER) CropActivity.MODE_COVER_16_9 else CropActivity.MODE_CIRCLE_AVATAR
+        // Round 34 (owner: circular crop for round frames, square crop for
+        // diamond frames): the avatar crop guide follows the worn frame's
+        // measured aperture shape.
+        val wornApertureShape = if (kind == PendingCropKind.AVATAR) {
+            WesalFrameLibrary.resolve(user?.frameId, user?.frameExpiresAt ?: 0L)?.apertureShape
+        } else {
+            null
+        }
+        val mode = when {
+            kind == PendingCropKind.COVER -> CropActivity.MODE_COVER_16_9
+            FramedAvatarPathLogic.avatarCropUsesSquareGuide(wornApertureShape) -> CropActivity.MODE_SQUARE
+            else -> CropActivity.MODE_CIRCLE_AVATAR
+        }
         val activeFrameGlow = WesalFrameLibrary.resolve(user?.frameId, user?.frameExpiresAt ?: 0L)?.glow
         val activeNeonGlow = NeonColorPreset.fromKey(user?.neonColor).takeIf { it != NeonColorPreset.NONE }?.glowColor
         val glowHex = (activeFrameGlow ?: activeNeonGlow)?.toArgb()?.toLong()
@@ -994,6 +1035,7 @@ fun ProfileScreen(
                         size = 118.dp,
                         frameId = user?.frameId.orEmpty(),
                         frameExpiresAt = user?.frameExpiresAt ?: 0L,
+                        glowBlend = user?.glowBlend.orEmpty(),
                         isCutout = user?.photoRemovedBg == true,
                         isUserFramed = user?.photoUserFramed == true,
                         iconUrl = WesalFrameLibrary.resolveIconUrl(user?.iconId, user?.iconUrl.orEmpty()),
@@ -1729,6 +1771,7 @@ fun ProfileScreen(
             isCircular = activeCropKind == PendingCropKind.AVATAR,
             frameId = if (activeCropKind == PendingCropKind.AVATAR) user?.frameId.orEmpty() else "",
             frameExpiresAt = user?.frameExpiresAt ?: 0L,
+            glowBlend = if (activeCropKind == PendingCropKind.AVATAR) user?.glowBlend.orEmpty() else "",
             previewIsCutout = pendingCropBgRemoved,
             previewIsUserFramed = pendingCropUserFramed,
             previewName = user?.displayName.orEmpty(),
@@ -1792,6 +1835,55 @@ fun ProfileScreen(
                         color = palette.textSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
+                    // Round 34: the glow-blend chooser — multi-colour nebula
+                    // blends for the glow INSIDE the frame's opening, behind
+                    // the photo. Default = the frame's own colours. Tapping a
+                    // blend saves at once and the previews below re-render.
+                    Text(
+                        text = if (strings.isEnglish) "Background glow" else "توهج الخلفية",
+                        color = palette.textPrimary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    val currentBlend = FrameGlowBlend.fromKey(myUser?.glowBlend)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FrameGlowBlend.pickerBlends.forEach { blend ->
+                            val selected = blend == currentBlend
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) palette.turquoise.copy(alpha = 0.18f) else palette.surfaceElevated)
+                                    .clickable { viewModel.applyMyGlowBlend(blend.key, strings.isEnglish) }
+                                    .padding(8.dp)
+                            ) {
+                                if (blend == FrameGlowBlend.FRAME_DEFAULT) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .background(palette.surface)
+                                    )
+                                } else {
+                                    AsyncImage(
+                                        model = blend.nebulaResId,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(36.dp).clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                                Text(
+                                    text = if (strings.isEnglish) blend.labelEn else blend.labelAr,
+                                    color = if (selected) palette.turquoise else palette.textSecondary,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
+                    }
                     grantedFrameIds.forEach { fid ->
                         val title = WesalFrameLibrary.docs[fid]?.titleAr?.takeIf { it.isNotBlank() }
                             ?: WesalFrameCatalog.allFrames.firstOrNull { it.id == fid }?.titleAr
@@ -1814,7 +1906,8 @@ fun ProfileScreen(
                                 name = myUser?.displayName.orEmpty(),
                                 size = 44.dp,
                                 frameId = fid,
-                                frameExpiresAt = myUser?.frameExpiresAt ?: 0L
+                                frameExpiresAt = myUser?.frameExpiresAt ?: 0L,
+                                glowBlend = myUser?.glowBlend.orEmpty()
                             )
                             Text(title, color = palette.textPrimary, modifier = Modifier.weight(1f))
                             if (fid == currentFrameId) {
@@ -1839,7 +1932,8 @@ fun ProfileScreen(
                             imageUrl = myUser?.photoUrl.orEmpty(),
                             name = myUser?.displayName.orEmpty(),
                             size = 44.dp,
-                            frameId = ""
+                            frameId = "",
+                            glowBlend = myUser?.glowBlend.orEmpty()
                         )
                         Text(if (strings.isEnglish) "No frame" else "بدون إطار", color = palette.textPrimary, modifier = Modifier.weight(1f))
                         if (currentFrameId.isBlank()) {

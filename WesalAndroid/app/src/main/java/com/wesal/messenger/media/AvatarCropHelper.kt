@@ -139,6 +139,9 @@ fun AvatarPreviewConfirmDialog(
     // exactly what the frame will show after saving.
     frameId: String = "",
     frameExpiresAt: Long = 0L,
+    // Round 34: the wearer's glow blend, so the preview's disc matches the
+    // saved rendering exactly.
+    glowBlend: String = "",
     previewIsCutout: Boolean = false,
     previewIsUserFramed: Boolean = false,
     previewName: String = "",
@@ -171,6 +174,7 @@ fun AvatarPreviewConfirmDialog(
                         size = 180.dp,
                         frameId = frameId,
                         frameExpiresAt = frameExpiresAt,
+                        glowBlend = glowBlend,
                         isCutout = previewIsCutout,
                         isUserFramed = previewIsUserFramed,
                         fitInsideBounds = true

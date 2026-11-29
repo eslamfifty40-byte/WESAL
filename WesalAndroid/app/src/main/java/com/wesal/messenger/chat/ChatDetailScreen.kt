@@ -702,6 +702,7 @@ fun ChatDetailScreen(
                                 chat?.peerFrameId.orEmpty()
                             } else "",
                             frameExpiresAt = chat?.peerFrameExpiresAt ?: 0L,
+                            glowBlend = if (chat?.isGroup == false) chat?.peerGlowBlend.orEmpty() else "",
                             isCutout = !isOfficialReadOnly && chat?.isGroup == false && (chat?.peerPhotoRemovedBg == true),
                             isUserFramed = !isOfficialReadOnly && chat?.isGroup == false && (chat?.peerPhotoUserFramed == true),
                             iconUrl = if (!isOfficialReadOnly && chat?.isGroup == false) chat?.peerIconUrl.orEmpty() else "",

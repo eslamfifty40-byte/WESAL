@@ -220,6 +220,7 @@ fun InviteLandingScreen(
                                 size = 92.dp,
                                 isOnline = inviter.isOnline,
                                 frameId = inviter.frameId,
+                                glowBlend = inviter.glowBlend,
                                 frameExpiresAt = inviter.frameExpiresAt,
                                 isCutout = inviter.photoRemovedBg,
                                 isUserFramed = inviter.photoUserFramed,

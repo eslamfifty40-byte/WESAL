@@ -51,6 +51,7 @@ object ContactsCacheCodec {
             o.put("frameId", u.frameId)
             o.put("frameUrl", u.frameUrl)
             o.put("frameExpiresAt", u.frameExpiresAt)
+            o.put("glowBlend", u.glowBlend)
             o.put("isVerified", u.isVerified)
             o.put("verificationType", u.verificationType)
             o.put("verificationGlowColor", u.verificationGlowColor)
@@ -99,6 +100,7 @@ object ContactsCacheCodec {
                 frameId = o.optString("frameId"),
                 frameUrl = o.optString("frameUrl"),
                 frameExpiresAt = o.optLong("frameExpiresAt"),
+                glowBlend = o.optString("glowBlend"),
                 isVerified = o.optBoolean("isVerified"),
                 verificationType = o.optString("verificationType", "BLUE"),
                 verificationGlowColor = o.optString("verificationGlowColor"),

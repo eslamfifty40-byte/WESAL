@@ -833,6 +833,7 @@ fun ChannelDetailScreen(
                                 name = mod.displayName,
                                 size = 32.dp,
                                 frameId = mod.frameId,
+                                glowBlend = mod.glowBlend,
                                 frameExpiresAt = mod.frameExpiresAt,
                                 isCutout = mod.photoRemovedBg,
                                 isUserFramed = mod.photoUserFramed,

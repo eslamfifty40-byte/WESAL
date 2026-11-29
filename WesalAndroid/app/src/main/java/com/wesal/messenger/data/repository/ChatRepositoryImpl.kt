@@ -765,6 +765,7 @@ class ChatRepositoryImpl @Inject constructor(
         var peerVerificationGlowIntensity = 0.7f
         var peerFrameId = ""
         var peerFrameExpiresAt = 0L
+        var peerGlowBlend = ""
         var peerIconUrl = ""
         var peerPhotoRemovedBg = false
         var peerNeonColor = ""
@@ -792,6 +793,7 @@ class ChatRepositoryImpl @Inject constructor(
             peerVerificationType = ownerIdentity?.verificationType ?: "BLUE"
             peerFrameId = ownerIdentity?.frameId.orEmpty()
             peerFrameExpiresAt = ownerIdentity?.frameExpiresAt ?: 0L
+            peerGlowBlend = ownerIdentity?.glowBlend.orEmpty()
             peerPhotoUserFramed = ownerIdentity?.photoUserFramed ?: false
         } else if (!isGroup) {
             peerUid = participantIds.firstOrNull { it != myUid }.orEmpty()
@@ -817,6 +819,7 @@ class ChatRepositoryImpl @Inject constructor(
                         peerVerificationGlowIntensity = peer.verificationGlowIntensity
                         peerFrameId = peer.frameId
                         peerFrameExpiresAt = peer.frameExpiresAt
+                        peerGlowBlend = peer.glowBlend
                         peerIconUrl = com.wesal.messenger.core.util.WesalFrameLibrary.resolveIconUrl(peer.iconId, peer.iconUrl)
                         peerPhotoRemovedBg = peer.photoRemovedBg
                         peerNeonColor = peer.neonColor
@@ -867,6 +870,7 @@ class ChatRepositoryImpl @Inject constructor(
             peerVerificationGlowIntensity = peerVerificationGlowIntensity,
             peerFrameId = peerFrameId,
             peerFrameExpiresAt = peerFrameExpiresAt,
+            peerGlowBlend = peerGlowBlend,
             peerIconUrl = peerIconUrl,
             peerPhotoRemovedBg = peerPhotoRemovedBg,
             peerNeonColor = peerNeonColor,

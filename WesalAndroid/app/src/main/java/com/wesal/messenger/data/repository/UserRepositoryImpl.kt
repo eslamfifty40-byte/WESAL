@@ -25,6 +25,7 @@ import com.wesal.messenger.core.util.Constants
 import com.wesal.messenger.core.util.MessagePlaneRouter
 import com.wesal.messenger.core.util.PlaneAdminGate
 import com.wesal.messenger.core.util.ErrorCopy
+import com.wesal.messenger.core.util.FrameGlowBlend
 import com.wesal.messenger.core.util.GiftGrantLogic
 import com.wesal.messenger.core.util.WelcomeGiftLogic
 import com.wesal.messenger.core.util.PhoneDiscoveryLogic
@@ -315,6 +316,7 @@ internal fun DocumentSnapshot.toWesalUser(includePrivateUnredacted: Boolean = fa
         birthDate = birthDate,
         frameId = activeFrameId,
         frameExpiresAt = activeFrameExpiresAt,
+        glowBlend = getString("glowBlend").orEmpty(),
         grantedFrameIds = (get("grantedFrameIds") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
         giftBadgeActive = giftBadgeActive,
         preGiftIsVerified = getBoolean("preGiftIsVerified") ?: false,
@@ -4079,6 +4081,17 @@ class UserRepositoryImpl @Inject constructor(
                 "frameId" to clean,
                 "frameExpiresAt" to 0L
             ),
+            SetOptions.merge()
+        ).await()
+    }
+
+    override suspend fun setOwnGlowBlend(blendKey: String): Result<Unit> = runCatching {
+        val me = auth.currentUser ?: error("Not authenticated")
+        // Canonicalize through the enum: an unknown key stores as the
+        // frame default ("") instead of persisting garbage.
+        val clean = FrameGlowBlend.fromKey(blendKey).key
+        firestore.collection(Constants.COLLECTION_USERS).document(me.uid).set(
+            mapOf("glowBlend" to clean),
             SetOptions.merge()
         ).await()
     }

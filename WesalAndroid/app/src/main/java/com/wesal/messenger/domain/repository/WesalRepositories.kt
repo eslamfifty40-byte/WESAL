@@ -413,6 +413,9 @@ interface UserRepository {
     // Self-service frame choice: succeeds only for a blank frameId, a frameId in the
     // caller's grantedFrameIds, or an admin caller (mirrored by firestore.rules).
     suspend fun setOwnFrame(frameId: String): Result<Unit>
+    // Round 34: self-service glow-blend choice (a FrameGlowBlend key; "" =
+    // the frame's own colours). Free personalization — no grant required.
+    suspend fun setOwnGlowBlend(blendKey: String): Result<Unit>
     suspend fun setAccountIcon(targetUid: String, iconId: String, iconUrl: String): Result<Unit>
     suspend fun setAccountNameplateColor(targetUid: String, colorKey: String): Result<Unit>
     suspend fun setGlobalCustomerFrameEnabled(enabled: Boolean): Result<Int>

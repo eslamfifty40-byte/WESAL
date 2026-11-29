@@ -109,6 +109,7 @@ fun AccountShareScreen(
                         name = user?.displayName?.ifBlank { "@$publicId" } ?: "WESAL",
                         size = 86.dp,
                         frameId = user?.frameId.orEmpty(),
+                        glowBlend = user?.glowBlend.orEmpty(),
                         frameExpiresAt = user?.frameExpiresAt ?: 0L,
                         isCutout = user?.photoRemovedBg == true,
                         isUserFramed = user?.photoUserFramed == true,

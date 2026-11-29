@@ -1096,6 +1096,7 @@ fun ChatsListScreen(
                                                 name = reqChat.title,
                                                 size = 40.dp,
                                                 frameId = if (!reqChat.isGroup && !reqChat.isOfficialWesalChat) reqChat.peerFrameId else "",
+                                                glowBlend = if (!reqChat.isGroup && !reqChat.isOfficialWesalChat) reqChat.peerGlowBlend else "",
                                                 frameExpiresAt = reqChat.peerFrameExpiresAt,
                                                 isCutout = !reqChat.isGroup && !reqChat.isOfficialWesalChat && reqChat.peerPhotoRemovedBg,
                                                 isUserFramed = !reqChat.isGroup && !reqChat.isOfficialWesalChat && reqChat.peerPhotoUserFramed,
@@ -1438,6 +1439,7 @@ private fun ChatRowItem(
                 else -> chat.peerFrameId
             },
             frameExpiresAt = chat.peerFrameExpiresAt,
+            glowBlend = if (chat.isGroup) "" else chat.peerGlowBlend,
             isCutout = !chat.isGroup && !chat.isOfficialWesalChat && chat.peerPhotoRemovedBg,
             isUserFramed = !chat.isGroup && chat.peerPhotoUserFramed,
             iconUrl = if (!chat.isGroup && !chat.isOfficialWesalChat) chat.peerIconUrl else "",

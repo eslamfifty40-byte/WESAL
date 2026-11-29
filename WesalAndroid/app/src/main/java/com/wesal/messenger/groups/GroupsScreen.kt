@@ -1308,6 +1308,7 @@ fun GroupInfoScreen(
                             name = member.displayName,
                             size = 44.dp,
                             frameId = member.frameId,
+                            glowBlend = member.glowBlend,
                             frameExpiresAt = member.frameExpiresAt,
                             isCutout = member.photoRemovedBg,
                             isUserFramed = member.photoUserFramed,

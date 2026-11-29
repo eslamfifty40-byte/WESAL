@@ -101,4 +101,13 @@ object FramedAvatarPathLogic {
      */
     fun opaqueFitApplies(hasFrame: Boolean, cutoutForRender: Boolean): Boolean =
         hasFrame && !cutoutForRender
+
+    /**
+     * Round 34 (owner: «خلي القص دائري ومربع»): the avatar cropper's guide
+     * follows the aperture shape of the frame the user currently wears —
+     * a SQUARE guide for DIAMOND apertures, the circular guide otherwise
+     * (round frames, no frame, unknown shape).
+     */
+    fun avatarCropUsesSquareGuide(apertureShape: ApertureShape?): Boolean =
+        apertureShape == ApertureShape.DIAMOND
 }
