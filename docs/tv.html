@@ -75,7 +75,7 @@ button{cursor:pointer}
 .section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
 .section-head h3{margin:0;font-size:24px;font-weight:900}
 .section-head span{color:var(--dim);font-weight:700;font-size:14px}
-.grid{display:flex;flex-direction:row;flex-wrap:nowrap;gap:16px;overflow-x:auto;overflow-y:hidden;padding:6px 2px 18px;scrollbar-width:none}.grid::-webkit-scrollbar{height:0}.grid .tile{flex:0 0 auto;width:200px}.grid.folders .tile{width:214px}
+.grid{display:flex;flex-direction:row;flex-wrap:wrap;gap:16px;padding:6px 2px 18px}.grid::-webkit-scrollbar{height:0}.grid .tile{flex:0 0 auto;width:200px}.grid.folders .tile{width:214px}
 @media(max-width:520px){.grid{flex-wrap:wrap;overflow-x:visible}.grid .tile{flex:1 1 150px;width:auto}}
 .tile{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:0;text-align:right;color:var(--text);overflow:hidden;min-height:170px;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
 .tile:hover{border-color:#3a4670;transform:translateY(-2px)}
@@ -704,7 +704,7 @@ function playItem(title, url, el){
   }
   if(window.__wd){ clearInterval(window.__wd); window.__wd=null; }
   if(isHls){
-    if(window.Hls && Hls.isSupported()){ useHls(); } else { useNative(); }
+    useNative();
     if(!isRadio){
       window.__wd=setInterval(function(){
         if(playerView.classList.contains('hidden')){ clearInterval(window.__wd); window.__wd=null; return; }
