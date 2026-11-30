@@ -374,7 +374,7 @@ function buildServerPresets() {
 }
 
 /* ---------------- combobox dropdowns (add-account form) ----------------
-   Each of the name/server fields carries an in-field «▾» arrow that opens
+   Each of the name/server fields carries an in-field arrow that opens
    a panel under the field. While a panel is open, Back closes ONLY the
    panel; choosing a row fills the field(s) and returns focus to the field. */
 var openPanel = null;            /* null | 'name' | 'server' */

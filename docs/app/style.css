@@ -77,24 +77,31 @@ html, body {
   font-size: 25px; font-weight: 700; color: #dbe6f7; text-align: center;
   background: #141d31; border: 2px solid #2b3a5c; border-radius: 999px; cursor: pointer;
 }
-/* Side-docked back buttons: fixed on the LEFT edge, vertically centered,
-   in their own lane (screens below carry extra left padding so content
-   never slides underneath them). The player keeps its corner chip;
-   browse/episodes use the chevron in their colored top bar instead. */
+/* Top-corner back buttons (add/edit/settings): docked at the top-LEFT
+   corner inside the safe area — opposite the brand lockup at the top
+   right — so they never overlap the title or lockup. The player keeps
+   its corner chip; browse/episodes use the chevron in their top bar. */
 #screen-add-account .back-btn, #screen-edit-account .back-btn,
-#screen-search .back-btn, #screen-settings .back-btn {
+#screen-settings .back-btn {
+  position: absolute; left: 20px; top: 56px; z-index: 4;
+}
+/* Side-docked back button (search): fixed on the LEFT edge, vertically
+   centered, in its own lane (the screen carries extra left padding so
+   content never slides underneath it). */
+#screen-search .back-btn {
   position: absolute; left: 20px; top: 50%; transform: translateY(-50%); z-index: 4;
 }
-#screen-add-account .back-btn.focused, #screen-edit-account .back-btn.focused,
-#screen-search .back-btn.focused, #screen-settings .back-btn.focused {
-  transform: translateY(-50%) scale(1.045);
-}
-#screen-add-account, #screen-edit-account,
-#screen-search, #screen-settings { padding-left: 190px; }
-/* Form screens: a logo column docked at the side (opposite the back
-   lane), fields column beside it — saves vertical space. */
-.form-side { flex: 0 0 210px; display: flex; align-items: center; justify-content: center; }
-.form-side-logo { width: 150px; height: 150px; border-radius: 26px; }
+#screen-search .back-btn.focused { transform: translateY(-50%) scale(1.045); }
+#screen-search { padding-left: 190px; }
+/* Form screens: brand lockup row at the top of the form — the logo is
+   docked at the inline-start (right in RTL) with the wordmark beside it,
+   vertically centered with the logo; the screen title sits under the
+   lockup, aligned to the start; the fields use the form's full width. */
+.brand-lockup { display: flex; align-items: center; gap: 18px; margin-bottom: 4px; }
+.brand-lockup-logo { width: 76px; height: 76px; border-radius: 18px; }
+.brand-lockup-name { font-size: 46px; font-weight: 800; letter-spacing: 1px; color: #fff; white-space: nowrap; }
+.brand-lockup-name span { background: linear-gradient(90deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: #8b5cf6; }
+#screen-add-account .login-sub, #screen-edit-account .login-sub { text-align: right; }
 
 /* ---------- home (Smarters/Show Plus style) ---------- */
 .home-topbar { display: flex; align-items: center; gap: 22px; height: 74px; }
@@ -175,6 +182,14 @@ html, body {
   font-size: 26px; color: #cdd9ee; cursor: pointer;
   background: #1a2745; border-left: 2px solid #2b3a5c;
   border-radius: 0 10px 10px 0;
+}
+/* The arrow is a CSS border triangle, not a character: the owner's TV
+   font renders the down-triangle glyph as an empty box. */
+.combo-arrow-tri {
+  width: 0; height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-top: 15px solid currentColor;
 }
 .combo-panel {
   display: none; position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 30;
