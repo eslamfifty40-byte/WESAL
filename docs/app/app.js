@@ -2167,7 +2167,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.20';
+var APP_VERSION = '1.3.21';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2799,6 +2799,11 @@ function updateHomeFooter() {
 }
 /* v1.3.14: the greeting line under the wordmark — time-aware
    (صباح الخير before noon, مساء الخير from noon on).
+   v1.3.21: that split is the owner's exact boundary rule — at
+   12 midnight the greeting is «صباح الخير», from 12 noon onward
+   it is «مساء الخير» (hour < 12 morning, hour >= 12 evening,
+   language-independent; only the selection is fixed, the
+   per-language strings are unchanged).
    v1.3.19 (addendum 8): the name shown is the active account's
    LOGIN USERNAME (the Xtream username he signed in with, e.g.
    246810) — NOT the account's display name. The bottom account
