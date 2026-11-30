@@ -77,31 +77,33 @@ html, body {
   font-size: 25px; font-weight: 700; color: #dbe6f7; text-align: center;
   background: #141d31; border: 2px solid #2b3a5c; border-radius: 999px; cursor: pointer;
 }
-/* Top-corner back buttons (add/edit/settings): docked at the top-LEFT
-   corner inside the safe area — opposite the brand lockup at the top
-   right — so they never overlap the title or lockup. The player keeps
-   its corner chip; browse/episodes use the chevron in their top bar. */
+/* Back buttons on add/edit/settings/search: NO absolute positioning —
+   each one is the first in-flow element of its screen's content (inside
+   the form box on the form screens, first in the top bar on settings
+   and search), aligned to the inline-start, rendered as a FILLED accent
+   pill so it reads as a real button instead of a faint outline floating
+   in space. The player keeps its corner chip; browse/episodes use the
+   chevron in their top bar. */
 #screen-add-account .back-btn, #screen-edit-account .back-btn,
-#screen-settings .back-btn {
-  position: absolute; left: 20px; top: 56px; z-index: 4;
+#screen-settings .back-btn, #screen-search .back-btn {
+  padding: 14px 34px;
+  font-size: 25px; font-weight: 700; color: #fff;
+  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  border: 2px solid transparent; border-radius: 999px;
 }
-/* Side-docked back button (search): fixed on the LEFT edge, vertically
-   centered, in its own lane (the screen carries extra left padding so
-   content never slides underneath it). */
-#screen-search .back-btn {
-  position: absolute; left: 20px; top: 50%; transform: translateY(-50%); z-index: 4;
-}
-#screen-search .back-btn.focused { transform: translateY(-50%) scale(1.045); }
-#screen-search { padding-left: 190px; }
-/* Form screens: brand lockup row at the top of the form — the logo is
-   docked at the inline-start (right in RTL) with the wordmark beside it,
-   vertically centered with the logo; the screen title sits under the
-   lockup, aligned to the start; the fields use the form's full width. */
-.brand-lockup { display: flex; align-items: center; gap: 18px; margin-bottom: 4px; }
-.brand-lockup-logo { width: 76px; height: 76px; border-radius: 18px; }
-.brand-lockup-name { font-size: 46px; font-weight: 800; letter-spacing: 1px; color: #fff; white-space: nowrap; }
-.brand-lockup-name span { background: linear-gradient(90deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: #8b5cf6; }
-#screen-add-account .login-sub, #screen-edit-account .login-sub { text-align: right; }
+/* On the form screens the button sits in its own row at the top of the
+   form box; the flex row puts it at the inline-start (right in RTL). */
+.back-row { display: flex; margin-bottom: 10px; }
+/* Form screens: in-flow top bar across the form box's full width — the
+   logo image alone at the inline-start (right in RTL; the logo already
+   carries the WESAL TV name, so no separate wordmark), and the download
+   QR at the inline-end (left) with its caption. The screen title is
+   centered under the bar (the form box is text-align:center). */
+.form-topbar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+.form-logo { width: 76px; height: 76px; border-radius: 18px; }
+.qr-block { text-align: center; }
+.qr-img { width: 92px; height: 92px; border-radius: 14px; display: block; }
+.qr-caption { margin-top: 6px; font-size: 20px; color: #9fb2d0; white-space: nowrap; }
 
 /* ---------- home (Smarters/Show Plus style) ---------- */
 .home-topbar { display: flex; align-items: center; gap: 22px; height: 74px; }
@@ -179,17 +181,18 @@ html, body {
 .combo-arrow {
   position: absolute; top: 0; right: 0; width: 64px; height: 100%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 26px; color: #cdd9ee; cursor: pointer;
-  background: #1a2745; border-left: 2px solid #2b3a5c;
+  font-size: 26px; color: #fff; cursor: pointer;
+  background: #24365c; border-left: 2px solid #3b4f7d;
   border-radius: 0 10px 10px 0;
 }
 /* The arrow is a CSS border triangle, not a character: the owner's TV
-   font renders the down-triangle glyph as an empty box. */
+   font renders the down-triangle glyph as an empty box. Drawn large in
+   pure white on a visibly lighter segment so it cannot be missed. */
 .combo-arrow-tri {
   width: 0; height: 0;
-  border-left: 11px solid transparent;
-  border-right: 11px solid transparent;
-  border-top: 15px solid currentColor;
+  border-left: 13px solid transparent;
+  border-right: 13px solid transparent;
+  border-top: 18px solid #fff;
 }
 .combo-panel {
   display: none; position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 30;
@@ -274,8 +277,13 @@ html, body {
 /* ---------- accounts ---------- */
 .error-text.center { text-align: center; }
 #screen-accounts { background: radial-gradient(1200px 700px at 50% 30%, #1c2a4a 0%, #0b1220 72%); }
-.accounts-head { text-align: center; margin-top: 2px; }
+/* Accounts header: brand block at the inline-start (right in RTL), the
+   download QR block at the opposite (left) corner of the header row,
+   both inside the screen's safe padding. */
+.accounts-head { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 2px; }
+.accounts-brand { text-align: right; }
 .accounts-head .logo-text { font-size: 74px; }
+.accounts-head .login-sub { margin-bottom: 0; }
 .accounts-list {
   width: 900px; max-width: 94%; margin: 4px auto 0;
   overflow-y: auto; height: calc(100% - 400px);
