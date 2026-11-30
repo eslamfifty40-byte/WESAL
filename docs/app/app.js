@@ -1706,7 +1706,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.11';
+var APP_VERSION = '1.3.12';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2001,7 +2001,10 @@ function showScreen(id) {
   hidePanels();
   clearHeavyDom(id);
   for (var i = 0; i < SCREENS.length; i++) {
-    $(SCREENS[i]).className = 'screen' + (SCREENS[i] === 'screen-player' ? ' player-screen' : '') +
+    /* v1.3.12: while the mini player is up, the player screen keeps
+       its 'mini' class through every screen switch — the class IS
+       the mini frame now (the <video> never leaves this screen) */
+    $(SCREENS[i]).className = 'screen' + (SCREENS[i] === 'screen-player' ? ' player-screen' + (miniActive ? ' mini' : '') : '') +
       (SCREENS[i] === id ? ' active' : '');
   }
   activeScreen = id;
@@ -2071,12 +2074,13 @@ function setFocus(el, viaNav) {
   }
   if (focusedEl) focusedEl.classList.remove('focused');
   focusedEl = el;
-  /* v1.3.11 (item 4): the mini player's buttons show only while
-     focus is inside it (Chromium 53 has no :focus-within) */
-  var mpEl = $('mini-player');
-  if (mpEl) {
-    if (el && mpEl.contains(el)) mpEl.classList.add('has-focus');
-    else mpEl.classList.remove('has-focus');
+  /* v1.3.12: the mini player's buttons show only while mini is up
+     AND focus is inside the player screen (Chromium 53 has no
+     :focus-within) */
+  var psEl = $('screen-player');
+  if (psEl) {
+    if (el && miniActive && psEl.contains(el)) psEl.classList.add('has-focus');
+    else psEl.classList.remove('has-focus');
   }
   if (el) {
     el.classList.add('focused');
@@ -2130,9 +2134,9 @@ function focusCacheKey() {
     (bar && bar.className.indexOf('open') >= 0 ? '1' : '0') + '|' +
     (rt && rt.className.indexOf('hidden') < 0 ? '1' : '0') + '|' + (miniActive ? 'm1' : 'm0') + '|' +
     /* the mini buttons only become visible (hence focusable) once
-       focus lands inside the frame — the geometry cache must
+       focus lands inside the mini screen — the geometry cache must
        rebuild at exactly that moment or they can never be reached */
-    ((focusedEl && $('mini-player') && $('mini-player').contains(focusedEl)) ? 'f1' : 'f0');
+    ((focusedEl && $('screen-player') && $('screen-player').contains(focusedEl)) ? 'f1' : 'f0');
 }
 /* the scroll container a focusable lives in (geometry is cached
    relative to it, so the cache survives focus-follow scrolling) */
@@ -5699,14 +5703,12 @@ function saveResumeNow() {
   }
 }
 function playMedia(ctx) {
-  /* v1.3.11 (item 4): a new item takes over from the mini player —
-     the video element comes home first, then the normal flow runs
-     (including the outgoing item's resume save just below) */
-  if (miniActive) {
-    miniActive = false;
-    $('mini-player').className = 'mini-player';
-    restoreVideoHome();
-  }
+  /* v1.3.12: a new item takes over from the mini player — mini is
+     only a class on this screen, so clearing the flag is all it
+     takes (showScreen below rebuilds the screen fullscreen); the
+     normal flow then runs, including the outgoing item's resume
+     save just below */
+  if (miniActive) miniActive = false;
   /* v1.3.7 (item 6): switching straight from one item into another
      saves the OUTGOING item's position first (saveResumeNow reads
      the still-current playerCtx) — previously only an explicit
@@ -5955,6 +5957,12 @@ function watchdogTick() {
   if (!video.paused && video.currentTime !== lastTime) {
     lastTime = video.currentTime; lastProgressAt = now;
   }
+  /* v1.3.12: inside the ~1s mini transition window, restart and
+     error decisions stand down — a resize blip must not read as a
+     stall. The progress bookkeeping above still ran, so the stall
+     clocks stay honest and a REAL stall is judged by the normal
+     rules the moment the window closes. */
+  if (miniGuardActive()) return;
   /* v1.3.11 (item 2): the START phase — no pipeline switches, no
      restarts, no error screen while an attempt is within its
      deadline; a blown deadline counts as a failed attempt and the
@@ -6032,48 +6040,59 @@ function exitPlayer() {
   if (!popNav()) showScreen('screen-home');
 }
 
-/* ---------------- mini player (v1.3.11, item 4) ----------------
+/* ---------------- mini player (v1.3.12) ----------------
    The owner's request: «اشغل فيديو وانزله في الخلفية، اصغر الشاشة
    وادور على حاجات تانية في البرنامج». The bar's «تصغير» button
-   moves the SAME <video> element (and its hls.js instance) into a
-   small floating frame and returns to the browse screen — nothing
-   reloads, no position is lost, live keeps playing, VOD keeps its
-   resume bookkeeping (the bar tick and watchdog never stop). The
-   frame is a focus stop: OK (or the تكبير button) restores the
-   fullscreen player; إغلاق stops playback for real. Starting
+   returns to the browse screen while playback continues in a
+   small floating picture; OK on the picture (or تكبير) restores
+   the fullscreen player; إغلاق stops playback for real; starting
    another item takes over fullscreen (see playMedia). Back keeps
-   its long-standing behavior — the button is the only way in. */
-var miniActive = false, videoHome = null, miniReturnFocus = null;
-function restoreVideoHome() {
-  if (!video || !videoHome) return;
-  if (video.parentNode === videoHome.parent) return;
-  if (videoHome.next && videoHome.next.parentNode === videoHome.parent) {
-    videoHome.parent.insertBefore(video, videoHome.next);
-  } else {
-    videoHome.parent.appendChild(video);
-  }
-}
+   its long-standing behavior — the button is the only way in.
+
+   v1.3.12 REBUILD — why: v1.3.11 physically REPARENTED the <video>
+   element into a floating frame ($('mini-frame').appendChild(video)
+   in shrinkPlayer, restoreVideoHome() on grow/close). Desktop
+   Chrome survives moving a media element; webOS's media stack
+   does NOT — the move reset the pipeline on the owner's TV:
+   pressing «تصغير» raised «جارٍ إعادة المحاولة», then the
+   «تعذر التشغيل» error screen, the frame sat black in the right
+   corner, and growing back inherited the dead pipeline.
+   So mini is now a pure CSS state of the player screen itself:
+   shrink/grow only flip the miniActive flag and let showScreen
+   rebuild the screen's class ('mini' shrinks it to a 26vw corner
+   box floating over the browse UI). The <video> element, its
+   hls.js instance, its src and its position are NEVER touched by
+   a transition — zero load()/play()/pause() calls, proven by spy
+   counters in both suites. The watchdog, bar tick and resume
+   saves keep running throughout, exactly as before. */
+var miniActive = false, miniReturnFocus = null;
+/* v1.3.12: timestamp of the last mini transition. A pure layout
+   resize can make a media stack cough up a spurious 'waiting' or
+   'error' blip; for ~1s around a class flip the watchdog's
+   restart branches and the native error handler stand down (see
+   watchdogTick) — steady-state stall detection is untouched. */
+var miniTransitionUntil = 0;
+function miniGuardActive() { return Date.now() < miniTransitionUntil; }
 function shrinkPlayer() {
   if (!playerCtx || miniActive || !video) return;
-  if (!videoHome) videoHome = { parent: video.parentNode, next: video.nextSibling };
   if (popupMode) closePopupSilent();
   if (barTimer) { clearTimeout(barTimer); barTimer = null; }
   $('player-bar').className = 'player-bar' + (isLiveCtx() ? ' is-live' : '');
   hidePlayerHint();
+  miniTransitionUntil = Date.now() + 1000;
   miniActive = true;
-  $('mini-frame').appendChild(video);
-  $('mini-player').className = 'mini-player on';
-  /* land on the origin screen exactly like exitPlayer — but the
-     playback machinery (watchdog, bar tick, resume saves) keeps
-     running against the floating element */
+  /* land on the origin screen exactly like exitPlayer — showScreen
+     keeps the 'mini' class on the player screen while miniActive,
+     so the untouched video floats over the browse UI in its
+     corner; the playback machinery (watchdog, bar tick, resume
+     saves) keeps running against it */
   if (!popNav()) showScreen('screen-home');
   miniReturnFocus = focusedEl;
 }
 function growPlayer() {
   if (!miniActive || !playerCtx) return;
+  miniTransitionUntil = Date.now() + 1000;
   miniActive = false;
-  $('mini-player').className = 'mini-player';
-  restoreVideoHome();
   pushNav(null);                 /* Back from the player returns here */
   showScreen('screen-player');
   showPlayerBar();
@@ -6083,8 +6102,11 @@ function closeMiniPlayer() {
   if (!miniActive) return;
   saveResumeNow();
   miniActive = false;
-  $('mini-player').className = 'mini-player';
-  restoreVideoHome();
+  /* no showScreen runs on this path (the user stays on the browse
+     screen), so strip the mini classes off the player screen
+     explicitly — it must not linger as a floating black box */
+  $('screen-player').classList.remove('mini');
+  $('screen-player').classList.remove('has-focus');
   if (popupMode) closePopupSilent();
   if (barTimer) { clearTimeout(barTimer); barTimer = null; }
   if (barTick) { clearInterval(barTick); barTick = null; }
@@ -6662,6 +6684,11 @@ function init() {
   video.addEventListener('error', function () {
     if (!playerCtx || userPaused) return;
     if (playerMode === 'hls' && hls) return; /* hls.js owns error handling */
+    /* v1.3.12: an error landing inside the mini transition window
+       is a resize blip until proven otherwise — if the stream is
+       truly dead, the watchdog's steady-state rules say so once
+       the window closes */
+    if (miniGuardActive()) return;
     /* v1.3.11 (item 2): a hard error before the first frame is a
        failed START attempt (backoff restart), not the error
        screen — the old instant showPlayError here is what made a

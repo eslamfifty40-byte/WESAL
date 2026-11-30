@@ -245,13 +245,13 @@
   <!-- v1.3.6: transient value bubble shown while Left/Right adjust
        volume/brightness from the bar buttons (no popup open) -->
   <div id="pb-bubble" class="pb-bubble"></div>
-</div>
-
-<!-- ===== Mini player (v1.3.11): the SAME <video> element is
-     reparented into this frame — playback never reloads. The frame
-     is a focus stop (OK = back to fullscreen); while focus is
-     inside it, the تكبير/إغلاق buttons show. ===== -->
-<div id="mini-player" class="mini-player">
+  <!-- ===== Mini player (v1.3.12): mini mode is a CSS class on THIS
+       screen — the <video> element above never moves, never
+       reloads. These two elements render only in mini mode: the
+       frame is a transparent hit surface over the shrunk picture
+       (a focus stop; OK/click = back to fullscreen), and while
+       focus is inside the mini screen the تكبير/إغلاق buttons
+       show over its bottom edge. ===== -->
   <div id="mini-frame" class="mini-frame focusable"></div>
   <div class="mini-btns">
     <div id="mini-grow" class="mini-btn focusable" data-i18n="mini_grow">تكبير</div>

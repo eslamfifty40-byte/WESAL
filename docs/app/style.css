@@ -768,29 +768,43 @@ html[dir="ltr"] .pb-pop-fill, html[dir="ltr"] .pb-buffered, html[dir="ltr"] .pb-
 }
 .pb-bubble.show { display: block; }
 
-/* ---------- mini player (v1.3.11, item 4) ----------
-   In-app picture-in-picture: the playing <video> element moves
-   into this frame (same element, same hls.js instance — no reload,
-   no position loss) and the owner keeps browsing. Physical corner
-   only (bottom + dir-keyed side), z-index above the screens (they
-   carry none) and below the dialog overlays (100). The buttons row
-   shows only while focus is inside the frame (.has-focus is
-   toggled by setFocus — Chromium 53 has no :focus-within). */
-.mini-player { display: none; position: absolute; bottom: 26px; width: 26%; z-index: 60; }
-html[dir="rtl"] .mini-player { left: 26px; }
-html[dir="ltr"] .mini-player { right: 26px; }
-.mini-player.on { display: block; }
-.mini-frame {
-  position: relative; width: 100%; padding-top: 56.25%;
-  background: #000; border: 2px solid #3b4f7d; border-radius: 12px;
-  overflow: hidden; cursor: pointer;
+/* ---------- mini player (v1.3.12) ----------
+   In-app picture-in-picture WITHOUT touching the media element.
+   v1.3.11 MOVED the <video> into a floating frame — desktop Chrome
+   survived the reparent, webOS's media stack did not: the pipeline
+   reset on the move («جارٍ إعادة المحاولة» -> «تعذر التشغيل»,
+   the frame rendered in the right corner but black and dead).
+   v1.3.12: mini is a CLASS on the player screen itself. The screen
+   shrinks to 26vw x 14.63vw (16:9) in the physical corner (bottom
+   + dir-keyed side — Chromium 53 has no logical properties) and
+   stays display:block above the browse screens (z 60, below the
+   dialog overlays at 100); every fullscreen chrome child hides;
+   the <video> keeps its DOM place, its hls.js instance and its
+   pipeline — only its layout box changes size. */
+.player-screen.mini {
+  display: block; width: 26vw; height: 14.63vw; top: auto; bottom: 26px;
+  z-index: 60; border: 2px solid #3b4f7d; border-radius: 12px; overflow: hidden;
 }
-.mini-frame .video-el { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+html[dir="rtl"] .player-screen.mini { left: 26px; right: auto; }
+html[dir="ltr"] .player-screen.mini { right: 26px; left: auto; }
+.player-screen.mini .player-back,
+.player-screen.mini .player-status,
+.player-screen.mini .player-title,
+.player-screen.mini .player-hint,
+.player-screen.mini .player-retry,
+.player-screen.mini .player-bar,
+.player-screen.mini .pb-popup,
+.player-screen.mini .pb-bubble { display: none !important; }
+.mini-frame {
+  display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  z-index: 5; cursor: pointer;
+}
+.player-screen.mini .mini-frame { display: block; }
 .mini-btns {
-  display: none; position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2;
+  display: none; position: absolute; left: 0; right: 0; bottom: 10px; z-index: 6;
   justify-content: center; gap: 10px;
 }
-.mini-player.has-focus .mini-btns { display: flex; }
+.player-screen.mini.has-focus .mini-btns { display: flex; }
 .mini-btn {
   padding: 7px 20px; font-size: 21px; font-weight: 700; color: #fff; text-align: center;
   background: rgba(26, 39, 69, 0.95); border: 2px solid #2b3a5c; border-radius: 10px; cursor: pointer;
