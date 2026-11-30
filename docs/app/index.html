@@ -216,18 +216,26 @@
        merged bar is rejected: it truncated the title, clipped the
        sort chip at the screen edge and carried the ACCOUNT name).
        Zones on the plain dark background, identical on all four
-       sections: at the inline-start the EXISTING «رجوع» pill (its
-       own separate button, exactly as before) with the PROGRAM
-       name «Wesal TV» as header text beside it (always the brand,
-       never an account name); the current view title centered and
-       FULLY visible; at the far side a SMALL pill-sized search
-       box («ابحث هنا...», like the reference — not the old wide
-       bar input) with the sort toggle directly beside it, fully
-       inside the screen. -->
+       sections.
+       v1.3.20 (owner's refinement): the start zone is a small
+       vertical STACK — the EXISTING «رجوع» pill (its own separate
+       button, exactly as before) on top, and directly UNDER it a
+       brand row: the app logo SMALL beside the «Wesal TV» text
+       (always the brand, never an account name). The centered
+       view title wears a snug accent PILL fitted exactly to its
+       text — whichever title is showing, the pill wraps it
+       precisely and the text stays FULLY visible. At the far
+       side a SMALL pill-sized search box («ابحث هنا...», like
+       the reference — not the old wide bar input) with the sort
+       toggle directly beside it, fully inside the screen. -->
   <div id="browse-head">
-    <div id="browse-back" class="bar-back focusable" data-i18n="back">‹ رجوع</div>
-    <div class="bh-brand">Wesal <span>TV</span></div>
-    <div id="browse-title" class="browse-head-title">مباشر</div>
+    <div class="bh-start">
+      <div id="browse-back" class="bar-back focusable" data-i18n="back">‹ رجوع</div>
+      <div class="bh-brand"><img class="bh-logo" src="icon.png" alt="">Wesal <span>TV</span></div>
+    </div>
+    <div class="browse-head-center">
+      <div id="browse-title" class="browse-head-title">مباشر</div>
+    </div>
     <div class="browse-head-end">
       <input id="browse-search" class="field focusable" type="text" data-i18n-ph="search_here" placeholder="ابحث هنا…">
       <div id="browse-sort" class="browse-sort focusable"></div>
