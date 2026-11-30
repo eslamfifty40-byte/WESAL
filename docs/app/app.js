@@ -8,7 +8,10 @@ var LS_KEY = 'wesaltv_session_v1';
 
 /* ---------------- i18n (v1.3.0) ----------------
    Full UI string table, Arabic (default) and English. Server-provided
-   names (categories, channels, account names) are never translated.
+   names (channels, items, account names) are never translated — the
+   one exception (v1.3.2) is CATEGORY names, which get a display-time
+   Arabic localization via localizeCatName() when the UI language is
+   Arabic; the cached server data itself is never mutated.
    The active language is persisted per device (wesaltv_lang) and the
    switch flips <html> lang/dir live, then re-renders the current
    screen. Static markup carries data-i18n / data-i18n-ph attributes;
@@ -42,6 +45,7 @@ ar: {
   load_error: 'تعذر تحميل القوائم — تحقق من الاتصال', retry: 'إعادة المحاولة',
   type_movie: 'فيلم', type_series: 'مسلسل', type_episode: 'حلقة',
   episodes: 'الحلقات', episode_n: 'الحلقة ', no_episodes: 'لا توجد حلقات متاحة',
+  season: 'الموسم ', ep_count_suffix: ' حلقة',
   eps_loading: 'جاري تحميل الحلقات…', eps_error: 'تعذر تحميل الحلقات — تحقق من الاتصال',
   search_ph: 'اكتب اسم قناة أو فيلم أو مسلسل…',
   search_prompt: 'اكتب كلمة للبحث في القنوات والأفلام والمسلسلات',
@@ -93,6 +97,7 @@ en: {
   load_error: 'Could not load the lists — check your connection', retry: 'Retry',
   type_movie: 'Movie', type_series: 'Series', type_episode: 'Episode',
   episodes: 'Episodes', episode_n: 'Episode ', no_episodes: 'No episodes available',
+  season: 'Season ', ep_count_suffix: ' episodes',
   eps_loading: 'Loading episodes…', eps_error: 'Could not load episodes — check your connection',
   search_ph: 'Type a channel, movie or series name…',
   search_prompt: 'Type to search channels, movies and series',
@@ -424,6 +429,11 @@ function setFocus(el) {
     lastFocus[activeScreen] = el;
     ensureVisible(el);
     maybeGrowPager(el);
+    /* keep the overlay scrollbar of the pane holding the focus in
+       sync — focus-follow scrolling moves the pane programmatically */
+    var sc = el.parentElement;
+    while (sc && !sbBars[sc.id]) sc = sc.parentElement;
+    if (sc) refreshSb(sc);
   }
 }
 /* Manual focus-follow scrolling: scrollIntoView on this old Chromium is
@@ -862,6 +872,115 @@ function wireGridRetry(container) {
   if (b) b.addEventListener('click', function () { retryCatalog(); });
 }
 
+/* ---------------- category-name localization (v1.3.2) ----------------
+   Display-time ONLY: the cached/fetched server data is never mutated —
+   the browse sidebar rows and the browse bar title pass category names
+   through localizeCatName() at render, so both places always show the
+   same string for the same category. Active only when the UI language
+   is Arabic; a name that already contains Arabic, or in which no known
+   word appears at all, is returned untouched. Item/channel TITLES are
+   content and are never passed through here. */
+/* === CAT-LOCALIZE BEGIN === */
+var CAT_PHRASES = [
+  [/^latest\s+ar\s+movies?$/i, 'أحدث الأفلام العربية'],
+  [/^latest\s+arabic\s+movies?$/i, 'أحدث الأفلام العربية'],
+  [/^latest\s+ar\s+series$/i, 'أحدث المسلسلات العربية'],
+  [/^latest\s+arabic\s+series$/i, 'أحدث المسلسلات العربية'],
+  [/^ar\s+classical\s+movies?$/i, 'أفلام عربية كلاسيكية'],
+  [/^arabic\s+classical\s+movies?$/i, 'أفلام عربية كلاسيكية'],
+  [/^ar\s+movies?\s+collections?$/i, 'مجموعات الأفلام العربية'],
+  [/^arabic\s+movies?\s+collections?$/i, 'مجموعات الأفلام العربية'],
+  [/^movies?\s+library\s+(\d{4})$/i, 'مكتبة الأفلام $1'],
+  [/^series\s+library\s+(\d{4})$/i, 'مكتبة المسلسلات $1'],
+  [/^movies?\s+library$/i, 'مكتبة الأفلام'],
+  [/^series\s+library$/i, 'مكتبة المسلسلات'],
+  [/^latest\s+movies?$/i, 'أحدث الأفلام'],
+  [/^latest\s+series$/i, 'أحدث المسلسلات'],
+  [/^latest\s+shows?$/i, 'أحدث البرامج'],
+  [/^ar\s+movies?$/i, 'أفلام عربية'],
+  [/^arabic\s+movies?$/i, 'أفلام عربية'],
+  [/^ar\s+series$/i, 'مسلسلات عربية'],
+  [/^arabic\s+series$/i, 'مسلسلات عربية'],
+  [/^sports?\s+channels?$/i, 'قنوات رياضية'],
+  [/^news\s+channels?$/i, 'قنوات إخبارية'],
+  [/^kids\s+movies?$/i, 'أفلام أطفال'],
+  [/^kids\s+channels?$/i, 'قنوات أطفال'],
+  [/^kids$/i, 'أطفال'],
+  [/^live\s+tv$/i, 'بث مباشر'],
+  [/^all\s+movies?$/i, 'كل الأفلام'],
+  [/^all\s+series$/i, 'كل المسلسلات']
+];
+var CAT_NATIONS = { arabic: 'عربية', ar: 'عربي', english: 'إنجليزية', turkish: 'تركية', indian: 'هندية', korean: 'كورية' };
+var CAT_WORDS = {
+  latest: 'الأحدث', new: 'جديد', movies: 'أفلام', movie: 'فيلم',
+  series: 'مسلسلات', shows: 'برامج', show: 'برنامج',
+  sports: 'رياضة', sport: 'رياضة', news: 'أخبار',
+  kids: 'أطفال', children: 'أطفال', documentary: 'وثائقي',
+  comedy: 'كوميديا', action: 'أكشن', drama: 'دراما', horror: 'رعب',
+  romance: 'رومانسي', thriller: 'إثارة',
+  arabic: 'عربية', ar: 'عربي', english: 'إنجليزية', turkish: 'تركية',
+  indian: 'هندية', korean: 'كورية',
+  library: 'مكتبة', collections: 'مجموعات', collection: 'مجموعة',
+  classical: 'كلاسيكية', classic: 'كلاسيكية',
+  live: 'مباشر', channels: 'قنوات', channel: 'قناة',
+  music: 'موسيقى', islamic: 'إسلامية', religion: 'دينية',
+  cooking: 'طبخ', family: 'عائلية', cartoon: 'كارتون', anime: 'أنمي',
+  international: 'عالمية', world: 'عالمية', premium: 'مميزة',
+  popular: 'الأكثر مشاهدة', top: 'الأفضل', all: 'الكل'
+};
+/* word-by-word translation of one token group; null when NO token is
+   in the dictionary (the caller then keeps the original words) */
+function catWordsTranslate(g) {
+  var toks = g.split(/\s+/), out = [], matched = 0;
+  for (var i = 0; i < toks.length; i++) {
+    var w = CAT_WORDS[toks[i].toLowerCase()];
+    if (w) { out.push(w); matched++; } else { out.push(toks[i]); }
+  }
+  return matched ? out.join(' ') : null;
+}
+function catGroupTranslate(g) {
+  var i, m;
+  for (i = 0; i < CAT_PHRASES.length; i++) {
+    if (CAT_PHRASES[i][0].test(g)) return g.replace(CAT_PHRASES[i][0], CAT_PHRASES[i][1]);
+  }
+  /* «Arabic Movies» shape: Arabic puts the noun BEFORE the adjective */
+  m = g.match(/^(arabic|ar|english|turkish|indian|korean)\s+(movies?|series|shows?)$/i);
+  if (m) {
+    var noun = /^mov/i.test(m[2]) ? 'أفلام' : (/^ser/i.test(m[2]) ? 'مسلسلات' : 'برامج');
+    return noun + ' ' + CAT_NATIONS[m[1].toLowerCase()];
+  }
+  m = g.match(/^latest\s+(.+)$/i);
+  if (m && !/^latest\b/i.test(m[1])) {
+    var rest = catGroupTranslate(m[1]);
+    if (rest) return 'أحدث ' + rest;
+  }
+  m = g.match(/^(.+?)\s+channels?$/i);
+  if (m) {
+    var inner = catWordsTranslate(m[1]);
+    if (inner) return 'قنوات ' + inner;
+  }
+  return catWordsTranslate(g);
+}
+function localizeCatName(name) {
+  var raw = String(name == null ? '' : name);
+  if (lang !== 'ar') return raw;
+  var s = raw.replace(/^\s+|\s+$/g, '');
+  if (!s) return raw;
+  if (/[\u0600-\u06FF]/.test(s)) return raw;   /* already Arabic */
+  /* names joined by | - _ / are translated group by group and joined
+     with a plain space; a group with no known word stays as-is */
+  var groups = s.split(/\s*[|/_-]\s*/);
+  var out = [], any = false;
+  for (var i = 0; i < groups.length; i++) {
+    var g = groups[i].replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (!g) continue;
+    var tr = catGroupTranslate(g);
+    if (tr) { out.push(tr); any = true; } else { out.push(g); }
+  }
+  return any ? out.join(' ') : raw;
+}
+/* === CAT-LOCALIZE END === */
+
 /* ---------------- browse (live / movies / series) — two-pane ----------------
    Colored top bar (chevron back + title + sort), a sidebar of views and
    categories on the inline-start side, and the items grid as main pane.
@@ -940,6 +1059,18 @@ function renderBrowse() {
      fall back to the category view (its sidebar row disappears too) */
   if (browse.view === 'history' && !settings.history) browse.view = 'cat';
   var v = browse.view;
+  /* the bar title names what is open: a specific server category
+     shows its (localized) name — the exact same string as its
+     sidebar row; the fixed views keep the section name (v1.3.2) */
+  if (v === 'cat' && String(browse.catId) !== 'all') {
+    var openCat = '';
+    for (var ci = 0; ci < data.cats.length; ci++) {
+      if (String(data.cats[ci].category_id) === String(browse.catId)) { openCat = data.cats[ci].category_name; break; }
+    }
+    $('browse-title').textContent = openCat ? localizeCatName(openCat) : sectionTitle(browse.kind);
+  } else {
+    $('browse-title').textContent = sectionTitle(browse.kind);
+  }
   var html = sideRowHtml('search', null, t('side_search_in') + sectionTitle(browse.kind), false);
   html += sideRowHtml('favs', null, t('side_favs'), v === 'favs');
   if (settings.history) html += sideRowHtml('history', null, t('side_history'), v === 'history');
@@ -948,7 +1079,7 @@ function renderBrowse() {
   html += '<div class="side-divider"></div>';
   for (var i = 0; i < data.cats.length; i++) {
     var c = data.cats[i];
-    html += sideRowHtml('cat', c.category_id, c.category_name,
+    html += sideRowHtml('cat', c.category_id, localizeCatName(c.category_name),
       v === 'cat' && String(browse.catId) === String(c.category_id));
   }
   sideEl.innerHTML = html;
@@ -981,6 +1112,8 @@ function renderBrowse() {
     if (items.length) renderTiles(gridEl, items, browse.kind);   /* server default order — no sorting */
     else { delete pagers['browse-grid']; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>'; }
   }
+  refreshSb(sideEl);
+  refreshSb(gridEl);
   /* focus: keep a tile/sidebar row that survived the rebuild (top-bar
      buttons manage their own focus via the click path); otherwise
      restore by identity; otherwise the selected sidebar row */
@@ -1076,6 +1209,7 @@ function growPagerDown(p) {
   attachTileNodes(nodes, p.end);
   p.end = to;
   trimPager(p, true);
+  refreshSb(p.container);
 }
 function growPagerUp(p) {
   if (p.start <= 0) return;
@@ -1091,6 +1225,7 @@ function growPagerUp(p) {
   var delta = p.container.scrollHeight - before;
   if (delta > 0) p.container.scrollTop += delta;
   trimPager(p, false);
+  refreshSb(p.container);
 }
 function focusedIndexIn(p) {
   if (focusedEl && focusedEl.parentElement === p.container &&
@@ -1152,6 +1287,60 @@ function onGridScroll() {
   if (!p) return;
   if (this.scrollTop + this.clientHeight >= this.scrollHeight - 500) growPagerDown(p);
   else if (this.scrollTop <= 500) growPagerUp(p);
+}
+
+/* ---------------- visible overlay scrollbars (v1.3.2) ----------------
+   The owner kept asking «فين شريط السحب بتاع التمرير»: the grids hid
+   their native bar entirely and the sidebar's was a faint 8px sliver.
+   Each main scroll pane (browse grid, browse sidebar, episodes list)
+   now carries an overlay bar in its pane wrapper: a 10px track pinned
+   to the inline-end edge with a bright accent thumb, ALWAYS shown
+   while the content overflows (no fade-out), pointer-events:none so
+   it can never intercept the remote. The thumb reflects the FULL
+   item list: for pager grids the native scrollHeight only spans the
+   rendered window (<=240 tiles), so position/size are computed from
+   the rendered tiles' absolute data-idx values; plain lists
+   (sidebar, episodes) use their native scroll metrics. */
+var sbBars = {};   // scroll container id -> overlay bar element
+function refreshSb(container) {
+  if (!container || !container.id) return;
+  var bar = sbBars[container.id];
+  if (!bar) return;
+  if (!container.clientHeight) return;   /* hidden screen: keep state */
+  var startFrac = -1, visFrac = 0;
+  var p = pagers[container.id];
+  if (p && p.items.length) {
+    var tiles = container.querySelectorAll('.tile');
+    if (tiles.length) {
+      var cr = container.getBoundingClientRect();
+      var firstVis = -1, vis = 0;
+      for (var i = 0; i < tiles.length; i++) {
+        var r = tiles[i].getBoundingClientRect();
+        if (r.bottom > cr.top + 2 && r.top < cr.bottom - 2) {
+          if (firstVis < 0) firstVis = Number(tiles[i].getAttribute('data-idx')) || 0;
+          vis++;
+        } else if (firstVis >= 0 && r.top >= cr.bottom - 2) break;
+      }
+      if (firstVis >= 0 && vis > 0 && p.items.length > vis) {
+        startFrac = firstVis / p.items.length;
+        visFrac = vis / p.items.length;
+      }
+    }
+  }
+  if (startFrac < 0) {
+    if (container.scrollHeight <= container.clientHeight + 4) { bar.className = 'vsbar'; return; }
+    startFrac = container.scrollTop / container.scrollHeight;
+    visFrac = container.clientHeight / container.scrollHeight;
+  }
+  var hPct = Math.max(visFrac * 100, 9);
+  if (hPct > 100) hPct = 100;
+  var tPct = startFrac * 100;
+  if (tPct + hPct > 100) tPct = 100 - hPct;
+  if (tPct < 0) tPct = 0;
+  bar.className = 'vsbar on';
+  var thumb = bar.firstChild;
+  thumb.style.height = hPct + '%';
+  thumb.style.top = tPct + '%';
 }
 function renderSnapTiles(container, snaps) {
   if (!snaps.length) {
@@ -1224,12 +1413,52 @@ function activateTile(el) {
   }
 }
 
-/* ---------------- episodes ---------------- */
+/* ---------------- episodes & seasons (v1.3.2) ----------------
+   Root cause of the missing seasons: the old renderEpisodes walked
+   Object.keys(res.episodes) and CONCATENATED every season's episodes
+   into one flat, undifferentiated list — the season number each
+   episode belongs to was discarded, res.seasons[] was never read,
+   and episodes were not even sorted by episode_num. The response is
+   now parsed into an ordered season model first: a multi-season
+   series opens on a SEASONS LIST (one row per season, with its
+   episode count); selecting a season pushes ONE nav entry whose
+   restore re-renders the list, so Back goes episodes-of-season →
+   seasons list → browse/search, one level per press. A
+   single-season series goes straight to its episodes, as before. */
+var epInfo = null;        // get_series_info response for currentSeries
+var epSeasons = [];       // [{num:'1', episodes:[...]}] ascending by num
+var epSeason = null;      // open season number (string); null = seasons list
+var epLastSeason = null;  // last opened season — focus restore target
+
+/* Parse the Xtream payload into seasons: keys of res.episodes sorted
+   ascending numerically; episodes inside a season sorted by
+   episode_num (stable — original array order breaks ties, which
+   matters on this engine whose Array.sort is not guaranteed stable);
+   seasons with no episodes are dropped. */
+function seriesSeasons(res) {
+  var out = [];
+  if (!res || !res.episodes) return out;
+  var keys = Object.keys(res.episodes).sort(function (a, b) { return Number(a) - Number(b); });
+  for (var i = 0; i < keys.length; i++) {
+    var rawArr = res.episodes[keys[i]] || [];
+    var tagged = [];
+    for (var j = 0; j < rawArr.length; j++) tagged.push({ ep: rawArr[j], ord: j });
+    tagged.sort(function (a, b) {
+      var d = (Number(a.ep.episode_num) || 0) - (Number(b.ep.episode_num) || 0);
+      return d !== 0 ? d : a.ord - b.ord;
+    });
+    var eps = [];
+    for (var k = 0; k < tagged.length; k++) eps.push(tagged[k].ep);
+    if (eps.length) out.push({ num: String(keys[i]), episodes: eps });
+  }
+  return out;
+}
 function openEpisodes(series) {
   /* Back lands on the screen the series was opened FROM (browse or
      search) and re-renders it from cache */
   pushNav(activeScreen === 'screen-search' ? renderSearch : renderBrowse);
   currentSeries = series;
+  epInfo = null; epSeasons = []; epSeason = null; epLastSeason = null;
   $('ep-title').textContent = series.name;
   var sid = String(series.series_id);
   var cached = seriesInfoCache[sid];
@@ -1241,6 +1470,7 @@ function openEpisodes(series) {
   }
   $('ep-status').textContent = t('eps_loading');
   $('ep-list').innerHTML = '';
+  refreshSb($('ep-list'));
   showScreen('screen-episodes');
   api(actionUrl('get_series_info', '&series_id=' + encodeURIComponent(series.series_id)))
     .then(function (res) {
@@ -1254,21 +1484,64 @@ function openEpisodes(series) {
           !currentSeries || String(currentSeries.series_id) !== sid) return;
       $('ep-status').textContent = '';
       $('ep-list').innerHTML = '<div class="grid-msg">' + esc(t('eps_error')) + '</div>';
+      refreshSb($('ep-list'));
     });
 }
 function renderEpisodes(res) {
-  var eps = [];
-  if (res && res.episodes) {
-    var seasons = Object.keys(res.episodes).sort(function (a, b) { return Number(a) - Number(b); });
-    for (var s = 0; s < seasons.length; s++) {
-      var arr = res.episodes[seasons[s]] || [];
-      for (var i = 0; i < arr.length; i++) eps.push(arr[i]);
-    }
-  }
-  if (!eps.length) {
+  epInfo = res;
+  epSeasons = seriesSeasons(res);
+  epSeason = null; epLastSeason = null;
+  if (!epSeasons.length) {
     $('ep-list').innerHTML = '<div class="grid-msg">' + esc(t('no_episodes')) + '</div>';
+    refreshSb($('ep-list'));
     return;
   }
+  if (epSeasons.length === 1) {         /* no pointless extra click */
+    epSeason = epSeasons[0].num;
+    renderEpisodeRows(epSeasons[0].episodes);
+    return;
+  }
+  renderSeasonsList(null);
+}
+function renderSeasonsList(focusNum) {
+  var html = '';
+  for (var i = 0; i < epSeasons.length; i++) {
+    var sn = epSeasons[i];
+    html += '<div class="ep-row season-row focusable" data-season="' + esc(sn.num) + '">' +
+      '<div class="ep-num">' + esc(sn.num) + '</div>' +
+      '<div class="ep-name">' + esc(t('season') + sn.num) + '</div>' +
+      '<div class="season-count">' + sn.episodes.length + esc(t('ep_count_suffix')) + '</div></div>';
+  }
+  $('ep-list').innerHTML = html;
+  var rows = $('ep-list').querySelectorAll('.season-row');
+  for (var k = 0; k < rows.length; k++) rows[k].addEventListener('click', onSeasonClick);
+  refreshSb($('ep-list'));
+  var tgt = null;
+  if (focusNum != null) {
+    for (var m = 0; m < rows.length; m++) {
+      if (rows[m].getAttribute('data-season') === String(focusNum)) { tgt = rows[m]; break; }
+    }
+  }
+  setFocus(tgt || firstContentFocusable('screen-episodes'));
+}
+function onSeasonClick() {
+  var num = this.getAttribute('data-season');
+  epLastSeason = num;
+  epSeason = num;
+  pushNav(restoreSeasonsList);   /* one stack entry: Back → seasons list */
+  renderSeasonEpisodes();
+}
+function restoreSeasonsList() {
+  epSeason = null;
+  renderSeasonsList(epLastSeason);
+}
+function renderSeasonEpisodes() {
+  for (var i = 0; i < epSeasons.length; i++) {
+    if (epSeasons[i].num === String(epSeason)) { renderEpisodeRows(epSeasons[i].episodes); return; }
+  }
+  renderSeasonsList(null);
+}
+function renderEpisodeRows(eps) {
   var html = '';
   for (var j = 0; j < eps.length; j++) {
     var ep = eps[j];
@@ -1281,6 +1554,7 @@ function renderEpisodes(res) {
   $('ep-list').innerHTML = html;
   var rows = $('ep-list').querySelectorAll('.ep-row');
   for (var k = 0; k < rows.length; k++) rows[k].addEventListener('click', onEpisodeClick);
+  refreshSb($('ep-list'));
   setFocus(firstContentFocusable('screen-episodes'));
 }
 function onEpisodeClick() {
@@ -1958,7 +2232,11 @@ function applyLanguage() {
   else if (activeScreen === 'screen-browse') { $('browse-title').textContent = sectionTitle(browse.kind); renderBrowse(); }
   else if (activeScreen === 'screen-search') renderSearch();
   else if (activeScreen === 'screen-settings') renderSettings();
-  else if (activeScreen === 'screen-episodes') { /* episode names are server data */ }
+  else if (activeScreen === 'screen-episodes') {
+    /* episode names are server data, but SEASON labels are app
+       strings — re-render the seasons list in the new language */
+    if (epSeasons.length > 1 && epSeason === null) renderSeasonsList(epLastSeason);
+  }
   else if (activeScreen === 'screen-player') {
     $('pb-live').textContent = t('live');
     updateToggleLabel(); updateSeekLabels(); updateSpeedLabel();
@@ -2211,6 +2489,14 @@ function init() {
   $('ep-back').addEventListener('click', function () { goBack(); });
   $('browse-grid').addEventListener('scroll', onGridScroll);
   $('search-grid').addEventListener('scroll', onGridScroll);
+  /* visible overlay scrollbars (v1.3.2): register the bars and keep
+     them in sync on every scroll of their pane */
+  sbBars['browse-grid'] = $('browse-grid-sb');
+  sbBars['browse-side'] = $('browse-side-sb');
+  sbBars['ep-list'] = $('ep-sb');
+  $('browse-grid').addEventListener('scroll', function () { refreshSb(this); });
+  $('browse-side').addEventListener('scroll', function () { refreshSb(this); });
+  $('ep-list').addEventListener('scroll', function () { refreshSb(this); });
   $('exit-yes').addEventListener('click', function () { doExitApp(); });
   $('exit-no').addEventListener('click', function () { closeExitDialog(); });
   $('confirm-yes').addEventListener('click', function () { closeConfirm(true); });

@@ -120,8 +120,14 @@
     <div id="browse-title" class="bar-title">مباشر</div>
   </div>
   <div class="browse-body">
-    <div id="browse-side" class="sidebar"></div>
-    <div id="browse-grid" class="grid-wrap browse-grid"></div>
+    <div class="pane side-pane">
+      <div id="browse-side" class="sidebar"></div>
+      <div class="vsbar" id="browse-side-sb"><div class="vsbar-thumb"></div></div>
+    </div>
+    <div class="pane grid-pane">
+      <div id="browse-grid" class="grid-wrap browse-grid"></div>
+      <div class="vsbar" id="browse-grid-sb"><div class="vsbar-thumb"></div></div>
+    </div>
   </div>
   <div class="browse-hint" data-i18n="fav_hint">الزرار الأصفر أو الضغط المطوّل على OK: إضافة للمفضلة</div>
 </div>
@@ -133,7 +139,10 @@
     <div id="ep-title" class="bar-title">الحلقات</div>
     <div id="ep-status" class="bar-status"></div>
   </div>
-  <div id="ep-list" class="ep-list"></div>
+  <div class="pane ep-pane">
+    <div id="ep-list" class="ep-list"></div>
+    <div class="vsbar" id="ep-sb"><div class="vsbar-thumb"></div></div>
+  </div>
 </div>
 
 <!-- ===== Search ===== -->
