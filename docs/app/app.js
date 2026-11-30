@@ -1676,7 +1676,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.8';
+var APP_VERSION = '1.3.9';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -1776,7 +1776,7 @@ function resetCatalog() {
   allLoaded: { live: false, movies: false, series: false } };
   seriesInfoCache = {};
 }
-var browse = { kind: 'live', catId: 'all', view: 'cat', pendingSport: false, secTab: null };
+var browse = { kind: 'live', catId: 'all', view: 'cat', pendingSport: false };
 var browseRestoreKey = null;     // focus identity saved when browse DOM is torn down
 /* v1.3.0: sorting was removed entirely at the owner's request — items
    always stay in the server's default order. */
@@ -1833,7 +1833,15 @@ function storeList(key) {
 function loadFavIndex() {
   favIndex = {};
   var arr = storeList(FAVS_KEY);
-  for (var i = 0; i < arr.length; i++) favIndex[arr[i].kind + '|' + arr[i].id] = true;
+  for (var i = 0; i < arr.length; i++) {
+    /* v1.3.9: keyed by SECTION (snapSection), not by the raw stored
+       kind — a legacy entry stored under a wrong kind still lights
+       the heart on its catalog tile once the catalog proves which
+       section it belongs to. Episode favorites keep their own key:
+       episode ids live in the episode namespace, not the series one. */
+    var e = arr[i];
+    favIndex[(e.kind === 'episode' ? 'episode' : snapSection(e)) + '|' + e.id] = true;
+  }
 }
 function isFav(kind, id) { return !!favIndex[kind + '|' + id]; }
 function toggleFav(snap) {
@@ -1842,7 +1850,7 @@ function toggleFav(snap) {
   var arr = Object.prototype.toString.call(all[k]) === '[object Array]' ? all[k] : [];
   var found = -1;
   for (var i = 0; i < arr.length; i++) {
-    if (arr[i].kind === snap.kind && String(arr[i].id) === String(snap.id)) { found = i; break; }
+    if (sameSnapEntry(arr[i], snap)) { found = i; break; }
   }
   var nowFav;
   if (found >= 0) { arr.splice(found, 1); nowFav = false; }
@@ -1857,7 +1865,7 @@ function recordHistory(snap) {
   var all = loadStore(HIST_KEY);
   var k = accountKey();
   var arr = Object.prototype.toString.call(all[k]) === '[object Array]' ? all[k] : [];
-  arr = arr.filter(function (s) { return !(s.kind === snap.kind && String(s.id) === String(snap.id)); });
+  arr = arr.filter(function (s) { return !sameSnapEntry(s, snap); });
   arr.unshift(snap);
   if (arr.length > 30) arr.length = 30;
   all[k] = arr;
@@ -2605,6 +2613,7 @@ function loadCatalog() {
   });
   Promise.all(jobs).then(function () {
     cache.loaded = true; cache.catsLoaded = true; cache.loading = false;
+    loadFavIndex();   /* v1.3.9: section keys can now use the catalog */
     cache.loadError = failed > 0 &&
       !(cache.liveCats.length || cache.vodCats.length || cache.serCats.length);
     if (activeScreen === 'screen-browse') renderBrowse();
@@ -2625,6 +2634,7 @@ function loadCatalogFull() {
   });
   Promise.all(jobs).then(function () {
     cache.loaded = true; cache.catsLoaded = true; cache.loading = false;
+    loadFavIndex();   /* v1.3.9: section keys can now use the catalog */
     /* v1.3.1 hardening: fetches failed AND nothing at all arrived —
        remember it so browse/search show a visible error + retry state
        instead of the silent empty grid the owner hit in v1.3.0. */
@@ -3284,9 +3294,12 @@ function localizeItemName(name, kind, catId) {
   }
   return name;
 }
-/* v1.3.8 (item 11): bundled portrait for a dictionary person (Quran
-   reciters / Music singers) — used when the server tile image is
-   missing, broken, or a known-generic placeholder. The map is
+/* Bundled portrait for a dictionary person (Quran reciters / Music
+   singers). v1.3.9 (item 3): the portrait is the tile's PRIMARY
+   image for a dictionary person — in v1.3.8 it was only a fallback
+   behind the server icon, and on the owner's server the icons load
+   fine (often generic banners), so he never saw a single portrait
+   («حطي لي على كل فنان صورة، على كل قرآن صورة الشيخ»). The map is
    portraits.js (window.WESAL_PORTRAITS), keyed by the SAME
    normalized canonical name as the dictionary entries (entry.pk). */
 function portraitUrlFor(name, kind, catId) {
@@ -3298,11 +3311,14 @@ function portraitUrlFor(name, kind, catId) {
   return (map && map[e.pk]) ? map[e.pk] : '';
 }
 var GENERIC_ICON_RE = /(placeholder|no[-_]?image|noimage|no[-_]?poster|default[-_]?(img|image|logo|icon)|coming[-_]?soon|dummy)/i;
-/* tile image error chain (v1.3.8, items 9+11): server icon failed ->
-   bundled portrait if the tile carries one -> name tile */
+/* tile image error chain: the visible image failed -> walk to the
+   next URL in data-next (v1.3.9: portrait -> server icon for a
+   dictionary person; v1.3.8's data-portrait is still honored) ->
+   name tile */
 window.tileImgErr = function (el) {
-  var p = el.getAttribute('data-portrait');
+  var p = el.getAttribute('data-next') || el.getAttribute('data-portrait');
   if (p) {
+    el.removeAttribute('data-next');
     el.removeAttribute('data-portrait');
     el.onerror = function () { this.parentNode.classList.add('nt-on'); this.remove(); };
     el.src = p;
@@ -3338,19 +3354,16 @@ function itemIdOf(it, kind) { return kind === 'series' ? it.series_id : it.strea
 function focusKeyOf(el) {
   if (!el || !el.getAttribute) return null;
   if (el.classList.contains('side-row')) return 'side|' + el.getAttribute('data-view') + '|' + (el.getAttribute('data-cat') || '');
-  if (el.classList.contains('btab')) return 'tab|' + el.getAttribute('data-tab');
   if (el.classList.contains('tile')) return 'tile|' + el.getAttribute('data-kind') + '|' + el.getAttribute('data-id');
   return null;
 }
 function findByFocusKey(key) {
   if (!key) return null;
   var p = key.split('|');
-  var nodes = $('screen-browse').querySelectorAll('.side-row, .tile, .btab');
+  var nodes = $('screen-browse').querySelectorAll('.side-row, .tile');
   for (var i = 0; i < nodes.length; i++) {
     if (p[0] === 'side' && nodes[i].classList.contains('side-row') &&
         nodes[i].getAttribute('data-view') === p[1] && (nodes[i].getAttribute('data-cat') || '') === p[2]) return nodes[i];
-    if (p[0] === 'tab' && nodes[i].classList.contains('btab') &&
-        nodes[i].getAttribute('data-tab') === p[1]) return nodes[i];
     if (p[0] === 'tile' && nodes[i].classList.contains('tile') &&
         nodes[i].getAttribute('data-kind') === p[1] && nodes[i].getAttribute('data-id') === p[2]) return nodes[i];
   }
@@ -3367,37 +3380,98 @@ function sideRowHtml(view, catId, label, selected) {
   return '<div class="side-row focusable' + (selected ? ' selected' : '') + nameSizeClass(label) + '" data-view="' + view + '"' +
     (catId != null ? ' data-cat="' + esc(catId) + '"' : '') + '>' + esc(label) + '</div>';
 }
-/* v1.3.8 (item 5): which SECTION a stored favorite/history entry
-   belongs to. Entries recorded by playMedia carry their kind;
-   episodes count as Series. Pre-1.3.8 entries whose kind is missing
-   are inferred from the stored playback URL shape, defaulting to
-   Movies (the most common VOD case). */
-function classifySnap(sn) {
+/* ---------------- v1.3.9: every list belongs to its own section ----
+   The owner REJECTED the v1.3.8 section tabs outright («خلي كل قايمة
+   خاصة بنفسها»): there is NO shared Favorites/History screen and NO
+   «الكل» view anywhere. Each section's sidebar carries its own
+   «المفضلة» and «المشاهدة الأخيرة» rows, and those grids show ONLY
+   that section's entries.
+   Which section a stored entry belongs to is decided by the loaded
+   catalog FIRST: when the entry's id exists in exactly one section
+   of the catalog, that section wins over the stored kind — this
+   repairs entries older versions mislabeled (the owner watched a
+   series and found it filed under Movies). Episodes always belong
+   to Series. Only when the id is unknown to the catalog, or present
+   in several sections, does the stored kind decide; the URL-shape
+   guess survives solely as the last resort for pre-1.3.8 entries
+   that carry no kind at all. New recordings never consult the URL:
+   their kind is written at the source from the section the item was
+   opened from (tile data-kind / episode rows / search item kind). */
+var secIndex = null, secIndexSig = '';
+function catalogSectionIndex() {
+  var sig = cache.live.length + '/' + cache.vod.length + '/' + cache.series.length;
+  if (secIndex && secIndexSig === sig) return secIndex;
+  var map = {};
+  function add(arr, sec, isSeries) {
+    for (var i = 0; i < arr.length; i++) {
+      var id = String(isSeries ? arr[i].series_id : arr[i].stream_id);
+      if (!map[id]) map[id] = {};
+      map[id][sec] = true;
+    }
+  }
+  add(cache.live, 'live', false);
+  add(cache.vod, 'movies', false);
+  add(cache.series, 'series', true);
+  secIndex = map; secIndexSig = sig;
+  return map;
+}
+function storedSection(sn) {
   if (!sn) return 'movies';
-  if (sn.kind === 'live' || sn.kind === 'movies' || sn.kind === 'series') return sn.kind;
   if (sn.kind === 'episode') return 'series';
+  if (sn.kind === 'live' || sn.kind === 'movies' || sn.kind === 'series') return sn.kind;
   var u = String(sn.url || '');
   if (/\/series\//.test(u)) return 'series';
   if (/\/movie\//.test(u)) return 'movies';
   if (/\/live\//.test(u) || sn.type === 'hls') return 'live';
   return 'movies';
 }
-function filterSnapsByTab(snaps) {
-  if (!browse.secTab || browse.secTab === 'all') return snaps;
-  return snaps.filter(function (sn) { return classifySnap(sn) === browse.secTab; });
+function snapSection(sn) {
+  if (!sn) return 'movies';
+  if (sn.kind === 'episode') return 'series';
+  if (cache.loaded) {
+    var secs = catalogSectionIndex()[String(sn.id)];
+    if (secs) {
+      var only = null, count = 0;
+      for (var k in secs) { only = k; count++; }
+      if (count === 1) return only;
+    }
+  }
+  return storedSection(sn);
 }
-function secTabHtml(tab, label) {
-  return '<div class="btab focusable' + (browse.secTab === tab ? ' selected' : '') +
-    '" data-tab="' + tab + '">' + esc(label) + '</div>';
+/* the snap as a section grid renders it: when the catalog proves the
+   stored kind wrong, the tile carries the catalog's kind so opening
+   it and toggling its heart behave in the right section. Episode
+   snaps keep kind 'episode' — they play from their own stored URL. */
+function repairSnap(sn) {
+  if (sn.kind === 'episode') return sn;
+  var sec = snapSection(sn);
+  if (sec === storedSection(sn)) return sn;
+  var cp = {};
+  for (var k in sn) cp[k] = sn[k];
+  cp.kind = sec;
+  return cp;
 }
-function onSecTabClick() {
-  var tab = this.getAttribute('data-tab');
-  if (!tab) return;
-  if (tab === browse.secTab) { setFocus(this); return; }
-  browse.secTab = tab;
-  renderBrowse();
-  var tb = $('browse-tabs').querySelector('.btab[data-tab="' + tab + '"]');
-  if (tb) setFocus(tb);
+/* two stored snapshots are the same entry when their ids match AND
+   they belong to the same section (the catalog-repaired one), so a
+   legacy entry stored under a wrong kind is still found — and
+   removed — from the section it actually belongs to. Episodes share
+   the Series section with series items but live in their own id
+   namespace, so an episode entry never equals a series entry. */
+function sameSnapEntry(a, b) {
+  if (!a || !b) return false;
+  if (String(a.id) !== String(b.id)) return false;
+  if ((a.kind === 'episode') !== (b.kind === 'episode')) return false;
+  return snapSection(a) === snapSection(b);
+}
+/* ONLY the current section's entries, repaired — the one and only
+   source for the per-section Favorites / Recently Watched grids */
+function sectionSnaps(key) {
+  var out = [];
+  var arr = storeList(key);
+  for (var i = 0; i < arr.length; i++) {
+    if (snapSection(arr[i]) === browse.kind) out.push(repairSnap(arr[i]));
+  }
+  return out;
 }
 
 function renderBrowse() {
@@ -3405,16 +3479,18 @@ function renderBrowse() {
   var data = browseData();
   var sideEl = $('browse-side');
   var gridEl = $('browse-grid');
-  var tabsEl = $('browse-tabs');
   var prevFocus = focusedEl;
   if (!cache.loaded) {
     delete pagers['browse-grid'];
     sideEl.innerHTML = ''; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('loading')) + '</div>';
-    if (tabsEl) { tabsEl.className = 'browse-tabs'; tabsEl.innerHTML = ''; }
     return;
   }
   var fk = browseRestoreKey || ((activeScreen === 'screen-browse') ? focusKeyOf(prevFocus) : null);
   browseRestoreKey = null;
+  /* v1.3.9: the heart index is keyed by catalog-repaired section —
+     rebuild it now that this render may have more of the catalog
+     resident than the last one did (external servers fill staged) */
+  loadFavIndex();
   /* «رياضة» shortcut: once categories exist, jump to the first sports one */
   if (browse.pendingSport) {
     browse.pendingSport = false;
@@ -3463,23 +3539,19 @@ function renderBrowse() {
   var rows = sideEl.querySelectorAll('.side-row');
   for (var j = 0; j < rows.length; j++) rows[j].addEventListener('click', onSideRowClick);
 
-  /* v1.3.8 (item 5): Favorites / Recently Watched are separated BY
-     SECTION — section tabs (الكل / مباشر / أفلام / مسلسلات) above
-     the grid, so a live channel never surfaces inside Movies again
-     (the owner's exact complaint). Entering either view lands on
-     the CURRENT section's tab; «الكل» is one click away. This
-     supersedes both the 1.3.2 hard section filter on Favorites and
-     the 1.3.3 show-everything history. */
+  /* v1.3.9: the Favorites / Recently Watched repair pass is only as
+     good as the loaded catalog — on external servers the sections
+     fill category by category, so keep the staged fill running
+     while either view is open and re-render as it lands (the same
+     pattern search has always used). On our gateway everything is
+     already resident and this is a no-op. */
   if (v === 'favs' || v === 'history') {
-    if (!browse.secTab) browse.secTab = browse.kind;
-    tabsEl.className = 'browse-tabs open';
-    tabsEl.innerHTML = secTabHtml('all', t('side_all')) + secTabHtml('live', t('home_live')) +
-      secTabHtml('movies', t('home_movies')) + secTabHtml('series', t('home_series'));
-    var tbs = tabsEl.querySelectorAll('.btab');
-    for (var tbi = 0; tbi < tbs.length; tbi++) tbs[tbi].addEventListener('click', onSecTabClick);
-  } else {
-    tabsEl.className = 'browse-tabs';
-    tabsEl.innerHTML = '';
+    ['live', 'movies', 'series'].forEach(function (k) {
+      if (!cache.allLoaded[k]) ensureAllCats(k, function () {
+        if (activeScreen === 'screen-browse' &&
+            (browse.view === 'favs' || browse.view === 'history')) renderBrowse();
+      });
+    });
   }
 
   if (cache.loadError && v !== 'favs' && v !== 'history' && !data.items.length) {
@@ -3489,16 +3561,15 @@ function renderBrowse() {
     gridEl.innerHTML = gridErrorHtml();
     wireGridRetry(gridEl);
   } else if (v === 'favs') {
-    /* v1.3.8 (item 5): filtered by the section tab above — default
-       tab is the current section, «الكل» shows everything */
-    var favs = filterSnapsByTab(storeList(FAVS_KEY));
+    /* v1.3.9: THIS section's favorites only — the sidebar's own
+       «المفضلة» row, no tabs, no cross-section view anywhere */
+    var favs = sectionSnaps(FAVS_KEY);
     renderSnapTiles(gridEl, favs, 'favs');
     restoreGridState(gridEl, favs);
   } else if (v === 'history') {
-    /* v1.3.8 (item 5): same tab rule for Recently Watched — the
-       owner's «المشاهدة الاخيرة في مباشر جايب لي فيلم»: Live
-       history lives under the Live tab only, never inside Movies */
-    var histItems = filterSnapsByTab(storeList(HIST_KEY));
+    /* v1.3.9: THIS section's Recently Watched only — a series the
+       owner watched lives under Series, never inside Movies */
+    var histItems = sectionSnaps(HIST_KEY);
     renderSnapTiles(gridEl, histItems, 'history');
     restoreGridState(gridEl, histItems);
   } else if (v === 'latest') {
@@ -3552,9 +3623,6 @@ function onSideRowClick() {
   if (view === 'search') { openSearch(); return; }
   saveGridState($('browse-grid'));   /* remember where this grid was left */
   browse.view = view;
-  /* v1.3.8 (item 5): entering Favorites / Recently Watched lands on
-     the CURRENT section's tab every time */
-  if (view === 'favs' || view === 'history') browse.secTab = browse.kind;
   if (view === 'cat') browse.catId = this.getAttribute('data-cat');
   renderBrowse();
 }
@@ -3569,26 +3637,28 @@ var X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7 L17 17 M1
 function heartHtml(kind, id) {
   return '<div class="fav-heart focusable' + (isFav(kind, id) ? ' on' : '') + '" data-heart="1">' + HEART_SVG + '</div>';
 }
-/* v1.3.8 (items 9+11): ONE thumb renderer for every tile surface —
-   the fallback chain is: the server's image (unless its URL is a
-   known-generic placeholder) -> the bundled portrait when the item
-   is a dictionary person in a Quran/Music category -> the name
-   tile. A server image that FAILS mid-load walks the same chain via
-   window.tileImgErr. v1.3.5's rule stands: a real server icon is
-   always attempted first, shared URL or not. */
+/* ONE thumb renderer for every tile surface. v1.3.9 (item 3): for a
+   dictionary person (reciter/singer in a Quran/Music category) the
+   chain is: the BUNDLED PORTRAIT first -> the server's image (unless
+   its URL is a known-generic placeholder) -> the name tile. Every
+   other tile keeps: the server's image -> the name tile (a portrait
+   only exists for dictionary people, so nothing else changes). A
+   visible image that FAILS mid-load walks the rest of its chain via
+   window.tileImgErr. */
 function tileThumbHtml(rawImg, rawName, dispName, kind, catId) {
   var pUrl = kind === 'episode' ? '' : portraitUrlFor(rawName, kind, catId);
   var img = rawImg || '';
   if (img && GENERIC_ICON_RE.test(img)) img = '';
-  if (img) {
-    return '<img src="' + esc(img) + '" alt=""' +
-      (pUrl ? ' data-portrait="' + esc(pUrl) + '" onerror="tileImgErr(this)"'
-            : ' onerror="this.parentNode.classList.add(\'nt-on\');this.remove();"') + '>';
+  var chain = [];
+  if (pUrl) { chain.push(pUrl); if (img) chain.push(img); }
+  else if (img) { chain.push(img); }
+  if (!chain.length) {
+    return '<div class="nt-name' + nameSizeClass(dispName) + '">' + esc(dispName) + '</div>';
   }
-  if (pUrl) {
-    return '<img src="' + esc(pUrl) + '" alt="" onerror="this.parentNode.classList.add(\'nt-on\');this.remove();">';
+  if (chain.length === 1) {
+    return '<img src="' + esc(chain[0]) + '" alt="" onerror="this.parentNode.classList.add(\'nt-on\');this.remove();">';
   }
-  return '<div class="nt-name' + nameSizeClass(dispName) + '">' + esc(dispName) + '</div>';
+  return '<img src="' + esc(chain[0]) + '" alt="" data-next="' + esc(chain[1]) + '" onerror="tileImgErr(this)">';
 }
 function tileHtml(it, kind) {
   var isSeries = kind === 'series';
@@ -4077,7 +4147,8 @@ function removeHistoryEntry(kind, id) {
   var all = loadStore(HIST_KEY);
   var k = accountKey();
   var arr = Object.prototype.toString.call(all[k]) === '[object Array]' ? all[k] : [];
-  all[k] = arr.filter(function (s) { return !(s.kind === kind && String(s.id) === String(id)); });
+  var probe = { kind: kind, id: id };
+  all[k] = arr.filter(function (s) { return !sameSnapEntry(s, probe); });
   saveStore(HIST_KEY, all);
 }
 /* remove ONE tile from a pager grid in place: the pager's item array
