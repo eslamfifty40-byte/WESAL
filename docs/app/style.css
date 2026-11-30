@@ -214,7 +214,11 @@ html[dir="ltr"] .home-date { text-align: center; }
 }
 .hic-ico svg { width: 30px; height: 30px; }
 .hic-btn span { font-size: 15px; font-weight: 700; white-space: nowrap; }
-.home-main { height: calc(100% - 190px); margin-top: 12px; }
+/* v1.3.19 (addendum 5): 196px of the screen height is reserved
+   outside the hero — top bar 112 + margin 12 + the two-line
+   account block 66 + slack — so the footer lines fit at 1080p
+   without the hero ever pushing them off-screen */
+.home-main { height: calc(100% - 196px); margin-top: 12px; }
 .home-hero { display: flex; gap: 26px; height: 100%; min-height: 0; }
 .home-tile {
   position: relative; min-width: 0; cursor: pointer; color: #fff;
@@ -251,7 +255,25 @@ html[dir="ltr"] .ht-text { left: 26px; text-align: left; }
 .tile-label { font-size: 46px; font-weight: 800; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
 .hero-live .tile-label { font-size: 58px; }
 .ht-sub { margin-top: 2px; font-size: 19px; font-weight: 700; letter-spacing: 4px; color: rgba(255, 255, 255, 0.85); }
-.home-sidecol { flex: 0 0 302px; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+/* v1.3.19: the column is STRUCTURALLY pinned to its 1.3.15
+   footprint. In 1.3.16 it measured 302px only while the continue
+   pill was empty: «flex: 0 0 302px» alone does NOT pin a flex
+   item — its automatic minimum size is its MIN-CONTENT width,
+   and the continue label is white-space:nowrap, so a long title
+   («Demon Slayer: Kimetsu no Yaiba Infinity Castle») floored the
+   column at ~690px and squeezed the hero tiles (measured in real
+   Chrome, layout boxes: column 302 -> 689.6px, live tile
+   791.8 -> 576.5px, midcol tiles 630.2 -> 458px). Explicit
+   width + min-width + max-width at the same 302px leave content
+   no vote: the label ellipsizes INSIDE the fixed column and the
+   tiles keep their 1.3.15 size (live ~792px, midcol ~630px at
+   the 1920 stage) in every state. */
+.home-sidecol {
+  flex: 0 0 302px; width: 302px; min-width: 302px; max-width: 302px;
+  display: flex; flex-direction: column; gap: 16px; min-height: 0;
+  overflow: hidden;
+}
+.home-sidecol > * { min-width: 0; max-width: 100%; }
 /* v1.3.15 (item 2): the QR tile is a LIGHT card — on the owner's
    TV the code rendered invisible on the old dark tile (dark
    modules on navy). The white plate guarantees contrast for the
@@ -259,35 +281,58 @@ html[dir="ltr"] .ht-text { left: 26px; text-align: left; }
    line shows the short link as text, so the tile is never blank */
 .home-qr {
   background: #eef2f9; border: 2px solid #c9d4e8; border-radius: 16px;
-  padding: 16px 12px 12px; text-align: center;
+  padding: 12px 10px 10px; text-align: center;
+  /* v1.3.19: the QR tile is the column's shock absorber — if the
+     column's content ever totals more than the hero height (the
+     owner's TV: the history pill painted OVER the expiry footer),
+     this tile shrinks and clips internally instead of the column
+     spilling past its box onto the footer strip */
+  flex: 0 1 auto; min-height: 0; overflow: hidden;
 }
 .home-qr .qr-img { margin: 0 auto; background: #fff; }
-.home-qr .qr-caption { white-space: normal; font-size: 17px; line-height: 1.35; color: #22314f; margin-top: 10px; }
+/* v1.3.19 (addendum 8): the HOME download code is a real 200px —
+   the reference tile's code is ~190–210px on the 1920 canvas,
+   big enough to scan from the sofa. Home-scoped !important: the
+   global img.qr-img rule (144px, the forms/accounts size) stays
+   untouched, and if this rule ever failed the <img> attributes
+   still hold the code at 144px. */
+.home-qr img.qr-img {
+  width: 200px !important; height: 200px !important;
+  max-width: 200px !important; max-height: 200px !important;
+}
+.home-qr .qr-caption { white-space: normal; font-size: 16px; line-height: 1.35; color: #22314f; margin-top: 8px; }
 .home-qr .qr-fallback {
-  width: 144px; height: 144px; margin: 0 auto; background: #fff;
+  width: 200px; height: 200px; margin: 0 auto; background: #fff;
   border: 2px solid #22314f; border-radius: 14px;
   display: flex; align-items: center; justify-content: center;
   font-size: 21px; font-weight: 800; color: #22314f; direction: ltr;
   word-break: break-all; padding: 8px; box-sizing: border-box;
 }
+/* v1.3.19: the pills are COMPACT again (the owner's word: «زغرهم
+   لي») — tighter padding and type than 1.3.16, and flex-fixed so
+   they never stretch or spill: the column clips at its own box
+   (see .home-sidecol) and the footer strip below stays clear */
 .home-pill {
-  padding: 15px 20px; text-align: center;
-  font-size: 24px; font-weight: 700; color: #e7edf8; cursor: pointer;
+  flex: 0 0 auto; min-width: 0; overflow: hidden;
+  padding: 12px 16px; text-align: center;
+  font-size: 22px; font-weight: 700; color: #e7edf8; cursor: pointer;
   background: #1a2745; border: 2px solid #2b3a5c; border-radius: 999px;
 }
 .home-continue { border-radius: 16px; background: #16233f; }
 /* v1.3.16: WhatsApp contact pill — always visible under the
    continue pill; deep-green plate so it reads as WhatsApp at a
    glance while staying in the column's dark palette */
-.home-whatsapp { border-radius: 16px; background: #0f2e1d; border-color: #1f7a44; }
-.home-whatsapp .wa-label { font-size: 22px; }
-.home-whatsapp .wa-number { margin-top: 4px; font-size: 27px; font-weight: 800; color: #4ade80; letter-spacing: 1px; }
+/* v1.3.19 (addendum 7): cursor:default — it is a display label,
+   not a control (the generic .home-pill pointer does not apply) */
+.home-whatsapp { border-radius: 16px; background: #0f2e1d; border-color: #1f7a44; cursor: default; }
+.home-whatsapp .wa-label { font-size: 20px; }
+.home-whatsapp .wa-number { margin-top: 2px; font-size: 24px; font-weight: 800; color: #4ade80; letter-spacing: 1px; }
 /* v1.3.16 (addendum 5): the accounts list's own top row carrying
    its visible «رجوع» pill, above the brand/QR header */
 .accounts-toprow { display: flex; margin-bottom: 12px; }
 html[dir="rtl"] .home-continue { text-align: right; }
 html[dir="ltr"] .home-continue { text-align: left; }
-#home-continue-label { font-size: 22px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#home-continue-label { font-size: 21px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .continue-track {
   position: relative; height: 10px; margin-top: 10px;
   background: rgba(255, 255, 255, 0.16); border-radius: 999px; overflow: hidden;
@@ -298,10 +343,25 @@ html[dir="ltr"] .home-continue { text-align: left; }
 }
 html[dir="rtl"] #home-continue-fill { right: 0; }
 html[dir="ltr"] #home-continue-fill { left: 0; }
+/* v1.3.19 (addendum 5, the owner's final word on this): the
+   bottom account block is TWO STACKED LINES with clear spacing —
+   line 1 «الحساب: X», line 2 directly under it «تاريخ الانتهاء:
+   …» — packed at the inline-start under the TILES, and margined
+   clear of the side column's 302px + the hero gap so neither
+   line can ever reach under the column or a pill. (The old
+   space-between footer parked the expiry alone at the far end,
+   directly under the column, where the history pill painted
+   over it.) The block is funded in the layout budget below
+   (.home-main gives it 6px), so both lines are ALWAYS fully
+   visible when Home opens — nothing clipped, nothing stuck
+   together. */
 .home-footer {
-  display: flex; justify-content: space-between; align-items: center;
-  height: 54px; font-size: 25px; color: #9fb2d0;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  font-size: 24px; line-height: 1.25; color: #9fb2d0;
 }
+html[dir="rtl"] .home-footer { margin-left: 328px; }
+html[dir="ltr"] .home-footer { margin-right: 328px; }
+#home-account, #home-expire { white-space: nowrap; }
 /* ---------- section picker dialog (v1.3.14) ---------- */
 .pick-list { display: flex; flex-direction: column; gap: 12px; min-width: 340px; }
 .pick-opt {
@@ -379,32 +439,37 @@ html[dir="ltr"] .topbar .back-btn { left: 0; }
    two full poster rows (plus a peek of the third) at 720p. */
 #screen-browse { padding-top: 36px; padding-bottom: 30px; }
 #screen-browse.active { display: flex; flex-direction: column; }
-/* v1.3.16 (addenda 11a + 12b): the section bar IS the header —
-   back pill, title, account chip, then the search box + sort
-   toggle grouped at the far side, all in-flow flex children of
-   the padded bar, so nothing can clip at the screen edge */
-#browse-bar .bar-title { flex: 0 1 auto; }
-.bar-account {
-  display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0;
-  padding: 6px 14px; border-radius: 999px;
-  background: rgba(10, 16, 30, 0.30); border: 2px solid rgba(255, 255, 255, 0.35);
+/* v1.3.19: the section header — the owner's reference-photo
+   composition on the plain dark background, NO gradient bar.
+   Three zones in one flex row: the «رجوع» pill (the generic
+   .bar-back, unchanged) + the «Wesal TV» brand as plain header
+   text at the inline-start; the view title centered on the row's
+   full width (flex:1, nowrap, NO ellipsis — «كل حاجة تبقى
+   باينة»); and at the far side a SMALL pill-sized search box
+   with the sort toggle beside it. Both end zones are flex-fixed,
+   so the sort chip can never be pushed off the screen edge (the
+   1.3.16 clipped-«الافتراضي» photo), and the account name never
+   appears here — the brand is the program's own name. */
+#browse-head { display: flex; align-items: center; gap: 22px; flex: 0 0 auto; margin-bottom: 14px; }
+.bh-brand {
+  flex: 0 0 auto; font-size: 34px; font-weight: 800; letter-spacing: 1px;
+  color: #fff; white-space: nowrap;
 }
-.bar-account-ico { width: 34px; height: 34px; border-radius: 9px; flex: 0 0 auto; }
-#browse-account-name {
-  font-size: 22px; font-weight: 700; color: #fff; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; max-width: 320px;
+.bh-brand span { color: #8b5cf6; }
+.browse-head-title {
+  flex: 1 1 auto; min-width: 0; text-align: center;
+  font-size: 36px; font-weight: 800; color: #fff; white-space: nowrap;
 }
-.bar-spacer { flex: 1 1 auto; }
+.browse-head-end { display: flex; align-items: center; gap: 16px; flex: 0 0 auto; }
 #browse-search {
-  flex: 0 1 430px; height: 54px; font-size: 23px; min-width: 140px;
-  background: rgba(10, 16, 30, 0.35); border-color: rgba(255, 255, 255, 0.45); color: #fff;
+  flex: 0 0 250px; width: 250px; height: 52px; font-size: 22px; border-radius: 999px;
 }
 html[dir="rtl"] #browse-search { text-align: right; }
 html[dir="ltr"] #browse-search { text-align: left; }
 .browse-sort {
   flex: 0 0 auto; padding: 13px 28px; white-space: nowrap;
-  font-size: 23px; font-weight: 700; color: #fff; text-align: center;
-  background: rgba(10, 16, 30, 0.35); border: 2px solid rgba(255, 255, 255, 0.45); border-radius: 999px; cursor: pointer;
+  font-size: 23px; font-weight: 700; color: #e7edf8; text-align: center;
+  background: #1a2745; border: 2px solid #2b3a5c; border-radius: 999px; cursor: pointer;
 }
 .browse-body { flex: 1; display: flex; gap: 22px; margin-top: 16px; min-height: 0; }
 /* The sidebar scrolls internally (a flex child with min-height:0).
@@ -1138,3 +1203,176 @@ html[dir="ltr"] .mini-x { left: 8px; }
 .lang-dot { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #7e90b5; }
 .lang-opt.current .lang-dot { background: #a78bfa; border-color: #a78bfa; }
 .danger-btn { background: linear-gradient(90deg, #b91c1c, #7f1d1d); border-color: transparent; }
+
+/* ================= v1.3.19: PORTRAIT PHONES (touch only) =================
+   The owner's portrait screenshots: with the 1920 canvas fitted
+   (or not) the phone-portrait app was unusable — giant cropped
+   tiles, the clock off-screen, content cut. In portrait the touch
+   viewport is the REAL device width (see applyTouchViewport) and
+   this block re-lays every screen at that width: single-column
+   home, 2-column grids, stacked detail/forms, wrapped headers.
+   EVERY rule is scoped html.touch inside (orientation: portrait):
+   the TV (never .touch, always landscape) and landscape phones
+   (orientation gate) keep the canvas layout byte-for-byte. */
+@media (orientation: portrait) {
+  html.touch .screen { padding: 20px 16px 24px; }
+  html.touch .player-screen { padding: 0; }
+  html.touch #screen-browse { padding-top: 20px; padding-bottom: 16px; }
+  html.touch #screen-add-account, html.touch #screen-edit-account { padding-top: 20px; padding-bottom: 20px; }
+
+  /* ----- splash / login ----- */
+  html.touch .logo-text { font-size: 52px; }
+  html.touch .login-box { width: 100%; }
+  html.touch .big-btn { width: 100%; max-width: 340px; }
+
+  /* ----- home: one column, everything reachable by scrolling ----- */
+  html.touch #screen-home { overflow-y: auto; }
+  html.touch .home-topbar { flex-wrap: wrap; height: auto; gap: 10px 14px; }
+  html.touch .home-logo { width: 44px; height: 44px; border-radius: 10px; }
+  html.touch .home-brand-row .brand { font-size: 29px; }
+  html.touch .home-greet { font-size: 15px; margin-top: 4px; white-space: normal; }
+  html.touch .home-top-center { order: 3; flex: 1 1 100%; padding-top: 2px; }
+  html.touch .home-clock { font-size: 25px; }
+  html.touch .home-date { font-size: 14px; margin-top: 2px; }
+  html.touch .home-icons { gap: 8px; }
+  html.touch .hic-ico { width: 44px; height: 44px; }
+  html.touch .hic-ico svg { width: 24px; height: 24px; }
+  html.touch .hic-btn { padding: 2px 4px; }
+  html.touch .hic-btn span { font-size: 11px; }
+  html.touch .home-main { height: auto; margin-top: 10px; }
+  html.touch .home-hero { flex-direction: column; height: auto; gap: 14px; }
+  html.touch .home-tile { flex: none; width: 100%; height: 200px; border-radius: 16px; }
+  html.touch .home-midcol { flex: none; gap: 14px; }
+  html.touch .home-midcol .home-tile { flex: none; height: 200px; }
+  html.touch .tile-label { font-size: 30px; }
+  html.touch .hero-live .tile-label { font-size: 32px; }
+  html.touch .ht-sub { font-size: 12px; letter-spacing: 3px; }
+  html.touch .ht-text { bottom: 14px; }
+  html[dir="rtl"].touch .ht-text { right: 16px; }
+  html[dir="ltr"].touch .ht-text { left: 16px; }
+  html.touch .home-sidecol {
+    flex: none; width: 100%; min-width: 0; max-width: none; overflow: visible; gap: 12px;
+  }
+  html.touch .home-footer { font-size: 17px; gap: 4px; margin-top: 14px; }
+  html[dir="rtl"].touch .home-footer { margin-left: 0; }
+  html[dir="ltr"].touch .home-footer { margin-right: 0; }
+
+  /* ----- section header: brand row, title on its own line ----- */
+  html.touch #browse-head { flex-wrap: wrap; gap: 10px 12px; margin-bottom: 10px; }
+  html.touch .bh-brand { font-size: 24px; }
+  html.touch #browse-head .bar-back { padding: 8px 18px; font-size: 19px; }
+  html.touch .browse-head-title { order: 3; flex: 1 1 100%; font-size: 26px; }
+  html.touch .browse-head-end { flex: 1 1 auto; gap: 10px; }
+  html.touch #browse-search { flex: 1 1 auto; width: auto; height: 46px; font-size: 19px; }
+  html.touch .browse-sort { padding: 10px 16px; font-size: 18px; }
+
+  /* ----- browse: sidebar becomes a top strip, grid 2 columns ----- */
+  html.touch .browse-body { flex-direction: column; gap: 10px; margin-top: 4px; }
+  html.touch .side-pane { flex: 0 0 auto; width: 100%; }
+  html.touch .sidebar { max-height: 178px; padding: 2px 2px 8px; }
+  html.touch .side-row { padding: 10px 14px; font-size: 19px; margin-bottom: 8px; }
+  html.touch .side-count { font-size: 15px; padding: 1px 9px; }
+  html.touch .grid-pane { flex: 1 1 auto; width: 100%; }
+  html.touch .grid-wrap { padding: 6px 2px 20px; }
+  html.touch .tile { width: calc((100% - 28px) * 0.5); border-radius: 10px; }
+  html.touch .tile .tname { font-size: 15px; height: 52px; padding: 5px 4px 6px; }
+  html.touch .tile .nt-name { font-size: 16px; padding: 0 40px; }
+  html.touch .grid-msg { font-size: 21px; margin-top: 40px; }
+  html.touch .grid-retry { width: 240px; font-size: 20px; }
+
+  /* ----- episodes ----- */
+  html.touch .section-bar { height: 58px; padding: 0 12px; gap: 10px; border-radius: 10px; }
+  html.touch .bar-title { font-size: 24px; }
+  html.touch .bar-back { padding: 8px 16px; font-size: 18px; }
+  html.touch .bar-status { font-size: 14px; }
+  html[dir="rtl"].touch .bar-status { left: 12px; }
+  html[dir="ltr"].touch .bar-status { right: 12px; }
+  html.touch .ep-row { padding: 13px 14px; margin-bottom: 12px; }
+  html.touch .ep-num { width: 44px; height: 44px; line-height: 44px; font-size: 19px; }
+  html[dir="rtl"].touch .ep-num { margin-left: 14px; }
+  html[dir="ltr"].touch .ep-num { margin-right: 14px; }
+  html.touch .ep-name { font-size: 20px; }
+  html.touch .season-count { font-size: 16px; }
+
+  /* ----- search ----- */
+  html.touch .topbar { height: auto; flex-wrap: wrap; gap: 10px; }
+  html.touch .brand-sm { font-size: 27px; }
+  html.touch .search-row { flex-wrap: wrap; gap: 12px; margin: 4px 0 16px; }
+  html.touch .search-row .field { height: 52px; font-size: 20px; }
+  html.touch .small-btn { height: 54px; line-height: 54px; font-size: 20px; padding: 0 22px; }
+
+  /* ----- settings: menu stacks above the options ----- */
+  html.touch .settings-body { flex-direction: column; gap: 12px; margin-top: 12px; }
+  html.touch .set-side { flex: 0 0 auto; width: 100%; }
+  html.touch .set-main { flex: 1 1 auto; min-height: 0; width: 100%; }
+  html.touch .set-opt, html.touch .set-row { padding: 14px 16px; margin-bottom: 10px; }
+  html.touch .set-opt .opt-label, html.touch .set-key, html.touch .set-val { font-size: 19px; }
+  html.touch .set-opt .opt-val { font-size: 18px; }
+  html.touch .set-group { font-size: 17px; }
+  html.touch .cred-toggle { height: 54px; line-height: 54px; font-size: 20px; }
+
+  /* ----- accounts ----- */
+  html.touch .accounts-head { max-height: none; }
+  html.touch .accounts-head .logo-text { font-size: 42px; }
+  html.touch .accounts-head .qr-img {
+    width: 92px !important; height: 92px !important; max-width: 92px !important; max-height: 92px !important;
+  }
+  html.touch .accounts-list { width: 100%; max-width: 100%; }
+  html.touch .acc-row { padding: 14px 16px; margin-bottom: 12px; }
+  html.touch .acc-name { font-size: 23px; }
+  html.touch .acc-host { font-size: 16px; }
+  html.touch .acc-del { padding: 8px 16px; font-size: 18px; }
+
+  /* ----- add / edit account forms ----- */
+  html.touch .form-topbar { height: auto; flex-wrap: wrap; gap: 8px; }
+  html.touch .form-logo { width: 58px; height: 58px; border-radius: 12px; }
+  html.touch .form-topbar .qr-img {
+    width: 92px !important; height: 92px !important; max-width: 92px !important; max-height: 92px !important;
+  }
+  html.touch .form-app-title { font-size: 29px; }
+  html.touch .form-box .login-sub { font-size: 19px; }
+  html.touch #screen-add-account .field, html.touch #screen-edit-account .field { height: 52px; font-size: 21px; }
+  html.touch .combo-opt .opt-label { font-size: 20px; }
+  html.touch .combo-opt .opt-url { font-size: 15px; }
+
+  /* ----- detail: poster stacks above the info ----- */
+  html.touch #screen-detail { overflow-y: auto; }
+  html.touch .detail-body { padding: 20px 16px 28px; height: auto; }
+  html.touch .detail-posterbox { position: relative; top: auto; width: 200px; margin: 0 auto 16px; }
+  html[dir="rtl"].touch .detail-posterbox { right: auto; }
+  html[dir="ltr"].touch .detail-posterbox { left: auto; }
+  html.touch .detail-poster, html.touch .detail-poster-nt { width: 200px; height: 300px; }
+  html.touch .detail-info { height: auto; overflow: visible; }
+  html[dir="rtl"].touch .detail-info { margin-right: 0; }
+  html[dir="ltr"].touch .detail-info { margin-left: 0; }
+  html.touch .detail-title { font-size: 31px; }
+  html.touch .detail-chip { height: 36px; font-size: 16px; padding: 0 11px; }
+  html.touch .detail-line { font-size: 19px; margin-top: 12px; }
+  html.touch .detail-plot { font-size: 19px; flex: none; overflow: visible; margin-top: 14px; }
+  html.touch .detail-btns { margin-top: 20px; gap: 12px; }
+  html.touch .detail-btns .small-btn { height: 54px; line-height: 54px; }
+
+  /* ----- player: bar wraps, title clears the back chip ----- */
+  html.touch .player-title { top: 66px; left: 12px; right: 12px; font-size: 18px; padding: 8px 14px; }
+  html.touch .player-back { top: 12px; }
+  html[dir="rtl"].touch .player-back { right: 12px; }
+  html[dir="ltr"].touch .player-back { left: 12px; }
+  html.touch .player-bar { flex-wrap: wrap; gap: 6px; padding: 8px; }
+  html.touch .pb-btn { padding: 8px 12px; font-size: 18px; }
+  html.touch .player-status {
+    left: 16px; right: 16px; bottom: 150px; transform: none;
+    font-size: 18px; white-space: normal; text-align: center; padding: 12px 18px;
+  }
+  html.touch .player-hint {
+    left: 16px; right: 16px; bottom: 210px; transform: none;
+    font-size: 16px; white-space: normal; text-align: center; padding: 10px 16px;
+  }
+  html.touch .player-retry { font-size: 20px; padding: 12px 26px; }
+
+  /* ----- dialogs ----- */
+  html.touch .dialog-box { max-width: 94vw; padding: 28px 22px; }
+  html.touch .dialog-text { font-size: 23px; margin-bottom: 22px; }
+  html.touch .dialog-btn { width: 140px; height: 56px; line-height: 56px; font-size: 21px; }
+  html.touch .lang-list { min-width: 0; }
+  html.touch .lang-opt { font-size: 20px; padding: 11px 16px; }
+}

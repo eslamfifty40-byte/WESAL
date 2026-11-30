@@ -69,6 +69,7 @@ ar: {
   season: 'الموسم ', ep_count_suffix: ' حلقة',
   eps_loading: 'جاري تحميل الحلقات…', eps_error: 'تعذر تحميل الحلقات — تحقق من الاتصال',
   search_ph: 'اكتب اسم قناة أو فيلم أو مسلسل…',
+  search_here: 'ابحث هنا…',
   search_prompt: 'اكتب كلمة للبحث في القنوات والأفلام والمسلسلات',
   search_loading: 'جاري تحميل القوائم…', search_partial: 'البحث شغال في الأقسام المحمّلة بس — افتح «الكل» عشان يتحمّل الباقي', no_results: 'لا توجد نتائج مطابقة',
   no_saved_yet: 'لا توجد حسابات محفوظة بعد',
@@ -135,6 +136,7 @@ en: {
   season: 'Season ', ep_count_suffix: ' episodes',
   eps_loading: 'Loading episodes…', eps_error: 'Could not load episodes — check your connection',
   search_ph: 'Type a channel, movie or series name…',
+  search_here: 'Search here…',
   search_prompt: 'Type to search channels, movies and series',
   search_loading: 'Loading lists…', search_partial: 'Searching loaded sections only — open “All” to load the rest', no_results: 'No matching results',
   no_saved_yet: 'No saved accounts yet',
@@ -201,6 +203,7 @@ fr: {
   season: 'Saison ', ep_count_suffix: ' épisodes',
   eps_loading: 'Chargement des épisodes…', eps_error: 'Impossible de charger les épisodes — vérifiez la connexion',
   search_ph: 'Tapez le nom d’une chaîne, d’un film ou d’une série…',
+  search_here: 'Rechercher ici…',
   search_prompt: 'Tapez un mot pour rechercher parmi les chaînes, films et séries',
   search_loading: 'Chargement des listes…', search_partial: 'Recherche dans les sections déjà chargées — ouvrez « Tout » pour charger le reste',
   no_results: 'Aucun résultat', no_saved_yet: 'Aucun compte enregistré pour le moment',
@@ -267,6 +270,7 @@ it: {
   season: 'Stagione ', ep_count_suffix: ' episodi',
   eps_loading: 'Caricamento episodi…', eps_error: 'Impossibile caricare gli episodi — controlla la connessione',
   search_ph: 'Scrivi il nome di un canale, film o serie…',
+  search_here: 'Cerca qui…',
   search_prompt: 'Scrivi una parola per cercare tra canali, film e serie',
   search_loading: 'Caricamento elenchi…', search_partial: 'Ricerca solo nelle sezioni già caricate — apri «Tutto» per caricare il resto',
   no_results: 'Nessun risultato', no_saved_yet: 'Nessun account salvato',
@@ -333,6 +337,7 @@ hi: {
   season: 'सीज़न ', ep_count_suffix: ' एपिसोड',
   eps_loading: 'एपिसोड लोड हो रहे हैं…', eps_error: 'एपिसोड लोड नहीं हो सके — कनेक्शन जाँचें',
   search_ph: 'चैनल, फ़िल्म या सीरीज़ का नाम लिखें…',
+  search_here: 'यहाँ खोजें…',
   search_prompt: 'चैनल, फ़िल्में और सीरीज़ खोजने के लिए लिखें',
   search_loading: 'सूचियाँ लोड हो रही हैं…', search_partial: 'सिर्फ़ लोड हुए हिस्सों में खोज हो रही है — बाक़ी के लिए "सभी" खोलें', no_results: 'कोई मेल खाता परिणाम नहीं',
   no_saved_yet: 'अभी कोई अकाउंट सेव नहीं है',
@@ -398,6 +403,7 @@ es: {
   season: 'Temporada ', ep_count_suffix: ' episodios',
   eps_loading: 'Cargando episodios…', eps_error: 'No se pudieron cargar los episodios — comprueba la conexión',
   search_ph: 'Escribe el nombre de un canal, película o serie…',
+  search_here: 'Buscar aquí…',
   search_prompt: 'Escribe una palabra para buscar entre canales, películas y series',
   search_loading: 'Cargando listas…', search_partial: 'La búsqueda solo cubre las secciones cargadas — abre «Todo» para cargar el resto', no_results: 'Sin resultados',
   no_saved_yet: 'Aún no hay cuentas guardadas',
@@ -464,6 +470,7 @@ de: {
   season: 'Staffel ', ep_count_suffix: ' Folgen',
   eps_loading: 'Folgen werden geladen…', eps_error: 'Folgen konnten nicht geladen werden — prüfe die Verbindung',
   search_ph: 'Name eines Senders, Films oder einer Serie eingeben…',
+  search_here: 'Hier suchen…',
   search_prompt: 'Ein Wort eingeben, um Sender, Filme und Serien zu durchsuchen',
   search_loading: 'Listen werden geladen…', search_partial: 'Es werden nur geladene Bereiche durchsucht — öffne „Alle“, um den Rest zu laden', no_results: 'Keine Treffer',
   no_saved_yet: 'Noch keine Konten gespeichert',
@@ -530,6 +537,7 @@ tr: {
   season: 'Sezon ', ep_count_suffix: ' bölüm',
   eps_loading: 'Bölümler yükleniyor…', eps_error: 'Bölümler yüklenemedi — bağlantıyı kontrol edin',
   search_ph: 'Bir kanal, film veya dizi adı yazın…',
+  search_here: 'Buradan ara…',
   search_prompt: 'Kanallarda, filmlerde ve dizilerde aramak için bir kelime yazın',
   search_loading: 'Listeler yükleniyor…', search_partial: 'Arama yalnızca yüklü bölümlerde yapılıyor — kalanını yüklemek için «Tümü»nü açın', no_results: 'Sonuç yok',
   no_saved_yet: 'Henüz kayıtlı hesap yok',
@@ -596,6 +604,7 @@ ru: {
   season: 'Сезон ', ep_count_suffix: ' серий',
   eps_loading: 'Загрузка серий…', eps_error: 'Не удалось загрузить серии — проверьте соединение',
   search_ph: 'Введите название канала, фильма или сериала…',
+  search_here: 'Искать здесь…',
   search_prompt: 'Введите слово для поиска по каналам, фильмам и сериалам',
   search_loading: 'Загрузка списков…', search_partial: 'Поиск идёт только по загруженным разделам — откройте «Всё», чтобы загрузить остальные', no_results: 'Нет совпадений',
   no_saved_yet: 'Пока нет сохранённых аккаунтов',
@@ -662,6 +671,7 @@ pt: {
   season: 'Temporada ', ep_count_suffix: ' episódios',
   eps_loading: 'A carregar episódios…', eps_error: 'Não foi possível carregar os episódios — verifique a ligação',
   search_ph: 'Escreva o nome de um canal, filme ou série…',
+  search_here: 'Pesquisar aqui…',
   search_prompt: 'Escreva uma palavra para pesquisar canais, filmes e séries',
   search_loading: 'A carregar listas…', search_partial: 'A pesquisa cobre apenas as secções carregadas — abra «Tudo» para carregar o resto', no_results: 'Sem resultados',
   no_saved_yet: 'Ainda não há contas guardadas',
@@ -729,6 +739,7 @@ ur: {
   season: 'سیزن ', ep_count_suffix: ' اقساط',
   eps_loading: 'اقساط لوڈ ہو رہی ہیں…', eps_error: 'اقساط لوڈ نہیں ہو سکیں — کنکشن چیک کریں',
   search_ph: 'چینل، فلم یا سیریز کا نام لکھیں…',
+  search_here: 'یہاں تلاش کریں…',
   search_prompt: 'چینلز، فلموں اور سیریز میں تلاش کے لیے ایک لفظ لکھیں',
   search_loading: 'فہرستیں لوڈ ہو رہی ہیں…', search_partial: 'تلاش صرف لوڈ شدہ حصوں میں ہو رہی ہے — باقی کے لیے «تمام» کھولیں', no_results: 'کوئی نتیجہ نہیں',
   no_saved_yet: 'ابھی کوئی اکاؤنٹ محفوظ نہیں',
@@ -795,6 +806,7 @@ zh: {
   season: '第 ', ep_count_suffix: ' 集',
   eps_loading: '正在加载剧集…', eps_error: '无法加载剧集 — 请检查连接',
   search_ph: '输入频道、电影或剧集名称…',
+  search_here: '在此搜索…',
   search_prompt: '输入关键词搜索频道、电影和剧集',
   search_loading: '正在加载列表…', search_partial: '仅搜索已加载的部分 — 打开「全部」加载其余内容', no_results: '没有匹配的结果',
   no_saved_yet: '尚未保存任何账户',
@@ -861,6 +873,7 @@ ja: {
   season: 'シーズン ', ep_count_suffix: ' 話',
   eps_loading: 'エピソードを読み込み中…', eps_error: 'エピソードを読み込めませんでした — 接続を確認してください',
   search_ph: 'チャンネル、映画、シリーズの名前を入力…',
+  search_here: 'ここで検索…',
   search_prompt: 'チャンネル、映画、シリーズを検索する語句を入力',
   search_loading: 'リストを読み込み中…', search_partial: '読み込み済みのセクションのみ検索しています — 残りを読み込むには「すべて」を開いてください', no_results: '一致する結果がありません',
   no_saved_yet: '保存されたアカウントはまだありません',
@@ -927,6 +940,7 @@ ko: {
   season: '시즌 ', ep_count_suffix: '개 에피소드',
   eps_loading: '에피소드 로딩 중…', eps_error: '에피소드를 불러올 수 없습니다 — 연결을 확인하세요',
   search_ph: '채널, 영화 또는 시리즈 이름을 입력하세요…',
+  search_here: '여기서 검색…',
   search_prompt: '채널, 영화, 시리즈를 검색할 단어를 입력하세요',
   search_loading: '목록 로딩 중…', search_partial: '로드된 섹션에서만 검색 중입니다 — 나머지를 로드하려면 «전체»를 여세요', no_results: '일치하는 결과 없음',
   no_saved_yet: '아직 저장된 계정이 없습니다',
@@ -993,6 +1007,7 @@ id: {
   season: 'Musim ', ep_count_suffix: ' episode',
   eps_loading: 'Memuat episode…', eps_error: 'Tidak dapat memuat episode — periksa koneksi',
   search_ph: 'Ketik nama saluran, film, atau serial…',
+  search_here: 'Cari di sini…',
   search_prompt: 'Ketik kata untuk mencari saluran, film, dan serial',
   search_loading: 'Memuat daftar…', search_partial: 'Pencarian hanya mencakup bagian yang sudah dimuat — buka «Semua» untuk memuat sisanya', no_results: 'Tidak ada hasil',
   no_saved_yet: 'Belum ada akun tersimpan',
@@ -1060,6 +1075,7 @@ vi: {
   season: 'Mùa ', ep_count_suffix: ' tập',
   eps_loading: 'Đang tải các tập…', eps_error: 'Không tải được các tập — kiểm tra kết nối',
   search_ph: 'Nhập tên kênh, phim hoặc phim bộ…',
+  search_here: 'Tìm kiếm tại đây…',
   search_prompt: 'Nhập một từ để tìm kênh, phim và phim bộ',
   search_loading: 'Đang tải danh sách…', search_partial: 'Tìm kiếm chỉ trong các mục đã tải — mở «Tất cả» để tải phần còn lại', no_results: 'Không có kết quả',
   no_saved_yet: 'Chưa có tài khoản đã lưu',
@@ -1126,6 +1142,7 @@ th: {
   season: 'ซีซัน ', ep_count_suffix: ' ตอน',
   eps_loading: 'กำลังโหลดตอน…', eps_error: 'โหลดตอนไม่ได้ — ตรวจสอบการเชื่อมต่อ',
   search_ph: 'พิมพ์ชื่อช่อง ภาพยนตร์ หรือซีรีส์…',
+  search_here: 'ค้นหาที่นี่…',
   search_prompt: 'พิมพ์คำเพื่อค้นหาช่อง ภาพยนตร์ และซีรีส์',
   search_loading: 'กำลังโหลดรายการ…', search_partial: 'ค้นหาเฉพาะส่วนที่โหลดแล้ว — เปิด «ทั้งหมด» เพื่อโหลดส่วนที่เหลือ', no_results: 'ไม่พบผลลัพธ์',
   no_saved_yet: 'ยังไม่มีบัญชีที่บันทึกไว้',
@@ -1192,6 +1209,7 @@ pl: {
   season: 'Sezon ', ep_count_suffix: ' odcinków',
   eps_loading: 'Wczytywanie odcinków…', eps_error: 'Nie udało się wczytać odcinków — sprawdź połączenie',
   search_ph: 'Wpisz nazwę kanału, filmu lub serialu…',
+  search_here: 'Szukaj tutaj…',
   search_prompt: 'Wpisz słowo, aby przeszukać kanały, filmy i seriale',
   search_loading: 'Wczytywanie list…', search_partial: 'Przeszukiwane są tylko wczytane sekcje — otwórz „Wszystkie”, aby wczytać resztę', no_results: 'Brak wyników',
   no_saved_yet: 'Brak zapisanych kont',
@@ -1258,6 +1276,7 @@ nl: {
   season: 'Seizoen ', ep_count_suffix: ' afleveringen',
   eps_loading: 'Afleveringen laden…', eps_error: 'Kon de afleveringen niet laden — controleer de verbinding',
   search_ph: 'Typ de naam van een kanaal, film of serie…',
+  search_here: 'Zoek hier…',
   search_prompt: 'Typ een woord om kanalen, films en series te doorzoeken',
   search_loading: 'Lijsten laden…', search_partial: 'Er wordt alleen in geladen secties gezocht — open „Alles” om de rest te laden', no_results: 'Geen resultaten',
   no_saved_yet: 'Nog geen accounts opgeslagen',
@@ -1324,6 +1343,7 @@ sv: {
   season: 'Säsong ', ep_count_suffix: ' avsnitt',
   eps_loading: 'Laddar avsnitt…', eps_error: 'Kunde inte ladda avsnitten — kontrollera anslutningen',
   search_ph: 'Skriv namnet på en kanal, film eller serie…',
+  search_here: 'Sök här…',
   search_prompt: 'Skriv ett ord för att söka bland kanaler, filmer och serier',
   search_loading: 'Laddar listor…', search_partial: 'Söker bara i laddade avsnitt — öppna ”Alla” för att ladda resten', no_results: 'Inga träffar',
   no_saved_yet: 'Inga sparade konton ännu',
@@ -1391,6 +1411,7 @@ uk: {
   season: 'Сезон ', ep_count_suffix: ' серій',
   eps_loading: 'Завантаження серій…', eps_error: 'Не вдалося завантажити серії — перевірте з’єднання',
   search_ph: 'Введіть назву каналу, фільму або серіалу…',
+  search_here: 'Шукати тут…',
   search_prompt: 'Введіть слово для пошуку каналів, фільмів і серіалів',
   search_loading: 'Завантаження списків…', search_partial: 'Пошук лише в завантажених розділах — відкрийте «Усе», щоб завантажити решту', no_results: 'Немає збігів',
   no_saved_yet: 'Ще немає збережених записів',
@@ -1457,6 +1478,7 @@ el: {
   season: 'Σεζόν ', ep_count_suffix: ' επεισόδια',
   eps_loading: 'Φόρτωση επεισοδίων…', eps_error: 'Δεν ήταν δυνατή η φόρτωση επεισοδίων — ελέγξτε τη σύνδεση',
   search_ph: 'Πληκτρολογήστε όνομα καναλιού, ταινίας ή σειράς…',
+  search_here: 'Αναζήτηση εδώ…',
   search_prompt: 'Πληκτρολογήστε μια λέξη για αναζήτηση σε κανάλια, ταινίες και σειρές',
   search_loading: 'Φόρτωση λιστών…', search_partial: 'Η αναζήτηση καλύπτει μόνο τις φορτωμένες ενότητες — ανοίξτε «Όλα» για να φορτώσετε τις υπόλοιπες', no_results: 'Δεν υπάρχουν αποτελέσματα',
   no_saved_yet: 'Δεν υπάρχουν ακόμη αποθηκευμένοι λογαριασμοί',
@@ -1523,6 +1545,7 @@ ro: {
   season: 'Sezonul ', ep_count_suffix: ' episoade',
   eps_loading: 'Se încarcă episoadele…', eps_error: 'Episoadele nu au putut fi încărcate — verificați conexiunea',
   search_ph: 'Scrieți numele unui canal, film sau serial…',
+  search_here: 'Caută aici…',
   search_prompt: 'Scrieți un cuvânt pentru a căuta în canale, filme și seriale',
   search_loading: 'Se încarcă listele…', search_partial: 'Căutarea acoperă doar secțiunile încărcate — deschideți „Toate” pentru restul', no_results: 'Niciun rezultat',
   no_saved_yet: 'Niciun cont salvat încă',
@@ -1589,6 +1612,7 @@ hu: {
   season: 'Évad ', ep_count_suffix: ' epizód',
   eps_loading: 'Epizódok betöltése…', eps_error: 'Az epizódok nem tölthetők be — ellenőrizze a kapcsolatot',
   search_ph: 'Írja be egy csatorna, film vagy sorozat nevét…',
+  search_here: 'Keresés itt…',
   search_prompt: 'Írjon be egy szót a csatornák, filmek és sorozatok kereséséhez',
   search_loading: 'Listák betöltése…', search_partial: 'A keresés csak a betöltött részekre terjed ki — a többihez nyissa meg az „Összes” részt', no_results: 'Nincs találat',
   no_saved_yet: 'Még nincsenek mentett fiókok',
@@ -1655,6 +1679,7 @@ cs: {
   season: 'Série ', ep_count_suffix: ' epizod',
   eps_loading: 'Načítání epizod…', eps_error: 'Epizody se nepodařilo načíst — zkontrolujte připojení',
   search_ph: 'Zadejte název kanálu, filmu nebo seriálu…',
+  search_here: 'Hledat zde…',
   search_prompt: 'Zadejte slovo pro hledání v kanálech, filmech a seriálech',
   search_loading: 'Načítání seznamů…', search_partial: 'Hledá se jen v načtených částech — otevřete „Vše” pro načtení zbytku', no_results: 'Žádné výsledky',
   no_saved_yet: 'Zatím žádné uložené účty',
@@ -1722,6 +1747,7 @@ da: {
   season: 'Sæson ', ep_count_suffix: ' afsnit',
   eps_loading: 'Indlæser afsnit…', eps_error: 'Kunne ikke indlæse afsnittene — tjek forbindelsen',
   search_ph: 'Skriv navnet på en kanal, film eller serie…',
+  search_here: 'Søg her…',
   search_prompt: 'Skriv et ord for at søge i kanaler, film og serier',
   search_loading: 'Indlæser lister…', search_partial: 'Der søges kun i de indlæste afsnit — åbn „Alle” for at indlæse resten', no_results: 'Ingen resultater',
   no_saved_yet: 'Ingen gemte konti endnu',
@@ -1788,6 +1814,7 @@ fi: {
   season: 'Kausi ', ep_count_suffix: ' jaksoa',
   eps_loading: 'Ladataan jaksoja…', eps_error: 'Jaksoja ei voitu ladata — tarkista yhteys',
   search_ph: 'Kirjoita kanavan, elokuvan tai sarjan nimi…',
+  search_here: 'Hae täältä…',
   search_prompt: 'Kirjoita sana hakeaksesi kanavista, elokuvista ja sarjoista',
   search_loading: 'Ladataan listoja…', search_partial: 'Haku kattaa vain ladatut osiot — avaa ”Kaikki” ladataksesi loput', no_results: 'Ei tuloksia',
   no_saved_yet: 'Ei vielä tallennettuja tilejä',
@@ -1854,6 +1881,7 @@ he: {
   season: 'עונה ', ep_count_suffix: ' פרקים',
   eps_loading: 'טוען פרקים…', eps_error: 'לא ניתן לטעון פרקים — בדקו את החיבור',
   search_ph: 'הקלידו שם של ערוץ, סרט או סדרה…',
+  search_here: 'חפש כאן…',
   search_prompt: 'הקלידו מילה כדי לחפש בערוצים, בסרטים ובסדרות',
   search_loading: 'טוען רשימות…', search_partial: 'החיפוש מכסה רק את החלקים שנטענו — פתחו «הכול» כדי לטעון את השאר', no_results: 'אין תוצאות תואמות',
   no_saved_yet: 'אין עדיין חשבונות שמורים',
@@ -1920,6 +1948,7 @@ fa: {
   season: 'فصل ', ep_count_suffix: ' قسمت',
   eps_loading: 'در حال بارگذاری قسمت‌ها…', eps_error: 'بارگذاری قسمت‌ها ممکن نشد — اتصال را بررسی کنید',
   search_ph: 'نام شبکه، فیلم یا سریال را بنویسید…',
+  search_here: 'اینجا جستجو کنید…',
   search_prompt: 'واژه‌ای بنویسید تا در شبکه‌ها، فیلم‌ها و سریال‌ها جستجو شود',
   search_loading: 'در حال بارگذاری فهرست‌ها…', search_partial: 'جستجو فقط بخش‌های بارگذاری‌شده را پوشش می‌دهد — برای بقیه «همه» را باز کنید', no_results: 'نتیجه‌ای نیست',
   no_saved_yet: 'هنوز حسابی ذخیره نشده است',
@@ -1986,6 +2015,7 @@ bn: {
   season: 'সিজন ', ep_count_suffix: ' পর্ব',
   eps_loading: 'পর্ব লোড হচ্ছে…', eps_error: 'পর্ব লোড করা যায়নি — সংযোগ যাচাই করুন',
   search_ph: 'চ্যানেল, সিনেমা বা সিরিজের নাম লিখুন…',
+  search_here: 'এখানে খুঁজুন…',
   search_prompt: 'চ্যানেল, সিনেমা ও সিরিজে খুঁজতে একটি শব্দ লিখুন',
   search_loading: 'তালিকা লোড হচ্ছে…', search_partial: 'খোঁজ শুধু লোড হওয়া অংশে হচ্ছে — বাকিটা লোড করতে «সব» খুলুন', no_results: 'কোনো ফলাফল নেই',
   no_saved_yet: 'এখনও কোনো অ্যাকাউন্ট সংরক্ষিত নেই',
@@ -2137,7 +2167,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.17';
+var APP_VERSION = '1.3.19';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2768,15 +2798,18 @@ function updateHomeFooter() {
   refreshContinuePill();
 }
 /* v1.3.14: the greeting line under the wordmark — time-aware
-   (صباح الخير before noon, مساء الخير from noon on) + the ACTIVE
-   account's name (its label when set, else its username) */
+   (صباح الخير before noon, مساء الخير from noon on).
+   v1.3.19 (addendum 8): the name shown is the active account's
+   LOGIN USERNAME (the Xtream username he signed in with, e.g.
+   246810) — NOT the account's display name. The bottom account
+   block keeps the display name; only the greeting changed. */
 function updateGreeting() {
   var el = $('home-greet');
   if (!el) return;
   if (!session) { el.textContent = ''; return; }
   var h = new Date().getHours();
   var g = h < 12 ? t('greet_morning') : t('greet_evening');
-  el.textContent = g + (RTL_LANGS[lang] ? '، ' : ', ') + (session.name || session.username);
+  el.textContent = g + (RTL_LANGS[lang] ? '، ' : ', ') + (session.username || session.name || '');
 }
 function enterApp() {
   resetNav();
@@ -2886,48 +2919,12 @@ function onContinueClick() {
     playMedia({ title: sn.name, url: movieUrl(sn.id, 'mp4'), type: 'mp4', hist: sn, resumeKey: c.key });
   }
 }
-/* v1.3.16 (addendum 6): the «المشاهدة الأخيرة» pill is RESTORED
-   at the owner's order (it was removed in v1.3.15; «المفضلة»
-   stays removed). History is PER-SECTION data (standing rule),
-   so the pill first asks WHICH section, then opens that
-   section's existing recent view — the v1.3.14 behavior. */
-var pickMode = null;             /* 'history' */
-var pickOpen = false;
-var pickReturnFocus = null;
-function openSectionPicker(mode) {
-  if (pickOpen) return;
-  pickOpen = true;
-  pickMode = mode;
-  pickReturnFocus = focusedEl;
-  $('pick-dialog').className = 'dialog-overlay open';
-  var first = $('pick-dialog').querySelector('.pick-opt');
-  if (first) setFocus(first);
-}
-function closeSectionPicker() {
-  if (!pickOpen) return;
-  pickOpen = false;
-  pickMode = null;
-  $('pick-dialog').className = 'dialog-overlay';
-  var tf = (pickReturnFocus && document.contains(pickReturnFocus) &&
-    pickReturnFocus.offsetParent !== null) ? pickReturnFocus : firstContentFocusable(activeScreen);
-  pickReturnFocus = null;
-  if (tf) setFocus(tf);
-}
-function onPickOptClick() {
-  var sec = this.getAttribute('data-sec');
-  var mode = pickMode;
-  pickOpen = false;
-  pickMode = null;
-  $('pick-dialog').className = 'dialog-overlay';
-  if (sec === 'sport') openBrowse('live', true); else openBrowse(sec);
-  if (mode) { browse.view = mode; renderBrowse(); }
-}
-/* v1.3.16: WhatsApp contact pill — the owner's own number, given
-   by him for public display in the app. On a phone/browser the
-   pill opens the wa.me chat; on webOS (the TV app) activation is
-   a no-op beyond focus — the TV app must never navigate away. */
-var WHATSAPP_NUMBER = '01027503464';
-var WHATSAPP_LINK = 'https://wa.me/201027503464';
+/* v1.3.19 (addendum 6): the home «المشاهدة الأخيرة» pill and its
+   section picker are REMOVED again at the owner's order («شيلها
+   لي ملاش لازمة» — the 1.3.16 restore is reversed). History
+   remains available inside each section's sidebar, untouched.
+   The picker's state/functions went with the pill: nothing else
+   ever opened it. */
 function isWebOS() {
   var ua = (window.navigator && window.navigator.userAgent) || '';
   return !!window.webOS || /webOS/i.test(ua);
@@ -2956,6 +2953,32 @@ function detectTouchMode() {
   } catch (e) {}
   return false;
 }
+/* v1.3.19: touch-mode viewport follows the ORIENTATION. The
+   <head> rewrite picks the initial content from the screen's
+   shape; this keeps it in sync when the owner rotates the phone:
+   PORTRAIT -> width=device-width (the app lays out at the real
+   device width under the html.touch portrait rules in style.css);
+   LANDSCAPE -> width=1920 (the fitted TV canvas, exactly the
+   1.3.17/1.3.18 behavior). The orientation test uses the layout
+   viewport's own shape, which is invariant under the swap in
+   both orientations (portrait stays taller under either meta;
+   landscape stays wider), so the resize events the swap itself
+   fires settle immediately — no oscillation. Touch mode only:
+   on the TV/desktop this never runs and the meta is untouched. */
+function touchViewportContent() {
+  var portrait = false;
+  try { portrait = window.innerHeight >= window.innerWidth; } catch (e) {}
+  return portrait ? 'width=device-width, initial-scale=1' : 'width=1920';
+}
+function applyTouchViewport() {
+  if (!touchMode) return;
+  try {
+    var m = document.querySelector('meta[name="viewport"]');
+    if (!m) return;
+    var c = touchViewportContent();
+    if (m.getAttribute('content') !== c) m.setAttribute('content', c);
+  } catch (e) {}
+}
 /* v1.3.17: touch-mode LIGHT focus for text fields — swap the
    visual focus only: no ensureVisible scroll, no pager/scrollbar
    side effects. On the phone the tap already gave the field DOM
@@ -2971,10 +2994,9 @@ function lightInputFocus(el) {
   el.classList.add('focused');
   lastFocus[activeScreen] = el;
 }
-function onWhatsAppClick() {
-  if (isWebOS()) return;
-  try { window.open(WHATSAPP_LINK, '_blank'); } catch (e) {}
-}
+/* v1.3.19 (addendum 7): the WhatsApp pill is a PURE DISPLAY
+   label on every platform («تبقى ثابتة») — no click handler, no
+   wa.me open, not focusable. Its number lives in the markup. */
 
 /* ---------------- saved accounts ----------------
    localStorage "wesal_accounts": [{name, server, user, pass}] (ibocast-style).
@@ -4499,13 +4521,8 @@ window.tileImgDead = function (el) {
    categories on the inline-start side, and the items grid as main pane.
    Selecting a sidebar row swaps the grid in place. */
 function sectionTitle(kind) { return t(kind === 'live' ? 'home_live' : (kind === 'movies' ? 'home_movies' : 'home_series')); }
-function refreshBrowseAccount() {
-  var el = $('browse-account-name');
-  if (el) el.textContent = session ? (session.name || session.username || '') : '';
-}
 function openBrowse(kind, sport) {
   pushNav(null);                    /* Back returns to Home */
-  refreshBrowseAccount();
   browse.kind = kind; browse.catId = 'first'; browse.view = 'cat';
   browse.pendingSport = !!sport;
   /* v1.3.10 (item 4): entering via the Sport home tile opens a
@@ -4514,11 +4531,11 @@ function openBrowse(kind, sport) {
   browse.sport = !!sport && kind === 'live';
   browseRestoreKey = null;   /* a fresh section starts on its selected row */
   /* v1.3.16 (addendum 9): Sport is a section in its own right —
-     its header names «رياضة» and its bar carries the sport accent,
-     exactly like the other three sections name themselves */
+     its header names «رياضة», exactly like the other three
+     sections name themselves. v1.3.19: the header is the plain
+     dark photo-2 composition (see #browse-head) — no gradient
+     bar, no section accent class, no account name. */
   $('browse-title').textContent = browse.sport ? t('home_sport') : sectionTitle(kind);
-  $('browse-bar').className = 'section-bar ' +
-    (browse.sport ? 'bar-sport' : (kind === 'live' ? 'bar-live' : (kind === 'movies' ? 'bar-movies' : 'bar-series')));
   showScreen('screen-browse');
   renderBrowse();
 }
@@ -4738,7 +4755,6 @@ function renderBrowse() {
      v1.3.16 (addendum 11a): the row ORDER is the owner's Movies
      template, identical on all four sections: search, «الكل»,
      «أضيف مؤخرًا», «المفضلة», «المشاهدة الأخيرة», categories. */
-  refreshBrowseAccount();
   var html = sideRowHtml('search', null, t('side_search_in') + (browse.sport ? t('home_sport') : sectionTitle(browse.kind)), false);
   html += sideRowHtml('cat', 'all', t('side_all'), v === 'cat' && String(browse.catId) === 'all', data.items.length);
   html += sideRowHtml('latest', null, t('side_recent'), v === 'latest', Math.min(100, data.items.length));
@@ -7197,7 +7213,6 @@ function goBack() {
   if (exitDialogOpen) { closeExitDialog(); return; }
   if (confirmOpen) { closeConfirm(false); return; }
   if (langMenuOpen) { closeLangMenu(); return; }
-  if (pickOpen) { closeSectionPicker(); return; }
   /* an open combobox panel swallows Back: close it, stay on the screen */
   if (openPanel) {
     closePanel(openPanel === 'server' ? $('add-server') : $('add-name'));
@@ -7347,23 +7362,6 @@ window.addEventListener('keydown', function (ev) {
       if (li < 0) li = 0;
       var nx = code === 40 ? Math.min(lrows.length - 1, li + 1) : Math.max(0, li - 1);
       if (lrows[nx]) setFocus(lrows[nx]);
-    }
-    else if (code === 13) activate(focusedEl);
-    return;
-  }
-  /* v1.3.16 (addendum 6): section picker open: trap input to its
-     four rows (Up/Down move, OK chooses, Back cancels) */
-  if (pickOpen) {
-    ev.preventDefault();
-    if (ev.stopPropagation) ev.stopPropagation();
-    if (code === 461 || code === 10009 || code === 27) closeSectionPicker();
-    else if (code === 38 || code === 40) {
-      var prows = $('pick-dialog').querySelectorAll('.pick-opt');
-      var pki = -1;
-      for (var pri = 0; pri < prows.length; pri++) if (prows[pri] === focusedEl) pki = pri;
-      if (pki < 0) pki = 0;
-      var pnx = code === 40 ? Math.min(prows.length - 1, pki + 1) : Math.max(0, pki - 1);
-      if (prows[pnx]) setFocus(prows[pnx]);
     }
     else if (code === 13) activate(focusedEl);
     return;
@@ -7747,10 +7745,20 @@ function init() {
      never on webOS. */
   touchMode = detectTouchMode();
   if (touchMode) document.documentElement.classList.add('touch');
+  /* v1.3.19: keep the viewport meta matched to the orientation
+     (portrait = real device width, landscape = fitted canvas) */
+  if (touchMode) {
+    applyTouchViewport();
+    window.addEventListener('orientationchange', applyTouchViewport, false);
+    window.addEventListener('resize', applyTouchViewport, false);
+  }
   document.addEventListener('touchstart', function () {
     if (!touchMode && !isWebOS()) {
       touchMode = true;
       document.documentElement.classList.add('touch');
+      applyTouchViewport();
+      window.addEventListener('orientationchange', applyTouchViewport, false);
+      window.addEventListener('resize', applyTouchViewport, false);
     }
   }, false);
   video = $('video');
@@ -7854,13 +7862,10 @@ function init() {
 
   var homeTiles = document.querySelectorAll('.home-tile, .home-btn');
   for (var i = 0; i < homeTiles.length; i++) homeTiles[i].addEventListener('click', onHomeTileClick);
-  /* home side column: continue pill, then the v1.3.16 WhatsApp
-     contact pill, then the restored «المشاهدة الأخيرة» pill */
+  /* home side column (v1.3.19 order): QR tile, the WhatsApp
+     display label (NO handler — addendum 7: it is not a control),
+     then the continue pill, the column's only action */
   $('home-continue').addEventListener('click', onContinueClick);
-  $('home-whatsapp').addEventListener('click', onWhatsAppClick);
-  $('home-hist-pill').addEventListener('click', function () { openSectionPicker('history'); });
-  var pickOpts = document.querySelectorAll('.pick-opt');
-  for (var pi2 = 0; pi2 < pickOpts.length; pi2++) pickOpts[pi2].addEventListener('click', onPickOptClick);
   /* v1.3.14: browse header — the sort toggle re-renders the grid
      in the chosen order; the search box hands over to the
      section's search screen with whatever was typed */

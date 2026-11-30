@@ -14,8 +14,14 @@
      BEFORE first layout, and only on Android: it drops the pin
      (keeping width=1920), letting the engine fit the whole canvas
      to the screen. webOS/TV and desktop never see a change — the
-     meta they read is byte-identical to before. -->
-<script>(function(){try{var ua=(window.navigator&&window.navigator.userAgent)||'';if(/Android/i.test(ua)&&!/webOS/i.test(ua)){var m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute('content','width=1920');}}catch(e){}})();</script>
+     meta they read is byte-identical to before.
+     v1.3.19: the rewrite is ORIENTATION-AWARE — a phone held in
+     PORTRAIT gets width=device-width instead, so the app lays out
+     at the real device width under the html.touch portrait rules
+     in style.css (the squeezed 0.21-scale canvas was unusable and
+     still cropped on the owner's phone). app.js keeps the meta in
+     sync when he rotates (see applyTouchViewport). -->
+<script>(function(){try{var ua=(window.navigator&&window.navigator.userAgent)||'';if(/Android/i.test(ua)&&!/webOS/i.test(ua)){var m=document.querySelector('meta[name="viewport"]');if(m){var p=false;try{p=!!(window.screen&&window.screen.height>=window.screen.width);}catch(e){} m.setAttribute('content',p?'width=device-width, initial-scale=1':'width=1920');}}}catch(e){}})();</script>
 <title>Wesal TV</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -170,27 +176,30 @@
           </div>
         </div>
       </div>
+      <!-- v1.3.19 (addendum 6): the owner's final column order —
+           QR tile, WhatsApp label, continue pill. The home
+           «المشاهدة الأخيرة» pill is REMOVED again at his order
+           («شيلها لي ملاش لازمة»); history lives on in each
+           section's sidebar, untouched. -->
       <div class="home-sidecol">
         <div class="home-qr">
           <img class="qr-img" src="qr.png" alt="" width="144" height="144" onerror="window.qrImgErr && window.qrImgErr(this)">
           <div class="qr-fallback" style="display:none">is.gd/wesaltv</div>
           <div class="qr-caption" data-i18n="scan_download">امسح الرمز لتحميل التطبيق</div>
         </div>
+        <!-- v1.3.19 (addendum 7): the WhatsApp pill is a PURE
+             DISPLAY label on every platform («تبقى ثابتة») — no
+             click/OK action, not focusable, navigation skips it.
+             The number is the owner's own, given by him for
+             public display in the app. -->
+        <div id="home-whatsapp" class="home-pill home-whatsapp">
+          <div class="wa-label" data-i18n="contact_whatsapp">للتواصل واتساب</div>
+          <div class="wa-number" dir="ltr">01027503464</div>
+        </div>
         <div id="home-continue" class="home-pill home-continue focusable" style="display:none">
           <div id="home-continue-label"></div>
           <div class="continue-track"><div id="home-continue-fill"></div></div>
         </div>
-        <!-- v1.3.16: WhatsApp contact pill — ALWAYS visible, under
-             «أكمل المشاهدة». The number is the owner's own, given
-             by him for public display in the app. -->
-        <div id="home-whatsapp" class="home-pill home-whatsapp focusable">
-          <div class="wa-label" data-i18n="contact_whatsapp">للتواصل واتساب</div>
-          <div class="wa-number" dir="ltr">01027503464</div>
-        </div>
-        <!-- v1.3.16 (addendum 6): «المشاهدة الأخيرة» pill restored
-             at the owner's order («المفضلة» stays removed): pill ->
-             per-section picker -> that section's recent list -->
-        <div id="home-hist-pill" class="home-pill focusable" data-i18n="side_history">المشاهدة الأخيرة</div>
       </div>
     </div>
   </div>
@@ -200,42 +209,29 @@
   </div>
 </div>
 
-<!-- ===== Section picker (v1.3.16: restored for the home
-     «المشاهدة الأخيرة» pill — history is PER-SECTION data, so the
-     pill first asks WHICH section, then opens that section's
-     existing recent view) ===== -->
-<div id="pick-dialog" class="dialog-overlay">
-  <div class="dialog-box">
-    <div class="dialog-text" data-i18n="pick_section">اختر القسم</div>
-    <div class="pick-list">
-      <div class="pick-opt focusable" data-sec="live" data-i18n="home_live">مباشر</div>
-      <div class="pick-opt focusable" data-sec="movies" data-i18n="home_movies">أفلام</div>
-      <div class="pick-opt focusable" data-sec="series" data-i18n="home_series">مسلسلات</div>
-      <div class="pick-opt focusable" data-sec="sport" data-i18n="home_sport">رياضة</div>
-    </div>
-  </div>
-</div>
-
 <!-- ===== Browse (live / movies / series share this two-pane layout) ===== -->
 <div id="screen-browse" class="screen">
-  <!-- v1.3.16 (addenda 11a + 12b): ONE header for every section
-       screen, the owner's Movies photo as the template: back pill,
-       section title, the ACTIVE ACCOUNT's name with its icon, then
-       — at the far side — the in-section search box with the
-       «افتراضي/A-Z» sort toggle directly beside it, fully
-       on-screen. The old separate brand+search row above the bar
-       (the «global search bar» of his Live photo) is gone; global
-       search stays its own screen from Home. -->
-  <div id="browse-bar" class="section-bar bar-live">
+  <!-- v1.3.19: the section header is the owner's reference-photo
+       composition again — NO full-width gradient bar (the 1.3.16
+       merged bar is rejected: it truncated the title, clipped the
+       sort chip at the screen edge and carried the ACCOUNT name).
+       Zones on the plain dark background, identical on all four
+       sections: at the inline-start the EXISTING «رجوع» pill (its
+       own separate button, exactly as before) with the PROGRAM
+       name «Wesal TV» as header text beside it (always the brand,
+       never an account name); the current view title centered and
+       FULLY visible; at the far side a SMALL pill-sized search
+       box («ابحث هنا...», like the reference — not the old wide
+       bar input) with the sort toggle directly beside it, fully
+       inside the screen. -->
+  <div id="browse-head">
     <div id="browse-back" class="bar-back focusable" data-i18n="back">‹ رجوع</div>
-    <div id="browse-title" class="bar-title">مباشر</div>
-    <div id="browse-account" class="bar-account">
-      <img class="bar-account-ico" src="icon.png" alt="">
-      <span id="browse-account-name"></span>
+    <div class="bh-brand">Wesal <span>TV</span></div>
+    <div id="browse-title" class="browse-head-title">مباشر</div>
+    <div class="browse-head-end">
+      <input id="browse-search" class="field focusable" type="text" data-i18n-ph="search_here" placeholder="ابحث هنا…">
+      <div id="browse-sort" class="browse-sort focusable"></div>
     </div>
-    <div class="bar-spacer"></div>
-    <input id="browse-search" class="field focusable" type="text" data-i18n-ph="search_ph" placeholder="اكتب اسم قناة أو فيلم أو مسلسل…">
-    <div id="browse-sort" class="browse-sort focusable"></div>
   </div>
   <div class="browse-body">
     <div class="pane side-pane">
