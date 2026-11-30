@@ -101,8 +101,13 @@ html, body {
    centered under the bar (the form box is text-align:center). */
 .form-topbar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
 .form-logo { width: 76px; height: 76px; border-radius: 18px; }
-.qr-block { text-align: center; }
-.qr-img { width: 92px; height: 92px; border-radius: 14px; display: block; }
+.qr-block { text-align: center; flex: 0 0 auto; }
+.qr-img { width: 92px; height: 92px; max-width: 92px; max-height: 92px; flex: none; border-radius: 14px; display: block; }
+/* Belt-and-braces: the QR size must never depend on one class rule
+   alone — on the owner's webOS engine the plain rule was not applied
+   and the image fell back to its intrinsic 290px (v1.2.2 bug). The
+   <img> tags also carry width/height attributes. */
+img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !important; max-height: 92px !important; }
 .qr-caption { margin-top: 6px; font-size: 20px; color: #9fb2d0; white-space: nowrap; }
 
 /* ---------- home (Smarters/Show Plus style) ---------- */
@@ -277,18 +282,32 @@ html, body {
 /* ---------- accounts ---------- */
 .error-text.center { text-align: center; }
 #screen-accounts { background: radial-gradient(1200px 700px at 50% 30%, #1c2a4a 0%, #0b1220 72%); }
+/* Accounts screen is a strict flex column so its geometry can never
+   push the add-account button off-screen (the v1.2.2 bug: block flow +
+   a fixed-height list let a ballooned header overflow the screen):
+   header flex:none (capped), list flex:1 with min-height:0 and its own
+   scroll, error line and the footer add-button flex:none — always
+   visible regardless of header size or list content. Same pattern the
+   browse screen already uses on this TV. */
+#screen-accounts.active { display: flex; flex-direction: column; }
 /* Accounts header: brand block at the inline-start (right in RTL), the
    download QR block at the opposite (left) corner of the header row,
    both inside the screen's safe padding. */
-.accounts-head { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 2px; }
+.accounts-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  flex: 0 0 auto; max-height: 150px; overflow: hidden; margin-top: 2px;
+}
 .accounts-brand { text-align: right; }
 .accounts-head .logo-text { font-size: 74px; }
 .accounts-head .login-sub { margin-bottom: 0; }
 .accounts-list {
   width: 900px; max-width: 94%; margin: 4px auto 0;
-  overflow-y: auto; height: calc(100% - 400px);
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto;
   padding: 8px 4px 10px; scrollbar-width: none;
 }
+#screen-accounts #accounts-error { flex: 0 0 auto; }
+.accounts-foot { flex: 0 0 auto; padding-bottom: 4px; }
 .accounts-list::-webkit-scrollbar { display: none; }
 .acc-row {
   display: flex; align-items: center; justify-content: space-between;
