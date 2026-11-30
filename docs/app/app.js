@@ -91,7 +91,8 @@ ar: {
   confirm_reset: 'إعادة ضبط التطبيق؟ سيتم حذف كل الحسابات والبيانات المحفوظة على الجهاز',
   done: 'تم', show_data: 'إظهار البيانات', hide_data: 'إخفاء البيانات', saved_note: 'تم الحفظ',
   edit_creds: 'تعديل اسم المستخدم وكلمة المرور', exit_app: 'خروج من التطبيق',
-  logout: 'تسجيل الخروج', expiry_label: 'انتهاء الاشتراك', account_label: 'الحساب'
+  logout: 'تسجيل الخروج', expiry_label: 'انتهاء الاشتراك', account_label: 'الحساب',
+  version: 'الإصدار'
 },
 en: {
   loading: 'Loading…', verifying: 'Verifying subscription…', checking: 'Checking…',
@@ -142,7 +143,8 @@ en: {
   confirm_reset: 'Reset the app? All saved accounts and data on this device will be deleted',
   done: 'Done', show_data: 'Show details', hide_data: 'Hide details', saved_note: 'Saved',
   edit_creds: 'Edit username & password', exit_app: 'Exit the app',
-  logout: 'Sign out', expiry_label: 'Subscription expiry', account_label: 'Account'
+  logout: 'Sign out', expiry_label: 'Subscription expiry', account_label: 'Account',
+  version: 'Version'
 },
 fr: {
   loading: 'Chargement…', verifying: 'Vérification de l’abonnement…', checking: 'Vérification…',
@@ -193,7 +195,8 @@ fr: {
   confirm_reset: 'Réinitialiser l’application ? Tous les comptes et données enregistrés sur cet appareil seront supprimés',
   done: 'Terminé', show_data: 'Afficher les données', hide_data: 'Masquer les données', saved_note: 'Enregistré',
   edit_creds: 'Modifier le nom d’utilisateur et le mot de passe', exit_app: 'Quitter l’application',
-  logout: 'Se déconnecter', expiry_label: 'Fin de l’abonnement', account_label: 'Compte'
+  logout: 'Se déconnecter', expiry_label: 'Fin de l’abonnement', account_label: 'Compte',
+  version: 'Version'
 },
 it: {
   loading: 'Caricamento…', verifying: 'Verifica dell’abbonamento…', checking: 'Verifica…',
@@ -244,7 +247,8 @@ it: {
   confirm_reset: 'Reimpostare l’app? Tutti gli account e i dati salvati su questo dispositivo verranno eliminati',
   done: 'Fatto', show_data: 'Mostra i dati', hide_data: 'Nascondi i dati', saved_note: 'Salvato',
   edit_creds: 'Modifica nome utente e password', exit_app: 'Esci dall’app',
-  logout: 'Disconnetti', expiry_label: 'Scadenza abbonamento', account_label: 'Account'
+  logout: 'Disconnetti', expiry_label: 'Scadenza abbonamento', account_label: 'Account',
+  version: 'Versione'
 },
 hi: {
   loading: 'लोड हो रहा है…', verifying: 'सदस्यता जाँच हो रही है…', checking: 'जाँच हो रही है…',
@@ -294,7 +298,8 @@ hi: {
   confirm_reset: 'ऐप रीसेट करें? इस डिवाइस के सभी सेव अकाउंट और डेटा हट जाएँगे',
   done: 'हो गया', show_data: 'जानकारी दिखाएँ', hide_data: 'जानकारी छिपाएँ', saved_note: 'सेव हो गया',
   edit_creds: 'यूज़रनेम और पासवर्ड बदलें', exit_app: 'ऐप से बाहर निकलें',
-  logout: 'साइन आउट', expiry_label: 'सदस्यता समाप्ति', account_label: 'अकाउंट'
+  logout: 'साइन आउट', expiry_label: 'सदस्यता समाप्ति', account_label: 'अकाउंट',
+  version: 'संस्करण'
 },
 es: {
   loading: 'Cargando…', verifying: 'Verificando la suscripción…', checking: 'Comprobando…',
@@ -345,7 +350,8 @@ es: {
   confirm_reset: '¿Restablecer la app? Se eliminarán todas las cuentas y datos guardados en este dispositivo',
   done: 'Hecho', show_data: 'Mostrar datos', hide_data: 'Ocultar datos', saved_note: 'Guardado',
   edit_creds: 'Editar usuario y contraseña', exit_app: 'Salir de la app',
-  logout: 'Cerrar sesión', expiry_label: 'Fin de la suscripción', account_label: 'Cuenta'
+  logout: 'Cerrar sesión', expiry_label: 'Fin de la suscripción', account_label: 'Cuenta',
+  version: 'Versión'
 },
 de: {
   loading: 'Wird geladen…', verifying: 'Abonnement wird geprüft…', checking: 'Wird geprüft…',
@@ -396,7 +402,8 @@ de: {
   confirm_reset: 'App zurücksetzen? Alle gespeicherten Konten und Daten auf diesem Gerät werden gelöscht',
   done: 'Fertig', show_data: 'Daten zeigen', hide_data: 'Daten ausblenden', saved_note: 'Gespeichert',
   edit_creds: 'Benutzername & Passwort bearbeiten', exit_app: 'App beenden',
-  logout: 'Abmelden', expiry_label: 'Abo-Ende', account_label: 'Konto'
+  logout: 'Abmelden', expiry_label: 'Abo-Ende', account_label: 'Konto',
+  version: 'Version'
 },
 tr: {
   loading: 'Yükleniyor…', verifying: 'Abonelik doğrulanıyor…', checking: 'Kontrol ediliyor…',
@@ -447,7 +454,8 @@ tr: {
   confirm_reset: 'Uygulama sıfırlansın mı? Bu cihazdaki tüm kayıtlı hesaplar ve veriler silinir',
   done: 'Tamam', show_data: 'Bilgileri göster', hide_data: 'Bilgileri gizle', saved_note: 'Kaydedildi',
   edit_creds: 'Kullanıcı adı ve şifreyi düzenle', exit_app: 'Uygulamadan çık',
-  logout: 'Çıkış yap', expiry_label: 'Abonelik bitişi', account_label: 'Hesap'
+  logout: 'Çıkış yap', expiry_label: 'Abonelik bitişi', account_label: 'Hesap',
+  version: 'Sürüm'
 },
 ru: {
   loading: 'Загрузка…', verifying: 'Проверка подписки…', checking: 'Проверка…',
@@ -498,7 +506,8 @@ ru: {
   confirm_reset: 'Сбросить приложение? Все сохранённые аккаунты и данные на этом устройстве будут удалены',
   done: 'Готово', show_data: 'Показать данные', hide_data: 'Скрыть данные', saved_note: 'Сохранено',
   edit_creds: 'Изменить имя пользователя и пароль', exit_app: 'Выйти из приложения',
-  logout: 'Выйти', expiry_label: 'Окончание подписки', account_label: 'Аккаунт'
+  logout: 'Выйти', expiry_label: 'Окончание подписки', account_label: 'Аккаунт',
+  version: 'Версия'
 },
 pt: {
   loading: 'A carregar…', verifying: 'A verificar a subscrição…', checking: 'A verificar…',
@@ -549,7 +558,8 @@ pt: {
   confirm_reset: 'Repor a app? Todas as contas e dados guardados neste dispositivo serão eliminados',
   done: 'Concluído', show_data: 'Mostrar dados', hide_data: 'Ocultar dados', saved_note: 'Guardado',
   edit_creds: 'Editar utilizador e palavra-passe', exit_app: 'Sair da app',
-  logout: 'Terminar sessão', expiry_label: 'Fim da subscrição', account_label: 'Conta'
+  logout: 'Terminar sessão', expiry_label: 'Fim da subscrição', account_label: 'Conta',
+  version: 'Versão'
 }
 ,
 ur: {
@@ -601,7 +611,8 @@ ur: {
   confirm_reset: 'ایپ ری سیٹ کریں؟ اس آلے کے تمام محفوظ اکاؤنٹس اور ڈیٹا حذف ہو جائے گا',
   done: 'ہو گیا', show_data: 'تفصیلات دکھائیں', hide_data: 'تفصیلات چھپائیں', saved_note: 'محفوظ ہو گیا',
   edit_creds: 'صارف نام اور پاس ورڈ میں ترمیم کریں', exit_app: 'ایپ سے باہر نکلیں',
-  logout: 'سائن آؤٹ', expiry_label: 'سبسکرپشن کا اختتام', account_label: 'اکاؤنٹ'
+  logout: 'سائن آؤٹ', expiry_label: 'سبسکرپشن کا اختتام', account_label: 'اکاؤنٹ',
+  version: 'ورژن'
 },
 zh: {
   loading: '加载中…', verifying: '正在验证订阅…', checking: '检查中…',
@@ -652,7 +663,8 @@ zh: {
   confirm_reset: '要重置应用吗？此设备上保存的所有账户和数据都将被删除',
   done: '完成', show_data: '显示信息', hide_data: '隐藏信息', saved_note: '已保存',
   edit_creds: '编辑用户名和密码', exit_app: '退出应用',
-  logout: '退出登录', expiry_label: '订阅到期', account_label: '账户'
+  logout: '退出登录', expiry_label: '订阅到期', account_label: '账户',
+  version: '版本'
 },
 ja: {
   loading: '読み込み中…', verifying: 'サブスクリプションを確認中…', checking: '確認中…',
@@ -703,7 +715,8 @@ ja: {
   confirm_reset: 'アプリをリセットしますか？このデバイスに保存されたすべてのアカウントとデータが削除されます',
   done: '完了', show_data: '情報を表示', hide_data: '情報を非表示', saved_note: '保存しました',
   edit_creds: 'ユーザー名とパスワードを編集', exit_app: 'アプリを終了',
-  logout: 'ログアウト', expiry_label: 'サブスクリプション有効期限', account_label: 'アカウント'
+  logout: 'ログアウト', expiry_label: 'サブスクリプション有効期限', account_label: 'アカウント',
+  version: 'バージョン'
 },
 ko: {
   loading: '로딩 중…', verifying: '구독 확인 중…', checking: '확인 중…',
@@ -754,7 +767,8 @@ ko: {
   confirm_reset: '앱을 초기화하시겠습니까? 이 기기에 저장된 모든 계정과 데이터가 삭제됩니다',
   done: '완료', show_data: '정보 표시', hide_data: '정보 숨기기', saved_note: '저장됨',
   edit_creds: '사용자 이름과 비밀번호 편집', exit_app: '앱 종료',
-  logout: '로그아웃', expiry_label: '구독 만료', account_label: '계정'
+  logout: '로그아웃', expiry_label: '구독 만료', account_label: '계정',
+  version: '버전'
 },
 id: {
   loading: 'Memuat…', verifying: 'Memeriksa langganan…', checking: 'Memeriksa…',
@@ -805,7 +819,8 @@ id: {
   confirm_reset: 'Atur ulang aplikasi? Semua akun dan data tersimpan di perangkat ini akan dihapus',
   done: 'Selesai', show_data: 'Tampilkan detail', hide_data: 'Sembunyikan detail', saved_note: 'Tersimpan',
   edit_creds: 'Ubah nama pengguna & kata sandi', exit_app: 'Keluar dari aplikasi',
-  logout: 'Keluar', expiry_label: 'Akhir langganan', account_label: 'Akun'
+  logout: 'Keluar', expiry_label: 'Akhir langganan', account_label: 'Akun',
+  version: 'Versi'
 }
 ,
 vi: {
@@ -857,7 +872,8 @@ vi: {
   confirm_reset: 'Đặt lại ứng dụng? Mọi tài khoản và dữ liệu đã lưu trên thiết bị này sẽ bị xóa',
   done: 'Xong', show_data: 'Hiện chi tiết', hide_data: 'Ẩn chi tiết', saved_note: 'Đã lưu',
   edit_creds: 'Sửa tên người dùng & mật khẩu', exit_app: 'Thoát ứng dụng',
-  logout: 'Đăng xuất', expiry_label: 'Ngày hết hạn đăng ký', account_label: 'Tài khoản'
+  logout: 'Đăng xuất', expiry_label: 'Ngày hết hạn đăng ký', account_label: 'Tài khoản',
+  version: 'Phiên bản'
 },
 th: {
   loading: 'กำลังโหลด…', verifying: 'กำลังตรวจสอบการสมัครสมาชิก…', checking: 'กำลังตรวจสอบ…',
@@ -908,7 +924,8 @@ th: {
   confirm_reset: 'รีเซ็ตแอป? บัญชีและข้อมูลที่บันทึกไว้ทั้งหมดในอุปกรณ์นี้จะถูกลบ',
   done: 'เสร็จ', show_data: 'แสดงรายละเอียด', hide_data: 'ซ่อนรายละเอียด', saved_note: 'บันทึกแล้ว',
   edit_creds: 'แก้ไขชื่อผู้ใช้และรหัสผ่าน', exit_app: 'ออกจากแอป',
-  logout: 'ออกจากระบบ', expiry_label: 'วันสิ้นสุดสมาชิก', account_label: 'บัญชี'
+  logout: 'ออกจากระบบ', expiry_label: 'วันสิ้นสุดสมาชิก', account_label: 'บัญชี',
+  version: 'เวอร์ชัน'
 },
 pl: {
   loading: 'Ładowanie…', verifying: 'Sprawdzanie subskrypcji…', checking: 'Sprawdzanie…',
@@ -959,7 +976,8 @@ pl: {
   confirm_reset: 'Zresetować aplikację? Wszystkie zapisane konta i dane na tym urządzeniu zostaną usunięte',
   done: 'Gotowe', show_data: 'Pokaż dane', hide_data: 'Ukryj dane', saved_note: 'Zapisano',
   edit_creds: 'Edytuj nazwę użytkownika i hasło', exit_app: 'Wyjdź z aplikacji',
-  logout: 'Wyloguj', expiry_label: 'Koniec subskrypcji', account_label: 'Konto'
+  logout: 'Wyloguj', expiry_label: 'Koniec subskrypcji', account_label: 'Konto',
+  version: 'Wersja'
 },
 nl: {
   loading: 'Laden…', verifying: 'Abonnement controleren…', checking: 'Controleren…',
@@ -1010,7 +1028,8 @@ nl: {
   confirm_reset: 'App resetten? Alle opgeslagen accounts en gegevens op dit apparaat worden verwijderd',
   done: 'Klaar', show_data: 'Gegevens tonen', hide_data: 'Gegevens verbergen', saved_note: 'Opgeslagen',
   edit_creds: 'Gebruikersnaam & wachtwoord bewerken', exit_app: 'App afsluiten',
-  logout: 'Uitloggen', expiry_label: 'Einde abonnement', account_label: 'Account'
+  logout: 'Uitloggen', expiry_label: 'Einde abonnement', account_label: 'Account',
+  version: 'Versie'
 },
 sv: {
   loading: 'Laddar…', verifying: 'Kontrollerar prenumerationen…', checking: 'Kontrollerar…',
@@ -1061,7 +1080,8 @@ sv: {
   confirm_reset: 'Återställ appen? Alla sparade konton och data på den här enheten raderas',
   done: 'Klart', show_data: 'Visa uppgifter', hide_data: 'Dölj uppgifter', saved_note: 'Sparat',
   edit_creds: 'Redigera användarnamn & lösenord', exit_app: 'Avsluta appen',
-  logout: 'Logga ut', expiry_label: 'Prenumerationens slut', account_label: 'Konto'
+  logout: 'Logga ut', expiry_label: 'Prenumerationens slut', account_label: 'Konto',
+  version: 'Version'
 }
 ,
 uk: {
@@ -1113,7 +1133,8 @@ uk: {
   confirm_reset: 'Скинути застосунок? Усі збережені записи й дані на цьому пристрої буде видалено',
   done: 'Готово', show_data: 'Показати дані', hide_data: 'Приховати дані', saved_note: 'Збережено',
   edit_creds: 'Змінити ім’я користувача й пароль', exit_app: 'Вийти із застосунку',
-  logout: 'Вийти', expiry_label: 'Кінець підписки', account_label: 'Запис'
+  logout: 'Вийти', expiry_label: 'Кінець підписки', account_label: 'Запис',
+  version: 'Версія'
 },
 el: {
   loading: 'Φόρτωση…', verifying: 'Επαλήθευση συνδρομής…', checking: 'Έλεγχος…',
@@ -1164,7 +1185,8 @@ el: {
   confirm_reset: 'Επαναφορά εφαρμογής; Όλοι οι αποθηκευμένοι λογαριασμοί και τα δεδομένα σε αυτή τη συσκευή θα διαγραφούν',
   done: 'Έγινε', show_data: 'Εμφάνιση στοιχείων', hide_data: 'Απόκρυψη στοιχείων', saved_note: 'Αποθηκεύτηκε',
   edit_creds: 'Επεξεργασία ονόματος χρήστη & κωδικού', exit_app: 'Έξοδος από την εφαρμογή',
-  logout: 'Αποσύνδεση', expiry_label: 'Λήξη συνδρομής', account_label: 'Λογαριασμός'
+  logout: 'Αποσύνδεση', expiry_label: 'Λήξη συνδρομής', account_label: 'Λογαριασμός',
+  version: 'Έκδοση'
 },
 ro: {
   loading: 'Se încarcă…', verifying: 'Se verifică abonamentul…', checking: 'Se verifică…',
@@ -1215,7 +1237,8 @@ ro: {
   confirm_reset: 'Resetați aplicația? Toate conturile și datele salvate pe acest dispozitiv vor fi șterse',
   done: 'Gata', show_data: 'Arată detaliile', hide_data: 'Ascunde detaliile', saved_note: 'Salvat',
   edit_creds: 'Editați utilizatorul și parola', exit_app: 'Ieși din aplicație',
-  logout: 'Deconectare', expiry_label: 'Sfârșitul abonamentului', account_label: 'Cont'
+  logout: 'Deconectare', expiry_label: 'Sfârșitul abonamentului', account_label: 'Cont',
+  version: 'Versiune'
 },
 hu: {
   loading: 'Betöltés…', verifying: 'Előfizetés ellenőrzése…', checking: 'Ellenőrzés…',
@@ -1266,7 +1289,8 @@ hu: {
   confirm_reset: 'Visszaállítja az alkalmazást? Az eszközön mentett összes fiók és adat törlődik',
   done: 'Kész', show_data: 'Adatok mutatása', hide_data: 'Adatok elrejtése', saved_note: 'Mentve',
   edit_creds: 'Felhasználónév és jelszó szerkesztése', exit_app: 'Kilépés az alkalmazásból',
-  logout: 'Kijelentkezés', expiry_label: 'Előfizetés vége', account_label: 'Fiók'
+  logout: 'Kijelentkezés', expiry_label: 'Előfizetés vége', account_label: 'Fiók',
+  version: 'Verzió'
 },
 cs: {
   loading: 'Načítání…', verifying: 'Ověřování předplatného…', checking: 'Kontrola…',
@@ -1317,7 +1341,8 @@ cs: {
   confirm_reset: 'Resetovat aplikaci? Všechny uložené účty a data v tomto zařízení budou smazány',
   done: 'Hotovo', show_data: 'Zobrazit údaje', hide_data: 'Skrýt údaje', saved_note: 'Uloženo',
   edit_creds: 'Upravit jméno a heslo', exit_app: 'Ukončit aplikaci',
-  logout: 'Odhlásit se', expiry_label: 'Konec předplatného', account_label: 'Účet'
+  logout: 'Odhlásit se', expiry_label: 'Konec předplatného', account_label: 'Účet',
+  version: 'Verze'
 }
 ,
 da: {
@@ -1369,7 +1394,8 @@ da: {
   confirm_reset: 'Nulstil appen? Alle gemte konti og data på denne enhed slettes',
   done: 'Færdig', show_data: 'Vis oplysninger', hide_data: 'Skjul oplysninger', saved_note: 'Gemt',
   edit_creds: 'Rediger brugernavn & adgangskode', exit_app: 'Afslut appen',
-  logout: 'Log ud', expiry_label: 'Abonnementets slutning', account_label: 'Konto'
+  logout: 'Log ud', expiry_label: 'Abonnementets slutning', account_label: 'Konto',
+  version: 'Version'
 },
 fi: {
   loading: 'Ladataan…', verifying: 'Tarkistetaan tilausta…', checking: 'Tarkistetaan…',
@@ -1420,7 +1446,8 @@ fi: {
   confirm_reset: 'Nollataanko sovellus? Kaikki tälle laitteelle tallennetut tilit ja tiedot poistetaan',
   done: 'Valmis', show_data: 'Näytä tiedot', hide_data: 'Piilota tiedot', saved_note: 'Tallennettu',
   edit_creds: 'Muokkaa käyttäjänimeä & salasanaa', exit_app: 'Poistu sovelluksesta',
-  logout: 'Kirjaudu ulos', expiry_label: 'Tilauksen päättyminen', account_label: 'Tili'
+  logout: 'Kirjaudu ulos', expiry_label: 'Tilauksen päättyminen', account_label: 'Tili',
+  version: 'Versio'
 },
 he: {
   loading: 'טוען…', verifying: 'מאמת את המנוי…', checking: 'בודק…',
@@ -1471,7 +1498,8 @@ he: {
   confirm_reset: 'לאפס את האפליקציה? כל החשבונות והנתונים השמורים במכשיר זה יימחקו',
   done: 'בוצע', show_data: 'הצגת פרטים', hide_data: 'הסתרת פרטים', saved_note: 'נשמר',
   edit_creds: 'עריכת שם משתמש וסיסמה', exit_app: 'יציאה מהאפליקציה',
-  logout: 'התנתקות', expiry_label: 'סיום המנוי', account_label: 'חשבון'
+  logout: 'התנתקות', expiry_label: 'סיום המנוי', account_label: 'חשבון',
+  version: 'גרסה'
 },
 fa: {
   loading: 'در حال بارگذاری…', verifying: 'در حال بررسی اشتراک…', checking: 'در حال بررسی…',
@@ -1522,7 +1550,8 @@ fa: {
   confirm_reset: 'برنامه بازنشانی شود؟ همهٔ حساب‌ها و داده‌های ذخیره‌شده در این دستگاه حذف می‌شوند',
   done: 'انجام شد', show_data: 'نمایش جزئیات', hide_data: 'پنهان کردن جزئیات', saved_note: 'ذخیره شد',
   edit_creds: 'ویرایش نام کاربری و گذرواژه', exit_app: 'خروج از برنامه',
-  logout: 'خروج از حساب', expiry_label: 'پایان اشتراک', account_label: 'حساب'
+  logout: 'خروج از حساب', expiry_label: 'پایان اشتراک', account_label: 'حساب',
+  version: 'نسخه'
 },
 bn: {
   loading: 'লোড হচ্ছে…', verifying: 'সাবস্ক্রিপশন যাচাই করা হচ্ছে…', checking: 'যাচাই করা হচ্ছে…',
@@ -1573,7 +1602,8 @@ bn: {
   confirm_reset: 'অ্যাপ রিসেট করবেন? এই ডিভাইসে সংরক্ষিত সব অ্যাকাউন্ট ও তথ্য মুছে যাবে',
   done: 'হয়েছে', show_data: 'তথ্য দেখান', hide_data: 'তথ্য লুকান', saved_note: 'সংরক্ষিত হয়েছে',
   edit_creds: 'ব্যবহারকারীর নাম ও পাসওয়ার্ড সম্পাদনা', exit_app: 'অ্যাপ থেকে বের হন',
-  logout: 'সাইন আউট', expiry_label: 'সাবস্ক্রিপশনের শেষ', account_label: 'অ্যাকাউন্ট'
+  logout: 'সাইন আউট', expiry_label: 'সাবস্ক্রিপশনের শেষ', account_label: 'অ্যাকাউন্ট',
+  version: 'সংস্করণ'
 }
 
 };
@@ -1625,6 +1655,10 @@ function resumeEntry(key) {
 }
 function resumeSave(key, pos, dur) {
   if (!key || !settings.resume || !isFinite(pos) || pos <= 0) return;
+  /* v1.3.7 (item 6): a position inside the last ~5% is FINISHED,
+     not a resume point — clear any older entry instead of saving,
+     so re-entering starts from 0 */
+  if (dur > 0 && isFinite(dur) && pos >= dur * 0.95) { resumeClear(key); return; }
   var all = loadStore(RESUME_KEY);
   var k = accountKey();
   var per = all[k] || {};
@@ -1639,6 +1673,15 @@ function resumeClear(key) {
   if (per && per[key]) { delete per[key]; all[accountKey()] = per; saveStore(RESUME_KEY, all); }
 }
 
+/* v1.3.7 (item 4): the running build, stamped visibly in Settings
+   (and kept in step with appinfo.json / build_ipk.py) so the
+   owner's photos prove which version is on the TV */
+var APP_VERSION = '1.3.7';
+function renderVersionStamp() {
+  var el = $('set-version');
+  if (el) el.textContent = t('version') + ' ' + APP_VERSION;
+}
+
 /* ---------------- device player prefs (volume / brightness) ---------- */
 var VOL_KEY = 'wesaltv_volume';
 var BRT_KEY = 'wesaltv_brightness';
@@ -1650,11 +1693,66 @@ function getBrightness() {
   var v = parseInt(localStorage.getItem(BRT_KEY), 10);
   return isNaN(v) ? 100 : Math.max(100, Math.min(160, v));
 }
-function applyVolume() { if (video) video.volume = getVolume() / 100; }
+/* v1.3.7 (item 2): the prefs must move the TV's REAL output, not
+   just element properties — on the owner's TV the 1.3.6 sliders
+   changed video.volume / the CSS filter and nothing audible or
+   visible followed («لما بزود الصوت مش بيعلي ولما بزود الاضاءه مش
+   بتعلي»). Three layers, each guarded, each falling back silently:
+   (1) the CURRENT video element, resolved fresh at apply time —
+   never a cached reference — re-applied on every pipeline start
+   (startPlayback) and every 'playing'/'loadedmetadata' event, so
+   an hls.js<->native switch can no longer discard them;
+   (2) the element's own volume / CSS filter (webkitFilter twin for
+   the TV's Chromium 53), the filter ALSO on the player container —
+   a filter on the video alone can be bypassed when the TV
+   composites the video on its hardware plane;
+   (3) the webOS system services over the luna bus — the TV's
+   system volume is what the hardware audio pipeline actually
+   obeys. Absent bridge (desktop browser) = layers 1-2 only. */
+function activeVideo() {
+  var el = document.getElementById('video');
+  return el || video;
+}
+function lunaCall(uri, method, params) {
+  try {
+    if (window.webOS && window.webOS.service && window.webOS.service.request) {
+      window.webOS.service.request(uri, {
+        method: method, parameters: params,
+        onSuccess: function () {}, onFailure: function () {}
+      });
+      return true;
+    }
+  } catch (e) {}
+  try {
+    if (window.PalmServiceBridge) {
+      var bridge = new window.PalmServiceBridge();
+      bridge.onservicecallback = function () {};
+      bridge.call(uri + '/' + method, JSON.stringify(params));
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+function applyVolume() {
+  var v = activeVideo();
+  var val = getVolume();
+  if (v) { try { v.volume = val / 100; } catch (e) {} }
+  /* the system volume follows the slider (0-100 scale) */
+  lunaCall('luna://com.webos.audio', 'setVolume', { volume: val });
+}
 function applyBrightness() {
-  if (!video) return;
+  var v = activeVideo();
   var b = getBrightness();
-  video.style.filter = b > 100 ? 'brightness(' + (b / 100) + ')' : '';
+  var f = b > 100 ? 'brightness(' + (b / 100) + ')' : '';
+  if (v) { v.style.filter = f; v.style.webkitFilter = f; }
+  var pc = $('screen-player');
+  if (pc) { pc.style.filter = f; pc.style.webkitFilter = f; }
+  /* best effort: the panel's own picture brightness (0-100 scale,
+     mapped from the 100-160 boost range) */
+  lunaCall('luna://com.webos.service.settings', 'setSystemSettings', {
+    category: 'picture',
+    settings: { brightness: Math.round((b - 100) / 60 * 100) }
+  });
 }
 
 /* ---------------- state ---------------- */
@@ -3133,9 +3231,9 @@ function tileHtml(it, kind) {
    which is not part of the catalog arrays — it carries its own play URL) */
 function tileSnapHtml(snap, mode) {
   var poster = snap.kind !== 'live';
-  /* history tiles (addendum Q) carry a ✕ in the top inline-end
+  /* history tiles (addendum Q) carry a ✕ in the top inline-START
      corner INSTEAD of the type badge, which sits in that same
-     corner since v1.3.4 (the heart took the inline-start corner) */
+     corner since v1.3.7 (the heart took the inline-end corner) */
   var badge = (snap.kind === 'live' || mode === 'history') ? '' :
     '<div class="type-badge">' + (snap.kind === 'series' ? t('type_series') : (snap.kind === 'episode' ? t('type_episode') : t('type_movie'))) + '</div>';
   var xHtml = mode === 'history' ? '<div class="tile-x focusable" data-x="1">' + X_SVG + '</div>' : '';
@@ -3916,6 +4014,7 @@ function showSettings() {
 }
 function renderSettings() {
   domGen++;
+  renderVersionStamp();
   renderSettingsSide();
   renderSettingsMain();
   /* a rebuild (section switch / language switch) destroys the focused
@@ -4209,7 +4308,11 @@ function hidePlayerHint() {
 var barTimer = null, barTick = null;
 var SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 var speedIdx = 2;                       /* reset to 1× on every new item */
-var resumeTarget = 0, resumeDone = true, lastResumeSave = 0;
+var resumeTarget = 0, resumeDone = true, lastResumeSave = 0, resumeNoted = false;
+/* v1.3.7 (item 3): position preserved across the speed-driven
+   native->hls.js pipeline switch; the switch is attempted at most
+   once per item, and a delayed re-check re-asserts rate+audio */
+var pendingSpeedSeek = 0, speedHlsSwitchDone = false, speedRecheckTimer = null;
 function isLiveCtx() { return playerCtx && (playerCtx.type === 'hls' || playerCtx.live === true); }
 function showPlayerBar() {
   var bar = $('player-bar');
@@ -4254,8 +4357,35 @@ function updateSeekLabels() {
 function updateSpeedLabel() {
   $('pb-speed').textContent = t('speed') + ': ' + SPEEDS[speedIdx] + '×';
 }
+/* v1.3.7 (item 3): speed must keep the audio ALIVE AND SPED UP with
+   the picture («خلي الصوت يشتغل بسرعه زي ما بعمل تسريع»). On the TV
+   the native pipeline dropped the sound the moment the rate left 1x.
+   So a rate change now: sets playbackRate, re-asserts muted=false
+   and re-applies the stored volume immediately, and re-checks both
+   (plus the rate itself) ~500ms later — some pipelines reset them
+   asynchronously after a rate change. Nothing here touches pitch
+   behaviour: the engine's own rate-shifted audio is what plays. */
+function reaffirmAudioAfterRate() {
+  var v = activeVideo();
+  if (!v) return;
+  try { v.muted = false; } catch (e) {}
+  applyVolume();
+  if (speedRecheckTimer) clearTimeout(speedRecheckTimer);
+  speedRecheckTimer = setTimeout(function () {
+    speedRecheckTimer = null;
+    var v2 = activeVideo();
+    if (!v2 || !playerCtx) return;
+    try {
+      if (v2.playbackRate !== SPEEDS[speedIdx]) v2.playbackRate = SPEEDS[speedIdx];
+      v2.muted = false;
+    } catch (e) {}
+    applyVolume();
+  }, 500);
+}
 function applySpeed() {
-  if (video) { try { video.playbackRate = SPEEDS[speedIdx]; } catch (e) {} }
+  var v = activeVideo();
+  if (v) { try { v.playbackRate = SPEEDS[speedIdx]; } catch (e) {} }
+  reaffirmAudioAfterRate();
   updateSpeedLabel();
 }
 function fmtBuffered() {
@@ -4305,8 +4435,62 @@ function seekBy(delta) {
   try { video.currentTime = nt; } catch (e) {}
   updateProgress();
 }
+/* v1.3.7 (item 5): clicking the progress track seeks — «شريط لما
+   بدوس علي اي حته اشغله منها مش بيوافق». Root cause: pb-track was
+   the ONLY player-bar control with no click handler at all — it
+   answered remote Left/Right when focused and nothing else; the
+   owner's phone-remote mouse clicks landed on an element whose
+   clicks nobody consumed (the document handlers only move focus).
+   Now: mousedown seeks immediately, dragging scrubs, and the click
+   seeks too — the fraction is measured on the TRACK's own rect
+   (clicks land on the buffered/played child fills), mirrored in
+   RTL where the fill grows from the right edge. Live is excluded
+   (the track is hidden for live anyway) and a synthetic click at
+   (0,0) — the OK key dispatches el.click() with no coordinates —
+   must never be read as «seek to the edge». */
+var trackDrag = false;
+function seekFromTrackEvent(ev) {
+  if (!playerCtx || isLiveCtx()) return false;
+  var v = activeVideo();
+  if (!v) return false;
+  var d = v.duration || 0;
+  if (!isFinite(d) || d <= 0) return false;
+  if (!ev || typeof ev.clientX !== 'number') return false;
+  if (ev.clientX === 0 && ev.clientY === 0) return false;   /* OK-key synthetic click */
+  var track = $('pb-track');
+  if (!track) return false;
+  var r = track.getBoundingClientRect();
+  if (!r || !(r.width > 0)) return false;
+  var frac = (ev.clientX - r.left) / r.width;
+  if (document.documentElement.dir === 'rtl') frac = 1 - frac;
+  if (frac < 0) frac = 0;
+  if (frac > 1) frac = 1;
+  try { v.currentTime = frac * d; } catch (e) { return false; }
+  updateProgress();
+  showPlayerBar();
+  return true;
+}
 function cycleSpeed() {
   speedIdx = (speedIdx + 1) % SPEEDS.length;
+  /* v1.3.7 (item 3): the PRIMARY fix for speed-kills-audio — when
+     the current playback fell back to the NATIVE pipeline on an
+     .m3u8 stream (the watchdog switch, or no hls.js at first try),
+     a speed != 1x moves playback onto the hls.js/MSE pipeline,
+     where the rate applies to audio+video together and the sound
+     survives sped up. Raw .ts streams cannot switch (hls.js has
+     nothing to demux there) — they keep the rate + the unmute /
+     volume re-asserts in applySpeed. Once per item, so a stream
+     hls.js genuinely cannot play is not bounced back and forth. */
+  if (SPEEDS[speedIdx] !== 1 && playerMode === 'native' && playerCtx &&
+      !speedHlsSwitchDone && window.Hls && Hls.isSupported() &&
+      /\.m3u8($|\?)/i.test(playerCtx.url || '') && !/\.ts($|\?)/i.test(playerCtx.url || '')) {
+    speedHlsSwitchDone = true;
+    var v = activeVideo();
+    pendingSpeedSeek = (!isLiveCtx() && v) ? (v.currentTime || 0) : 0;
+    startPlayback('hls');      /* startPlayback re-applies the speed */
+    showPlayerBar();
+    return;
+  }
   applySpeed();
   showPlayerBar();
 }
@@ -4421,6 +4605,11 @@ function saveResumeNow() {
   }
 }
 function playMedia(ctx) {
+  /* v1.3.7 (item 6): switching straight from one item into another
+     saves the OUTGOING item's position first (saveResumeNow reads
+     the still-current playerCtx) — previously only an explicit
+     player exit saved, so a direct switch dropped the position */
+  saveResumeNow();
   /* v1.3.3 (addendum #7): history is recorded HERE — the single
      choke point every play passes through (browse, search,
      favorites, episodes). If a caller passed no snapshot, derive a
@@ -4439,12 +4628,16 @@ function playMedia(ctx) {
   playerCtx = ctx;
   pushNav(null);                      /* Back pops to the exact origin screen */
   lastFocus['screen-player'] = null;
-  /* resume: a saved position >10s and <95% of the duration is applied
-     once, after the chosen pipeline starts producing metadata */
-  resumeTarget = 0; resumeDone = true; lastResumeSave = 0;
+  /* resume: a saved position is applied once metadata is available
+     (see the loadedmetadata handler for the v1.3.7 re-apply logic).
+     v1.3.7 (item 6): positions under 15s are ignored (owner spec),
+     and a position inside the last ~5% counts as finished */
+  resumeTarget = 0; resumeDone = true; resumeNoted = false; lastResumeSave = 0;
+  pendingSpeedSeek = 0; speedHlsSwitchDone = false;
+  if (speedRecheckTimer) { clearTimeout(speedRecheckTimer); speedRecheckTimer = null; }
   if (ctx.resumeKey && settings.resume) {
     var e = resumeEntry(ctx.resumeKey);
-    if (e && e.pos > 10 && (!e.dur || e.pos < e.dur * 0.95)) { resumeTarget = e.pos; resumeDone = false; }
+    if (e && e.pos >= 15 && (!e.dur || e.pos < e.dur * 0.95)) { resumeTarget = e.pos; resumeDone = false; }
   }
   liveRetried = false; liveStartAt = Date.now();
   hidePlayerRetry();
@@ -4731,6 +4924,7 @@ function applyLanguage() {
   var pbBrightEl = $('pb-bright'); if (pbBrightEl) pbBrightEl.textContent = t('brightness');
   var pbResetEl = $('pb-pop-reset'); if (pbResetEl) pbResetEl.textContent = t('reset');
   var pbRetryEl = $('player-retry'); if (pbRetryEl) pbRetryEl.textContent = t('retry');
+  renderVersionStamp();
   updateToggleLabel(); updateSeekLabels(); updateSpeedLabel();
   if (popupMode) $('pb-pop-label').textContent = popupMode === 'vol' ? t('volume') : t('brightness');
   /* dynamic screens re-render in the new language */
@@ -5115,6 +5309,14 @@ document.addEventListener('mouseup', function () {
     setTimeout(function () { suppressClick = false; }, 80);
   }
 });
+/* v1.3.7 (item 5): seek-track scrubbing — a press on the track that
+   moves keeps seeking; the pane drag-scroll above never engages
+   (the track is not inside a DRAG_PANE), and the click that follows
+   mouseup simply re-seeks to the same fraction (idempotent) */
+document.addEventListener('mousemove', function (ev) {
+  if (trackDrag) seekFromTrackEvent(ev);
+});
+document.addEventListener('mouseup', function () { trackDrag = false; });
 /* a drag ends with a click event on whatever sits under the pointer —
    swallow exactly that one (capture phase, before any tile handler) */
 document.addEventListener('click', function (ev) {
@@ -5145,6 +5347,16 @@ function init() {
        they were already playing. */
     setPlayerStatus('');
     applySpeed();          /* the chosen rate survives pipeline switches */
+    /* v1.3.7 (item 2a): device prefs re-asserted on every 'playing'
+       too — a pipeline switch that resets the element can no longer
+       silently drop the stored volume/brightness */
+    applyVolume(); applyBrightness();
+    /* v1.3.7 (item 6): playback running at (or past) the resume
+       target confirms the resume landed — the target is spent, so
+       later seeks/pipeline switches are the user's own */
+    if (playerCtx && resumeTarget > 0 && (video.currentTime || 0) >= resumeTarget - 2) {
+      resumeTarget = 0; resumeDone = true;
+    }
     updateToggleLabel();
   });
   video.addEventListener('seeked', function () { applySpeed(); });
@@ -5157,17 +5369,31 @@ function init() {
     if (playerMode === 'hls' && hls) return; /* hls.js owns error handling */
     if (video.videoWidth === 0 && video.currentTime === 0) showPlayError();
   }, true);
-  /* resume: seek once, after whichever pipeline ends up playing has
-     metadata (a watchdog pipeline switch fires this again, but the
-     resumeDone flag keeps it to once per open) */
+  /* resume: seek when metadata is available — and RE-apply on every
+     later pipeline's metadata until 'playing' confirms the position
+     landed. v1.3.7 (item 6): the old one-shot flag lost the resume
+     whenever the watchdog switched pipelines (hls.js -> native)
+     after the first seek — the new pipeline restarted at 0 and the
+     flag said «already resumed». The «تم الاستكمال من» note shows
+     once per open, on the first application. */
   video.addEventListener('loadedmetadata', function () {
     applyVolume(); applyBrightness(); applySpeed();
-    if (playerCtx && !resumeDone && resumeTarget > 0) {
-      resumeDone = true;
+    if (playerCtx && resumeTarget > 0 &&
+        Math.abs((video.currentTime || 0) - resumeTarget) > 2) {
       try { video.currentTime = resumeTarget; } catch (e) {}
-      $('pb-note').textContent = t('resumed_from') + fmtTime(resumeTarget);
-      showPlayerBar();
-      setTimeout(function () { if (playerCtx) $('pb-note').textContent = ''; }, 6000);
+      if (!resumeNoted) {
+        resumeNoted = true;
+        $('pb-note').textContent = t('resumed_from') + fmtTime(resumeTarget);
+        showPlayerBar();
+        setTimeout(function () { if (playerCtx) $('pb-note').textContent = ''; }, 6000);
+      }
+    }
+    /* v1.3.7 (item 3): the speed-driven pipeline switch preserved
+       the position — land back on it once the new pipeline has
+       metadata (the resume seek above owns its own one-shot flag) */
+    if (playerCtx && pendingSpeedSeek > 0) {
+      var ps = pendingSpeedSeek; pendingSpeedSeek = 0;
+      try { video.currentTime = ps; } catch (e) {}
     }
     updateProgress();
   });
@@ -5175,6 +5401,17 @@ function init() {
     if (playerCtx && playerCtx.resumeKey) resumeClear(playerCtx.resumeKey);
     updateToggleLabel();
   });
+  /* v1.3.7 (item 6): the abrupt exits save too — webOS kills or
+     backgrounds apps without ceremony (Home button, memory killer,
+     power), and NONE of visibilitychange / pagehide / beforeunload
+     was wired, so leaving any way other than the player's own Back
+     lost the position since the last periodic save. saveResumeNow
+     no-ops unless an item with a resume key is open. */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) saveResumeNow();
+  });
+  window.addEventListener('pagehide', function () { saveResumeNow(); });
+  window.addEventListener('beforeunload', function () { saveResumeNow(); });
 
   /* apply the persisted UI language before anything renders */
   document.documentElement.lang = lang;
@@ -5238,6 +5475,14 @@ function init() {
   $('pb-seek-back').addEventListener('click', function () { seekBy(-settings.skip); showPlayerBar(); });
   $('pb-seek-fwd').addEventListener('click', function () { seekBy(settings.skip); showPlayerBar(); });
   $('pb-speed').addEventListener('click', function () { cycleSpeed(); });
+  /* v1.3.7 (item 5): the progress track finally answers the mouse —
+     press seeks at once, drag scrubs (document move/up below), and
+     a plain click seeks (covers taps that arrive as click only) */
+  $('pb-track').addEventListener('mousedown', function (ev) {
+    if (typeof ev.button === 'number' && ev.button !== 0) return;
+    if (seekFromTrackEvent(ev)) trackDrag = true;
+  });
+  $('pb-track').addEventListener('click', function (ev) { seekFromTrackEvent(ev); });
   /* addendum E root cause (fixed v1.3.3): openPopup() puts focus on
      the slider, but the document click handler runs AFTER the
      button's own handler and used to yank focus back onto the button

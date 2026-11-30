@@ -423,20 +423,24 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
 .ep-name.nm-lg { font-size: 24px; }
 .ep-name.nm-xl { font-size: 20px; }
 .type-badge {
-  position: absolute; top: 10px; inset-inline-end: 10px; z-index: 2;
+  position: absolute; top: 10px; inset-inline-start: 10px; z-index: 2;
   padding: 3px 12px; font-size: 19px; border-radius: 999px; color: #fff;
   background: rgba(37, 99, 235, 0.92);
 }
 /* v1.3.3 (addenda M/Q): the favorite HEART badge and the history ✕
    badge. Inline SVG, not font glyphs — the TV font turns ♥/✕ into
    tofu boxes. Flat fills only (weak GPU). Both are real focus stops.
-   v1.3.4 (item 5): the corners are SWAPPED vs 1.3.3 at the owner's
-   demand — the heart now sits in the top inline-START corner (it
-   covered the poster's play content at inline-end), the ✕ takes the
-   inline-end corner, and the type badge moved to inline-end too
-   (history tiles suppress the badge, so it never meets the ✕). */
+   v1.3.4 (item 5): the heart took the top inline-START corner, the ✕
+   and the type badge the inline-end corner.
+   v1.3.7 (item 1): SWAPPED AGAIN at the owner's direct word («لا
+   خليه فوق علي شمال») — on his sports tiles the server's wide text
+   logo spans the tile top and the heart at inline-start sat ON the
+   word's final letters. The heart now sits in the top inline-END
+   corner (physical top-left in the RTL UI), the ✕ and the type
+   badge take the vacated inline-start corner, so no two badges ever
+   share a corner. */
 .fav-heart {
-  position: absolute; top: 8px; inset-inline-start: 8px; z-index: 3;
+  position: absolute; top: 8px; inset-inline-end: 8px; z-index: 3;
   width: 40px; height: 40px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: rgba(8, 12, 22, 0.55); cursor: pointer;
@@ -444,7 +448,7 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
 .fav-heart svg { width: 24px; height: 24px; fill: none; stroke: #ffffff; stroke-width: 1.8; }
 .fav-heart.on svg { fill: #fb7185; stroke: #fb7185; }
 .tile-x {
-  position: absolute; top: 8px; inset-inline-end: 8px; z-index: 3;
+  position: absolute; top: 8px; inset-inline-start: 8px; z-index: 3;
   width: 40px; height: 40px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: rgba(8, 12, 22, 0.55); cursor: pointer;
@@ -504,6 +508,12 @@ html[dir="ltr"] .ep-row .fav-heart { margin-left: auto; }
 #screen-settings.active { display: flex; flex-direction: column; }
 #screen-settings .topbar { flex: 0 0 auto; }
 .settings-body { flex: 1; display: flex; gap: 26px; margin-top: 20px; min-height: 0; }
+/* v1.3.7 (item 4): the build stamp pinned to the settings screen's
+   bottom corner — visible whichever section is open */
+.set-version {
+  position: absolute; bottom: 24px; inset-inline-end: 40px;
+  font-size: 22px; color: #8ea3c4;
+}
 .set-side { flex: 0 0 320px; }
 .set-main { flex: 1; min-width: 0; overflow-y: auto; padding: 4px 4px 20px; scrollbar-width: none; }
 .set-main::-webkit-scrollbar { display: none; }
