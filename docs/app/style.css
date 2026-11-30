@@ -167,6 +167,7 @@ img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !i
 
 /* ---------- colored section bars (browse / episodes) ---------- */
 .section-bar {
+  position: relative;
   display: flex; align-items: center; gap: 22px; height: 76px; flex: 0 0 auto;
   padding: 0 26px; border-radius: 14px; color: #fff;
 }
@@ -188,8 +189,42 @@ img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !i
   background: linear-gradient(90deg, #2563eb, #7c3aed);
   border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; cursor: pointer;
 }
-.bar-title { font-size: 38px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bar-status { margin-inline-start: auto; font-size: 24px; color: rgba(255, 255, 255, 0.88); white-space: nowrap; }
+/* v1.3.1 (owner's explicit demand): the section title sits in the
+   CENTER of the bar — «مش تحت رجوع… تبقى في النص». The back pill and
+   the status are taken OUT of flow and pinned to the bar's corners, so
+   the title (the only in-flow child, flex:1) centers on the FULL bar
+   width and can never slide under the pill. Corner pinning uses
+   dir-scoped physical sides (inline-start = right in RTL, left in
+   LTR); the generic in-flow .back-btn rule for form screens is NOT
+   touched — this applies only inside .section-bar / .topbar. */
+.bar-title {
+  flex: 1; min-width: 0; text-align: center;
+  font-size: 38px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.section-bar .bar-back {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 1;
+}
+html[dir="rtl"] .section-bar .bar-back { right: 26px; }
+html[dir="ltr"] .section-bar .bar-back { left: 26px; }
+.bar-status {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 1;
+  font-size: 24px; color: rgba(255, 255, 255, 0.88); white-space: nowrap;
+}
+html[dir="rtl"] .bar-status { left: 26px; }
+html[dir="ltr"] .bar-status { right: 26px; }
+/* same centering for the plain topbar (search / settings titles) */
+.topbar { position: relative; }
+.topbar .brand-sm { flex: 1; min-width: 0; text-align: center; }
+.topbar .back-btn {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 1;
+}
+html[dir="rtl"] .topbar .back-btn { right: 0; }
+html[dir="ltr"] .topbar .back-btn { left: 0; }
+/* the global .focused scale must not cancel the corner pills'
+   centering transform (they would jump by half their height) */
+.section-bar .bar-back.focused, .topbar .back-btn.focused {
+  transform: translateY(-50%) scale(1.045);
+}
 /* (v1.3.0: the sort control was removed entirely at the owner's
    request — items always stay in server default order.) */
 
@@ -278,7 +313,11 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
   background: #141d31; border: 2px solid #2b3a5c; overflow: hidden;
   display: flex; flex-direction: column;
   transition: transform 0.12s ease;
-  width: calc((100% - 72px) / 5);
+  /* v1.3.1: multiplication, NOT division — calc() division is only
+     supported from Chromium 111; the TV's Chromium 53 drops a «/ 5»
+     width as invalid, collapsing every tile. «* 0.2» is the exact same
+     geometry in the calc() dialect this engine speaks. */
+  width: calc((100% - 72px) * 0.2);
 }
 .tile .thumb { position: relative; width: 100%; background: #0d1526; flex: 0 0 auto; }
 .tile.poster .thumb { padding-top: 150%; }
@@ -309,6 +348,15 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
   border: 2px solid #fff3c4;
 }
 .grid-msg { width: 100%; text-align: center; margin-top: 90px; font-size: 30px; color: #9fb2d0; }
+/* v1.3.1: retry affordance under a load-error message — a real focusable
+   pill (OK re-runs the catalog fetch), so a failed load is never a
+   silent dead end. */
+.grid-retry {
+  margin: 26px auto 0; width: 300px; padding: 14px 0; text-align: center;
+  font-size: 26px; font-weight: 700; color: #fff; cursor: pointer;
+  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px;
+}
 
 /* ---------- episodes ---------- */
 /* v1.2.4: strict flex column like browse — bar flex:none, list flex:1

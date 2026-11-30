@@ -310,7 +310,6 @@ def send_my_account(chat_id: int) -> None:
     codes = load_json(CODES_PATH, {})
     found = False
     send(chat_id, "👤 حساباتك الشخصية على سيرفر Wesal TV (مدى الحياة ♾️):", START_KB)
-    send(chat_id, GATEWAY)
     for username, label in PERSONAL_ACCOUNTS:
         entry = codes.get(username)
         if not entry or not entry.get("password"):
@@ -331,10 +330,10 @@ def issue(chat_id: int, days: int, label: str) -> None:
         chat_id,
         f"اشتراك جديد ({label}) ✅\n{exp_label}\n\n"
         "📋 بيانات العميل — ابعتها له زي ما هي:\n"
+        "اسم الحساب: Wesal TV\n"
         f"السيرفر: {GATEWAY}\n"
         f"اسم المستخدم: {entry['code']}\n"
-        f"كلمة المرور: {entry['password']}\n"
-        f"أو لينك قائمة مباشر: {PAGES_BASE}/u/{entry['token']}.m3u",
+        f"كلمة المرور: {entry['password']}",
         START_KB,
     )
     # Server URL and password each alone in their own message too, so a

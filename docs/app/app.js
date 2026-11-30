@@ -39,6 +39,7 @@ ar: {
   side_search_in: 'بحث في ', side_favs: 'المفضلة', side_history: 'المشاهدة الأخيرة',
   side_latest: 'الأحدث', side_all: 'الكل',
   no_items: 'لا توجد عناصر', no_items_here: 'لا توجد عناصر هنا',
+  load_error: 'تعذر تحميل القوائم — تحقق من الاتصال', retry: 'إعادة المحاولة',
   type_movie: 'فيلم', type_series: 'مسلسل', type_episode: 'حلقة',
   episodes: 'الحلقات', episode_n: 'الحلقة ', no_episodes: 'لا توجد حلقات متاحة',
   eps_loading: 'جاري تحميل الحلقات…', eps_error: 'تعذر تحميل الحلقات — تحقق من الاتصال',
@@ -89,6 +90,7 @@ en: {
   side_search_in: 'Search in ', side_favs: 'Favorites', side_history: 'Recently watched',
   side_latest: 'Latest', side_all: 'All',
   no_items: 'No items', no_items_here: 'Nothing here',
+  load_error: 'Could not load the lists — check your connection', retry: 'Retry',
   type_movie: 'Movie', type_series: 'Series', type_episode: 'Episode',
   episodes: 'Episodes', episode_n: 'Episode ', no_episodes: 'No episodes available',
   eps_loading: 'Loading episodes…', eps_error: 'Could not load episodes — check your connection',
@@ -200,14 +202,14 @@ function applyBrightness() {
 
 /* ---------------- state ---------------- */
 var session = null;              // {server, username, password, exp, name}
-var cache = { loaded: false, loading: false, ownerKey: '',
+var cache = { loaded: false, loading: false, loadError: false, ownerKey: '',
   liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
 var seriesInfoCache = {};        // series_id -> get_series_info response (per account)
 /* Response cache reset: the catalog belongs to ONE account (ownerKey).
    Switching accounts without an explicit logout must never leak the
    previous account's catalog or series info into the new session. */
 function resetCatalog() {
-  cache = { loaded: false, loading: false, ownerKey: '',
+  cache = { loaded: false, loading: false, loadError: false, ownerKey: '',
     liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
   seriesInfoCache = {};
 }
@@ -821,20 +823,43 @@ function loadCatalog() {
   if (cache.loaded && cache.ownerKey && cache.ownerKey !== accountKey()) resetCatalog();
   if (cache.loaded || cache.loading) return;
   cache.loading = true;
+  cache.loadError = false;
   cache.ownerKey = accountKey();
+  var failed = 0;
+  function fail() { failed++; }
   var jobs = [
-    api(actionUrl('get_live_categories')).then(function (d) { cache.liveCats = d || []; }, function () {}),
-    api(actionUrl('get_live_streams')).then(function (d) { cache.live = d || []; }, function () {}),
-    api(actionUrl('get_vod_categories')).then(function (d) { cache.vodCats = d || []; }, function () {}),
-    api(actionUrl('get_vod_streams')).then(function (d) { cache.vod = d || []; }, function () {}),
-    api(actionUrl('get_series_categories')).then(function (d) { cache.serCats = d || []; }, function () {}),
-    api(actionUrl('get_series')).then(function (d) { cache.series = d || []; }, function () {})
+    api(actionUrl('get_live_categories')).then(function (d) { cache.liveCats = d || []; }, fail),
+    api(actionUrl('get_live_streams')).then(function (d) { cache.live = d || []; }, fail),
+    api(actionUrl('get_vod_categories')).then(function (d) { cache.vodCats = d || []; }, fail),
+    api(actionUrl('get_vod_streams')).then(function (d) { cache.vod = d || []; }, fail),
+    api(actionUrl('get_series_categories')).then(function (d) { cache.serCats = d || []; }, fail),
+    api(actionUrl('get_series')).then(function (d) { cache.series = d || []; }, fail)
   ];
   Promise.all(jobs).then(function () {
     cache.loaded = true; cache.loading = false;
+    /* v1.3.1 hardening: fetches failed AND nothing at all arrived —
+       remember it so browse/search show a visible error + retry state
+       instead of the silent empty grid the owner hit in v1.3.0. */
+    cache.loadError = failed > 0 &&
+      !(cache.live.length || cache.vod.length || cache.series.length);
     if (activeScreen === 'screen-browse') renderBrowse();
     if (activeScreen === 'screen-search') renderSearch();
   });
+}
+/* retry after a failed catalog load: drop the (empty) cache and refetch */
+function retryCatalog() {
+  resetCatalog();
+  loadCatalog();
+  if (activeScreen === 'screen-browse') renderBrowse();
+  if (activeScreen === 'screen-search') renderSearch();
+}
+function gridErrorHtml() {
+  return '<div class="grid-msg">' + esc(t('load_error')) + '</div>' +
+    '<div class="grid-retry focusable">' + esc(t('retry')) + '</div>';
+}
+function wireGridRetry(container) {
+  var b = container.querySelector('.grid-retry');
+  if (b) b.addEventListener('click', function () { retryCatalog(); });
 }
 
 /* ---------------- browse (live / movies / series) — two-pane ----------------
@@ -930,7 +955,13 @@ function renderBrowse() {
   var rows = sideEl.querySelectorAll('.side-row');
   for (var j = 0; j < rows.length; j++) rows[j].addEventListener('click', onSideRowClick);
 
-  if (v === 'favs') {
+  if (cache.loadError && v !== 'favs' && v !== 'history' && !data.items.length) {
+    /* the catalog fetch failed: a VISIBLE error + retry, never a
+       silent empty grid (v1.3.1 hardening) */
+    delete pagers['browse-grid'];
+    gridEl.innerHTML = gridErrorHtml();
+    wireGridRetry(gridEl);
+  } else if (v === 'favs') {
     var favs = storeList(FAVS_KEY).filter(function (sn) { return sn.kind === browse.kind; });
     renderSnapTiles(gridEl, favs);
   } else if (v === 'history') {
@@ -941,20 +972,26 @@ function renderBrowse() {
     var latest = data.items.slice().sort(function (a, b) {
       return (Number(itemIdOf(b, browse.kind)) || 0) - (Number(itemIdOf(a, browse.kind)) || 0);
     });
-    renderTiles(gridEl, latest, browse.kind);
+    if (latest.length) renderTiles(gridEl, latest, browse.kind);
+    else { delete pagers['browse-grid']; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>'; }
   } else {
     var items = data.items.filter(function (it) {
       return browse.catId === 'all' || String(it.category_id) === String(browse.catId);
     });
-    renderTiles(gridEl, items, browse.kind);   /* server default order — no sorting */
+    if (items.length) renderTiles(gridEl, items, browse.kind);   /* server default order — no sorting */
+    else { delete pagers['browse-grid']; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>'; }
   }
   /* focus: keep a tile/sidebar row that survived the rebuild (top-bar
      buttons manage their own focus via the click path); otherwise
      restore by identity; otherwise the selected sidebar row */
   if (prevFocus && $('screen-browse').contains(prevFocus) &&
       (prevFocus.classList.contains('tile') || prevFocus.classList.contains('side-row'))) return;
-  var t = findByFocusKey(fk) || sideEl.querySelector('.side-row.selected') || firstContentFocusable('screen-browse');
-  if (t) setFocus(t);
+  /* v1.3.1: this variable must NOT be named «t» — a hoisted local «t»
+     shadows the global i18n t() for the WHOLE function, so every t()
+     call above threw «t is not a function» and browse rendered nothing
+     at all (the v1.3.0 empty-browse regression). */
+  var tgt = findByFocusKey(fk) || sideEl.querySelector('.side-row.selected') || firstContentFocusable('screen-browse');
+  if (tgt) setFocus(tgt);
 }
 function onSideRowClick() {
   var view = this.getAttribute('data-view');
@@ -1275,6 +1312,7 @@ function renderSearch() {
   var q = $('search-input').value.replace(/^\s+|\s+$/g, '').toLowerCase();
   var grid = $('search-grid');
   if (!cache.loaded) { delete pagers['search-grid']; grid.innerHTML = '<div class="grid-msg">' + esc(t('search_loading')) + '</div>'; return; }
+  if (cache.loadError) { delete pagers['search-grid']; grid.innerHTML = gridErrorHtml(); wireGridRetry(grid); return; }
   if (!q) { delete pagers['search-grid']; grid.innerHTML = '<div class="grid-msg">' + esc(t('search_prompt')) + '</div>'; return; }
   var out = [];
   var i, it;
