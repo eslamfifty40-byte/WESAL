@@ -226,6 +226,7 @@
     <div id="pb-speed" class="pb-btn focusable">السرعة: 1×</div>
     <div id="pb-vol" class="pb-btn focusable self-focus" data-i18n="volume">الصوت</div>
     <div id="pb-bright" class="pb-btn focusable self-focus" data-i18n="brightness">الإضاءة</div>
+    <div id="pb-shrink" class="pb-btn focusable" data-i18n="mini_shrink">تصغير</div>
   </div>
   <!-- slider popup (volume / brightness), sits above the bar.
        v1.3.5: visible − / + buttons flank the slider — DOM order
@@ -244,6 +245,18 @@
   <!-- v1.3.6: transient value bubble shown while Left/Right adjust
        volume/brightness from the bar buttons (no popup open) -->
   <div id="pb-bubble" class="pb-bubble"></div>
+</div>
+
+<!-- ===== Mini player (v1.3.11): the SAME <video> element is
+     reparented into this frame — playback never reloads. The frame
+     is a focus stop (OK = back to fullscreen); while focus is
+     inside it, the تكبير/إغلاق buttons show. ===== -->
+<div id="mini-player" class="mini-player">
+  <div id="mini-frame" class="mini-frame focusable"></div>
+  <div class="mini-btns">
+    <div id="mini-grow" class="mini-btn focusable" data-i18n="mini_grow">تكبير</div>
+    <div id="mini-close" class="mini-btn focusable" data-i18n="mini_close">إغلاق</div>
+  </div>
 </div>
 
 <!-- ===== Exit confirmation ===== -->

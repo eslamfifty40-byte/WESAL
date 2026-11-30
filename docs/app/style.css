@@ -419,15 +419,37 @@ html[dir="ltr"] .tile { margin-right: 14px; }
 /* v1.3.3 (addendum K): the name tile — shown when an item has no
    poster, a placeholder-detected poster, or a poster that failed to
    load (.nt-on is set by the img onerror swap): the item's own name
-   in clear text on the styled tile background, up to 2 lines */
-.tile .nt-name, .tile .thumb.nt-on::after {
+   in clear text on the styled tile background, up to 2 lines.
+   v1.3.11 (item 3): the name tile is now DESIGNED artwork — the
+   renderer paints a per-name gradient (inline style on .nt-name;
+   tileImgDead paints the same gradient onto the thumb for the
+   nt-on path, whose ::after therefore carries no background of its
+   own) and the text block is padded clear of the corner badges:
+   the heart and the ✕/type badge occupy the top corners (8px
+   offset, 40px wide), so the name lives in the middle band with
+   52px side padding — it can never run under a badge again (the
+   owner's photo: the heart sitting on the «M» of «Max»). */
+.tile .nt-name {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  display: flex; align-items: center; justify-content: center; text-align: center;
-  padding: 10px; font-size: 21px; font-weight: 700; line-height: 1.3; color: #dbe6f7;
-  background: linear-gradient(160deg, #22335c, #131f38);
+  padding: 0 54px; font-size: 21px; font-weight: 700; line-height: 1.3; color: #eef3fd;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
   overflow: hidden;
+  background: linear-gradient(160deg, #22335c, #131f38);
 }
-.tile .thumb.nt-on::after { content: attr(data-nm); }
+/* the name lives in an inner span, centered by the top/transform
+   trick — NOT a flex item: a flex item's automatic minimum size is
+   its longest word, which let a long word widen the text block
+   past the padded band and under the heart (measured on the real
+   grid). The span is a plain block: it wraps at the padded width
+   and break-word splits any single word that still does not fit,
+   so a line box can NEVER reach the corner badges. Long names
+   step down via the same nm classes the caption uses. */
+.tile .nt-txt {
+  display: block; position: relative; top: 50%; transform: translateY(-50%);
+  text-align: center; overflow-wrap: break-word;
+}
+.tile .nt-name.nm-lg { font-size: 18px; }
+.tile .nt-name.nm-xl { font-size: 15px; }
 /* v1.3.3 (addenda O+T): tile titles WRAP to two lines under the
    poster and shrink moderately when long (floor ~14px, still
    clear); the two-line area is reserved for EVERY tile so rows
@@ -745,6 +767,34 @@ html[dir="ltr"] .pb-pop-fill, html[dir="ltr"] .pb-buffered, html[dir="ltr"] .pb-
   background: rgba(8, 12, 22, 0.92); border: 2px solid #3b4f7d; border-radius: 999px;
 }
 .pb-bubble.show { display: block; }
+
+/* ---------- mini player (v1.3.11, item 4) ----------
+   In-app picture-in-picture: the playing <video> element moves
+   into this frame (same element, same hls.js instance — no reload,
+   no position loss) and the owner keeps browsing. Physical corner
+   only (bottom + dir-keyed side), z-index above the screens (they
+   carry none) and below the dialog overlays (100). The buttons row
+   shows only while focus is inside the frame (.has-focus is
+   toggled by setFocus — Chromium 53 has no :focus-within). */
+.mini-player { display: none; position: absolute; bottom: 26px; width: 26%; z-index: 60; }
+html[dir="rtl"] .mini-player { left: 26px; }
+html[dir="ltr"] .mini-player { right: 26px; }
+.mini-player.on { display: block; }
+.mini-frame {
+  position: relative; width: 100%; padding-top: 56.25%;
+  background: #000; border: 2px solid #3b4f7d; border-radius: 12px;
+  overflow: hidden; cursor: pointer;
+}
+.mini-frame .video-el { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.mini-btns {
+  display: none; position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2;
+  justify-content: center; gap: 10px;
+}
+.mini-player.has-focus .mini-btns { display: flex; }
+.mini-btn {
+  padding: 7px 20px; font-size: 21px; font-weight: 700; color: #fff; text-align: center;
+  background: rgba(26, 39, 69, 0.95); border: 2px solid #2b3a5c; border-radius: 10px; cursor: pointer;
+}
 
 /* ---------- exit confirmation dialog ---------- */
 .dialog-overlay {

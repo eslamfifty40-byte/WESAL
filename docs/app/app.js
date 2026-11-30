@@ -79,6 +79,7 @@ ar: {
   live: 'مباشر', play: 'تشغيل', pause: 'إيقاف',
   volume: 'الصوت', brightness: 'الإضاءة', speed: 'السرعة', reset: 'إعادة',
   resumed_from: 'تم الاستكمال من ',
+  speed_unavailable: 'السرعة غير متاحة لهذه القناة', mini_shrink: 'تصغير', mini_grow: 'تكبير', mini_close: 'إغلاق',
   set_general: 'عامة', set_player: 'المشغّل', set_playlist: 'القوائم', set_account: 'الحساب',
   language: 'اللغة', lang_value: 'العربية',
   sections_visibility: 'إظهار / إخفاء أقسام الرئيسية',
@@ -131,6 +132,7 @@ en: {
   live: 'LIVE', play: 'Play', pause: 'Pause',
   volume: 'Volume', brightness: 'Brightness', speed: 'Speed', reset: 'Reset',
   resumed_from: 'Resumed from ',
+  speed_unavailable: 'Speed is not available for this channel', mini_shrink: 'Shrink', mini_grow: 'Enlarge', mini_close: 'Close',
   set_general: 'General', set_player: 'Player', set_playlist: 'Playlist', set_account: 'Account',
   language: 'Language', lang_value: 'English',
   sections_visibility: 'Show / hide home sections',
@@ -183,6 +185,7 @@ fr: {
   live: 'DIRECT', play: 'Lecture', pause: 'Pause',
   volume: 'Volume', brightness: 'Luminosité', speed: 'Vitesse', reset: 'Réinit.',
   resumed_from: 'Reprise à ',
+  speed_unavailable: 'Vitesse indisponible pour cette chaîne', mini_shrink: 'Réduire', mini_grow: 'Agrandir', mini_close: 'Fermer',
   set_general: 'Général', set_player: 'Lecteur', set_playlist: 'Listes', set_account: 'Compte',
   language: 'Langue', lang_value: 'Français',
   sections_visibility: 'Afficher / masquer les sections de l’accueil',
@@ -235,6 +238,7 @@ it: {
   live: 'DIRETTA', play: 'Play', pause: 'Pausa',
   volume: 'Volume', brightness: 'Luminosità', speed: 'Velocità', reset: 'Reimposta',
   resumed_from: 'Ripreso da ',
+  speed_unavailable: 'Velocità non disponibile per questo canale', mini_shrink: 'Riduci', mini_grow: 'Ingrandisci', mini_close: 'Chiudi',
   set_general: 'Generale', set_player: 'Lettore', set_playlist: 'Playlist', set_account: 'Account',
   language: 'Lingua', lang_value: 'Italiano',
   sections_visibility: 'Mostra / nascondi le sezioni della home',
@@ -287,6 +291,7 @@ hi: {
   live: 'लाइव', play: 'चलाएँ', pause: 'रोकें',
   volume: 'आवाज़', brightness: 'रोशनी', speed: 'गति', reset: 'रीसेट',
   resumed_from: 'यहाँ से जारी: ',
+  speed_unavailable: 'इस चैनल के लिए गति उपलब्ध नहीं है', mini_shrink: 'छोटा करें', mini_grow: 'बड़ा करें', mini_close: 'बंद करें',
   set_general: 'सामान्य', set_player: 'प्लेयर', set_playlist: 'प्लेलिस्ट', set_account: 'अकाउंट',
   language: 'भाषा', lang_value: 'हिन्दी',
   sections_visibility: 'होम सेक्शन दिखाएँ / छिपाएँ', vis_on: 'दिख रहा है', vis_off: 'छिपा है',
@@ -338,6 +343,7 @@ es: {
   live: 'EN DIRECTO', play: 'Reproducir', pause: 'Pausa',
   volume: 'Volumen', brightness: 'Brillo', speed: 'Velocidad', reset: 'Restablecer',
   resumed_from: 'Continuado desde ',
+  speed_unavailable: 'Velocidad no disponible para este canal', mini_shrink: 'Reducir', mini_grow: 'Ampliar', mini_close: 'Cerrar',
   set_general: 'General', set_player: 'Reproductor', set_playlist: 'Listas', set_account: 'Cuenta',
   language: 'Idioma', lang_value: 'Español',
   sections_visibility: 'Mostrar / ocultar secciones de inicio',
@@ -390,6 +396,7 @@ de: {
   live: 'LIVE', play: 'Abspielen', pause: 'Pause',
   volume: 'Lautstärke', brightness: 'Helligkeit', speed: 'Tempo', reset: 'Zurücksetzen',
   resumed_from: 'Fortgesetzt ab ',
+  speed_unavailable: 'Geschwindigkeit für diesen Sender nicht verfügbar', mini_shrink: 'Verkleinern', mini_grow: 'Vergrößern', mini_close: 'Schließen',
   set_general: 'Allgemein', set_player: 'Player', set_playlist: 'Listen', set_account: 'Konto',
   language: 'Sprache', lang_value: 'Deutsch',
   sections_visibility: 'Startbereiche ein- / ausblenden',
@@ -442,6 +449,7 @@ tr: {
   live: 'CANLI', play: 'Oynat', pause: 'Duraklat',
   volume: 'Ses', brightness: 'Parlaklık', speed: 'Hız', reset: 'Sıfırla',
   resumed_from: 'Şuradan devam edildi: ',
+  speed_unavailable: 'Bu kanal için hız kullanılamıyor', mini_shrink: 'Küçült', mini_grow: 'Büyüt', mini_close: 'Kapat',
   set_general: 'Genel', set_player: 'Oynatıcı', set_playlist: 'Listeler', set_account: 'Hesap',
   language: 'Dil', lang_value: 'Türkçe',
   sections_visibility: 'Ana bölümleri göster / gizle',
@@ -494,6 +502,7 @@ ru: {
   live: 'ЭФИР', play: 'Играть', pause: 'Пауза',
   volume: 'Громкость', brightness: 'Яркость', speed: 'Скорость', reset: 'Сброс',
   resumed_from: 'Продолжено с ',
+  speed_unavailable: 'Скорость недоступна для этого канала', mini_shrink: 'Свернуть', mini_grow: 'Развернуть', mini_close: 'Закрыть',
   set_general: 'Общие', set_player: 'Плеер', set_playlist: 'Списки', set_account: 'Аккаунт',
   language: 'Язык', lang_value: 'Русский',
   sections_visibility: 'Показать / скрыть разделы главного экрана',
@@ -546,6 +555,7 @@ pt: {
   live: 'DIRETO', play: 'Reproduzir', pause: 'Pausa',
   volume: 'Volume', brightness: 'Brilho', speed: 'Velocidade', reset: 'Repor',
   resumed_from: 'Retomado de ',
+  speed_unavailable: 'Velocidade indisponível para este canal', mini_shrink: 'Reduzir', mini_grow: 'Ampliar', mini_close: 'Fechar',
   set_general: 'Geral', set_player: 'Leitor', set_playlist: 'Listas', set_account: 'Conta',
   language: 'Idioma', lang_value: 'Português',
   sections_visibility: 'Mostrar / ocultar secções do início',
@@ -599,6 +609,7 @@ ur: {
   live: 'براہ راست', play: 'چلائیں', pause: 'روکیں',
   volume: 'آواز', brightness: 'روشنی', speed: 'رفتار', reset: 'ری سیٹ',
   resumed_from: 'یہاں سے دوبارہ شروع: ',
+  speed_unavailable: 'اس چینل کے لیے رفتار دستیاب نہیں', mini_shrink: 'چھوٹا کریں', mini_grow: 'بڑا کریں', mini_close: 'بند کریں',
   set_general: 'عام', set_player: 'پلیئر', set_playlist: 'فہرستیں', set_account: 'اکاؤنٹ',
   language: 'زبان', lang_value: 'اردو',
   sections_visibility: 'ہوم سیکشن دکھائیں / چھپائیں',
@@ -651,6 +662,7 @@ zh: {
   live: '直播', play: '播放', pause: '暂停',
   volume: '音量', brightness: '亮度', speed: '速度', reset: '重置',
   resumed_from: '已从此处继续：',
+  speed_unavailable: '此频道无法使用变速', mini_shrink: '缩小', mini_grow: '放大', mini_close: '关闭',
   set_general: '通用', set_player: '播放器', set_playlist: '列表', set_account: '账户',
   language: '语言', lang_value: '中文',
   sections_visibility: '显示 / 隐藏主页分区',
@@ -703,6 +715,7 @@ ja: {
   live: 'ライブ', play: '再生', pause: '一時停止',
   volume: '音量', brightness: '明るさ', speed: '速度', reset: 'リセット',
   resumed_from: 'ここから再開しました：',
+  speed_unavailable: 'このチャンネルでは速度変更できません', mini_shrink: '縮小', mini_grow: '拡大', mini_close: '閉じる',
   set_general: '一般', set_player: 'プレーヤー', set_playlist: 'リスト', set_account: 'アカウント',
   language: '言語', lang_value: '日本語',
   sections_visibility: 'ホームのセクションを表示 / 非表示',
@@ -755,6 +768,7 @@ ko: {
   live: '라이브', play: '재생', pause: '일시정지',
   volume: '음량', brightness: '밝기', speed: '속도', reset: '초기화',
   resumed_from: '이어서 재생: ',
+  speed_unavailable: '이 채널에서는 속도를 사용할 수 없습니다', mini_shrink: '축소', mini_grow: '확대', mini_close: '닫기',
   set_general: '일반', set_player: '플레이어', set_playlist: '목록', set_account: '계정',
   language: '언어', lang_value: '한국어',
   sections_visibility: '홈 섹션 표시 / 숨기기',
@@ -807,6 +821,7 @@ id: {
   live: 'LANGSUNG', play: 'Putar', pause: 'Jeda',
   volume: 'Volume', brightness: 'Kecerahan', speed: 'Kecepatan', reset: 'Atur ulang',
   resumed_from: 'Dilanjutkan dari ',
+  speed_unavailable: 'Kecepatan tidak tersedia untuk saluran ini', mini_shrink: 'Perkecil', mini_grow: 'Perbesar', mini_close: 'Tutup',
   set_general: 'Umum', set_player: 'Pemutar', set_playlist: 'Daftar', set_account: 'Akun',
   language: 'Bahasa', lang_value: 'Bahasa Indonesia',
   sections_visibility: 'Tampilkan / sembunyikan bagian beranda',
@@ -860,6 +875,7 @@ vi: {
   live: 'TRỰC TIẾP', play: 'Phát', pause: 'Tạm dừng',
   volume: 'Âm lượng', brightness: 'Độ sáng', speed: 'Tốc độ', reset: 'Đặt lại',
   resumed_from: 'Đã tiếp tục từ ',
+  speed_unavailable: 'Tốc độ không khả dụng cho kênh này', mini_shrink: 'Thu nhỏ', mini_grow: 'Phóng to', mini_close: 'Đóng',
   set_general: 'Chung', set_player: 'Trình phát', set_playlist: 'Danh sách', set_account: 'Tài khoản',
   language: 'Ngôn ngữ', lang_value: 'Tiếng Việt',
   sections_visibility: 'Hiện / ẩn các mục ở trang chủ',
@@ -912,6 +928,7 @@ th: {
   live: 'สด', play: 'เล่น', pause: 'หยุดชั่วคราว',
   volume: 'ระดับเสียง', brightness: 'ความสว่าง', speed: 'ความเร็ว', reset: 'รีเซ็ต',
   resumed_from: 'เล่นต่อจาก ',
+  speed_unavailable: 'ช่องนี้ใช้ความเร็วไม่ได้', mini_shrink: 'ย่อ', mini_grow: 'ขยาย', mini_close: 'ปิด',
   set_general: 'ทั่วไป', set_player: 'เครื่องเล่น', set_playlist: 'รายการ', set_account: 'บัญชี',
   language: 'ภาษา', lang_value: 'ไทย',
   sections_visibility: 'แสดง / ซ่อนส่วนของหน้าแรก',
@@ -964,6 +981,7 @@ pl: {
   live: 'NA ŻYWO', play: 'Odtwórz', pause: 'Pauza',
   volume: 'Głośność', brightness: 'Jasność', speed: 'Prędkość', reset: 'Resetuj',
   resumed_from: 'Wznowiono od ',
+  speed_unavailable: 'Prędkość niedostępna dla tego kanału', mini_shrink: 'Zmniejsz', mini_grow: 'Powiększ', mini_close: 'Zamknij',
   set_general: 'Ogólne', set_player: 'Odtwarzacz', set_playlist: 'Listy', set_account: 'Konto',
   language: 'Język', lang_value: 'Polski',
   sections_visibility: 'Pokaż / ukryj sekcje ekranu głównego',
@@ -1016,6 +1034,7 @@ nl: {
   live: 'LIVE', play: 'Afspelen', pause: 'Pauze',
   volume: 'Volume', brightness: 'Helderheid', speed: 'Snelheid', reset: 'Resetten',
   resumed_from: 'Hervat vanaf ',
+  speed_unavailable: 'Snelheid niet beschikbaar voor deze zender', mini_shrink: 'Verkleinen', mini_grow: 'Vergroten', mini_close: 'Sluiten',
   set_general: 'Algemeen', set_player: 'Speler', set_playlist: 'Lijsten', set_account: 'Account',
   language: 'Taal', lang_value: 'Nederlands',
   sections_visibility: 'Home-secties tonen / verbergen',
@@ -1068,6 +1087,7 @@ sv: {
   live: 'LIVE', play: 'Spela', pause: 'Paus',
   volume: 'Volym', brightness: 'Ljusstyrka', speed: 'Hastighet', reset: 'Återställ',
   resumed_from: 'Återupptog från ',
+  speed_unavailable: 'Hastighet ej tillgänglig för denna kanal', mini_shrink: 'Förminska', mini_grow: 'Förstora', mini_close: 'Stäng',
   set_general: 'Allmänt', set_player: 'Spelare', set_playlist: 'Listor', set_account: 'Konto',
   language: 'Språk', lang_value: 'Svenska',
   sections_visibility: 'Visa / dölj sektioner på startskärmen',
@@ -1121,6 +1141,7 @@ uk: {
   live: 'НАЖИВО', play: 'Грати', pause: 'Пауза',
   volume: 'Гучність', brightness: 'Яскравість', speed: 'Швидкість', reset: 'Скинути',
   resumed_from: 'Продовжено з ',
+  speed_unavailable: 'Швидкість недоступна для цього каналу', mini_shrink: 'Згорнути', mini_grow: 'Розгорнути', mini_close: 'Закрити',
   set_general: 'Загальні', set_player: 'Плеєр', set_playlist: 'Списки', set_account: 'Запис',
   language: 'Мова', lang_value: 'Українська',
   sections_visibility: 'Показати / приховати розділи головного екрана',
@@ -1173,6 +1194,7 @@ el: {
   live: 'ΖΩΝΤΑΝΑ', play: 'Αναπαραγωγή', pause: 'Παύση',
   volume: 'Ένταση', brightness: 'Φωτεινότητα', speed: 'Ταχύτητα', reset: 'Επαναφορά',
   resumed_from: 'Συνέχεια από ',
+  speed_unavailable: 'Η ταχύτητα δεν είναι διαθέσιμη για αυτό το κανάλι', mini_shrink: 'Σμίκρυνση', mini_grow: 'Μεγέθυνση', mini_close: 'Κλείσιμο',
   set_general: 'Γενικά', set_player: 'Αναπαραγωγή', set_playlist: 'Λίστες', set_account: 'Λογαριασμός',
   language: 'Γλώσσα', lang_value: 'Ελληνικά',
   sections_visibility: 'Εμφάνιση / απόκρυψη ενοτήτων αρχικής',
@@ -1225,6 +1247,7 @@ ro: {
   live: 'LIVE', play: 'Redă', pause: 'Pauză',
   volume: 'Volum', brightness: 'Luminozitate', speed: 'Viteză', reset: 'Resetează',
   resumed_from: 'Reluat de la ',
+  speed_unavailable: 'Viteza nu este disponibilă pentru acest canal', mini_shrink: 'Micșorare', mini_grow: 'Mărire', mini_close: 'Închide',
   set_general: 'General', set_player: 'Player', set_playlist: 'Liste', set_account: 'Cont',
   language: 'Limbă', lang_value: 'Română',
   sections_visibility: 'Arată / ascunde secțiunile de acasă',
@@ -1277,6 +1300,7 @@ hu: {
   live: 'ÉLŐ', play: 'Lejátszás', pause: 'Szünet',
   volume: 'Hangerő', brightness: 'Fényerő', speed: 'Sebesség', reset: 'Visszaállítás',
   resumed_from: 'Folytatva innen: ',
+  speed_unavailable: 'A sebesség nem érhető el ehhez a csatornához', mini_shrink: 'Kicsinyítés', mini_grow: 'Nagyítás', mini_close: 'Bezárás',
   set_general: 'Általános', set_player: 'Lejátszó', set_playlist: 'Listák', set_account: 'Fiók',
   language: 'Nyelv', lang_value: 'Magyar',
   sections_visibility: 'Kezdőrészek mutatása / elrejtése',
@@ -1329,6 +1353,7 @@ cs: {
   live: 'ŽIVĚ', play: 'Přehrát', pause: 'Pauza',
   volume: 'Hlasitost', brightness: 'Jas', speed: 'Rychlost', reset: 'Resetovat',
   resumed_from: 'Pokračuje od ',
+  speed_unavailable: 'Rychlost není pro tento kanál dostupná', mini_shrink: 'Zmenšit', mini_grow: 'Zvětšit', mini_close: 'Zavřít',
   set_general: 'Obecné', set_player: 'Přehrávač', set_playlist: 'Seznamy', set_account: 'Účet',
   language: 'Jazyk', lang_value: 'Čeština',
   sections_visibility: 'Zobrazit / skrýt části domovské obrazovky',
@@ -1382,6 +1407,7 @@ da: {
   live: 'LIVE', play: 'Afspil', pause: 'Pause',
   volume: 'Lydstyrke', brightness: 'Lysstyrke', speed: 'Hastighed', reset: 'Nulstil',
   resumed_from: 'Genoptaget fra ',
+  speed_unavailable: 'Hastighed ikke tilgængelig for denne kanal', mini_shrink: 'Formindsk', mini_grow: 'Forstør', mini_close: 'Luk',
   set_general: 'Generelt', set_player: 'Afspiller', set_playlist: 'Lister', set_account: 'Konto',
   language: 'Sprog', lang_value: 'Dansk',
   sections_visibility: 'Vis / skjul sektioner på startskærmen',
@@ -1434,6 +1460,7 @@ fi: {
   live: 'LIVE', play: 'Toista', pause: 'Tauko',
   volume: 'Äänenvoimakkuus', brightness: 'Kirkkaus', speed: 'Nopeus', reset: 'Nollaa',
   resumed_from: 'Jatkettiin kohdasta ',
+  speed_unavailable: 'Nopeus ei ole käytettävissä tälle kanavalle', mini_shrink: 'Pienennä', mini_grow: 'Suurenna', mini_close: 'Sulje',
   set_general: 'Yleiset', set_player: 'Soitin', set_playlist: 'Listat', set_account: 'Tili',
   language: 'Kieli', lang_value: 'Suomi',
   sections_visibility: 'Näytä / piilota aloituksen osiot',
@@ -1486,6 +1513,7 @@ he: {
   live: 'חי', play: 'ניגון', pause: 'השהיה',
   volume: 'עוצמת קול', brightness: 'בהירות', speed: 'מהירות', reset: 'איפוס',
   resumed_from: 'המשיך מ',
+  speed_unavailable: 'המהירות אינה זמינה לערוץ זה', mini_shrink: 'מזעור', mini_grow: 'הגדלה', mini_close: 'סגירה',
   set_general: 'כללי', set_player: 'נגן', set_playlist: 'רשימות', set_account: 'חשבון',
   language: 'שפה', lang_value: 'עברית',
   sections_visibility: 'הצגה / הסתרה של חלקי הבית',
@@ -1538,6 +1566,7 @@ fa: {
   live: 'زنده', play: 'پخش', pause: 'مکث',
   volume: 'صدا', brightness: 'روشنایی', speed: 'سرعت', reset: 'بازنشانی',
   resumed_from: 'ادامه از ',
+  speed_unavailable: 'سرعت برای این کانال در دسترس نیست', mini_shrink: 'کوچک کردن', mini_grow: 'بزرگ کردن', mini_close: 'بستن',
   set_general: 'عمومی', set_player: 'پخش‌کننده', set_playlist: 'فهرست‌ها', set_account: 'حساب',
   language: 'زبان', lang_value: 'فارسی',
   sections_visibility: 'نمایش / پنهان کردن بخش‌های خانه',
@@ -1590,6 +1619,7 @@ bn: {
   live: 'লাইভ', play: 'চালান', pause: 'বিরতি',
   volume: 'শব্দ', brightness: 'উজ্জ্বলতা', speed: 'গতি', reset: 'রিসেট',
   resumed_from: 'এখান থেকে আবার শুরু: ',
+  speed_unavailable: 'এই চ্যানেলের জন্য গতি উপলব্ধ নয়', mini_shrink: 'ছোট করুন', mini_grow: 'বড় করুন', mini_close: 'বন্ধ করুন',
   set_general: 'সাধারণ', set_player: 'প্লেয়ার', set_playlist: 'তালিকা', set_account: 'অ্যাকাউন্ট',
   language: 'ভাষা', lang_value: 'বাংলা',
   sections_visibility: 'হোমের অংশ দেখান / লুকান',
@@ -1676,7 +1706,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.10';
+var APP_VERSION = '1.3.11';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -1995,6 +2025,16 @@ function focusablesIn(screenId) {
     var el = nodes[i];
     if (el.offsetParent !== null || el === document.activeElement) out.push(el);
   }
+  /* v1.3.11 (item 4): while the mini player floats above the
+     screens, its frame and buttons are extra focus stops appended
+     to the active screen's list (focusCacheKey carries the mini
+     flag, so the geometry cache rebuilds when it toggles) */
+  if (miniActive) {
+    var mEls = [$('mini-frame'), $('mini-grow'), $('mini-close')];
+    for (var k = 0; k < mEls.length; k++) {
+      if (mEls[k] && mEls[k].offsetParent !== null) out.push(mEls[k]);
+    }
+  }
   return out;
 }
 function firstFocusable(screenId) {
@@ -2031,6 +2071,13 @@ function setFocus(el, viaNav) {
   }
   if (focusedEl) focusedEl.classList.remove('focused');
   focusedEl = el;
+  /* v1.3.11 (item 4): the mini player's buttons show only while
+     focus is inside it (Chromium 53 has no :focus-within) */
+  var mpEl = $('mini-player');
+  if (mpEl) {
+    if (el && mpEl.contains(el)) mpEl.classList.add('has-focus');
+    else mpEl.classList.remove('has-focus');
+  }
   if (el) {
     el.classList.add('focused');
     lastFocus[activeScreen] = el;
@@ -2081,7 +2128,11 @@ function focusCacheKey() {
   var bar = $('player-bar'), rt = $('player-retry');
   return activeScreen + '|' + domGen + '|' + (popupMode || '') + '|' + (openPanel || '') + '|' +
     (bar && bar.className.indexOf('open') >= 0 ? '1' : '0') + '|' +
-    (rt && rt.className.indexOf('hidden') < 0 ? '1' : '0');
+    (rt && rt.className.indexOf('hidden') < 0 ? '1' : '0') + '|' + (miniActive ? 'm1' : 'm0') + '|' +
+    /* the mini buttons only become visible (hence focusable) once
+       focus lands inside the frame — the geometry cache must
+       rebuild at exactly that moment or they can never be reached */
+    ((focusedEl && $('mini-player') && $('mini-player').contains(focusedEl)) ? 'f1' : 'f0');
 }
 /* the scroll container a focusable lives in (geometry is cached
    relative to it, so the cache survives focus-follow scrolling) */
@@ -3502,8 +3553,41 @@ function localizeItemName(name, kind, catId) {
   if (kind === 'live' || kind === 'sport') {
     out = applyNameDict(name, DICT_CHANNELS);
     if (out) return out;
+    /* v1.3.11 (owner emphasis): WORD-LEVEL Arabicization — package
+       names built from common English words («Max Kids HD») match
+       no full-name dictionary entry, so they stayed English on his
+       TV even though every word in them is translatable. When (and
+       only when) no full-name match exists, translate the name
+       word by word: decoration tokens are already stripped by
+       cleanChanName, known words map to Arabic, unknown words and
+       numbers pass through untouched. «Max Kids HD» -> «ماكس
+       أطفال»; «Beout Q» has no mappable word and stays as-is.
+       Live/sport channel names ONLY — movie/series titles are
+       proper titles and are never word-translated. */
+    out = wordArabizeChanName(name);
+    if (out) return out;
   }
   return name;
+}
+var CHAN_WORD_MAP = {
+  max: 'ماكس', plus: 'بلس', pro: 'برو', kids: 'أطفال', cinema: 'سينما',
+  drama: 'دراما', action: 'أكشن', comedy: 'كوميدي', fantasy: 'خيالي',
+  family: 'عائلية', news: 'أخبار', sport: 'رياضة', sports: 'رياضة',
+  movies: 'أفلام', series: 'مسلسلات', music: 'موسيقى', quran: 'قرآن',
+  islamic: 'إسلامية', documentary: 'وثائقية', cartoon: 'كارتون',
+  baby: 'أطفال', gold: 'جولد', classic: 'كلاسيك', new: 'جديد',
+  world: 'العالم', arab: 'عرب', egypt: 'مصر'
+};
+function wordArabizeChanName(name) {
+  var cl = cleanChanName(name);
+  if (!cl) return null;
+  var words = cl.split(' '), out = [], changed = false;
+  for (var i = 0; i < words.length; i++) {
+    var m = CHAN_WORD_MAP[words[i].toLowerCase()];
+    if (m) { out.push(m); changed = true; }
+    else out.push(words[i]);
+  }
+  return changed ? out.join(' ') : null;
 }
 /* Bundled portrait for a dictionary person (Quran reciters / Music
    singers). v1.3.9 (item 3): the portrait is the tile's PRIMARY
@@ -3549,11 +3633,52 @@ window.tileImgErr = function (el) {
   if (p) {
     el.removeAttribute('data-next');
     el.removeAttribute('data-portrait');
-    el.onerror = function () { this.parentNode.classList.add('nt-on'); this.remove(); };
+    el.onerror = function () { window.tileImgDead(this); };
     el.src = p;
     return;
   }
-  el.parentNode.classList.add('nt-on');
+  window.tileImgDead(el);
+};
+/* v1.3.11 (item 3): the DESIGNED name tile. A tile with no usable
+   image used to render its name as plain text starting at the TOP
+   of the image area, where the favorite heart (top corner) sat ON
+   the name's first letter (the owner's photo: the heart covering
+   the «M» of «Max»). Now the fallback is artwork: a gradient
+   derived deterministically from the name itself (same name ->
+   same colors on every surface), with the name centered in the
+   middle band, horizontally padded clear of BOTH corner badges.
+   tileImgDead is the chain's terminal step: it paints the same
+   gradient onto the thumb and swaps in a real .nt-name element,
+   so an image that fails mid-load lands on the identical design. */
+function nameHue(name) {
+  var s = String(name == null ? '' : name), h = 0;
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h % 360;
+}
+function nameTileGradient(name) {
+  var h = nameHue(name);
+  return 'linear-gradient(160deg, hsl(' + h + ',48%,36%), hsl(' + ((h + 36) % 360) + ',55%,17%))';
+}
+window.tileImgDead = function (el) {
+  var p = el.parentNode;
+  if (p) {
+    var nm = p.getAttribute('data-nm') || '';
+    try { p.style.background = nameTileGradient(nm); } catch (e) {}
+    p.classList.add('nt-on');
+    /* a REAL .nt-name element replaces the failed image (the old
+       ::after carried the name — it is gone: a pseudo-element's
+       text cannot be width-capped the way the span can) */
+    if (!p.querySelector('.nt-name')) {
+      var d = document.createElement('div');
+      d.className = 'nt-name' + (p.className.match(/ nm-(lg|xl)/) ? ' nm-' + RegExp.$1 : '');
+      d.style.background = nameTileGradient(nm);
+      var sp = document.createElement('span');
+      sp.className = 'nt-txt';
+      sp.textContent = nm;
+      d.appendChild(sp);
+      p.appendChild(d);
+    }
+  }
   el.remove();
 };
 
@@ -3911,10 +4036,14 @@ function tileThumbHtml(rawImg, rawName, dispName, kind, catId) {
   if (bundled) { chain.push(bundled); if (img) chain.push(img); }
   else if (img) { chain.push(img); }
   if (!chain.length) {
-    return '<div class="nt-name' + nameSizeClass(dispName) + '">' + esc(dispName) + '</div>';
+    /* v1.3.11 (item 3): the designed name tile — per-name gradient,
+       name centered in the middle band (see the CSS padding that
+       keeps the text clear of the corner badges) */
+    return '<div class="nt-name' + nameSizeClass(dispName) + '" style="background:' +
+      nameTileGradient(dispName) + '"><span class="nt-txt">' + esc(dispName) + '</span></div>';
   }
   if (chain.length === 1) {
-    return '<img src="' + esc(chain[0]) + '" alt="" onerror="this.parentNode.classList.add(\'nt-on\');this.remove();">';
+    return '<img src="' + esc(chain[0]) + '" alt="" onerror="tileImgDead(this)">';
   }
   return '<img src="' + esc(chain[0]) + '" alt="" data-next="' + esc(chain[1]) + '" onerror="tileImgErr(this)">';
 }
@@ -3930,7 +4059,7 @@ function tileHtml(it, kind) {
   var badge = kind === 'live' ? '' : '<div class="type-badge">' + (isSeries ? t('type_series') : t('type_movie')) + '</div>';
   return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') +
     '" data-kind="' + kind + '" data-id="' + esc(id) + '">' + badge +
-    '<div class="thumb" data-nm="' + esc(dispName) + '">' +
+    '<div class="thumb' + nameSizeClass(dispName) + '" data-nm="' + esc(dispName) + '">' +
     tileThumbHtml(rawImg, it.name, dispName, kind, it.category_id) + '</div>' +
     heartHtml(sectionOfItem(kind, it.category_id), id) +
     '<div class="tname' + nameSizeClass(dispName) + '">' + esc(dispName) + '</div></div>';
@@ -3953,7 +4082,7 @@ function tileSnapHtml(snap, mode) {
   return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') +
     '" data-kind="' + snap.kind + '" data-id="' + esc(snap.id) + '" data-title="' + esc(snap.name) + '"' +
     (snap.url ? ' data-url="' + esc(snap.url) + '" data-type="' + esc(snap.type || 'mp4') + '"' : '') + '>' + badge +
-    '<div class="thumb" data-nm="' + esc(dispName) + '">' +
+    '<div class="thumb' + nameSizeClass(dispName) + '" data-nm="' + esc(dispName) + '">' +
     tileThumbHtml(snap.logo, snap.name, dispName, snap.kind, snap.cat) + '</div>' +
     heartHtml(snap.kind === 'episode' ? 'episode' : snapSection(snap), snap.id) + xHtml +
     '<div class="tname' + nameSizeClass(dispName) + '">' + esc(dispName) + '</div></div>';
@@ -5016,6 +5145,47 @@ var playerCtx = null;         // {title, url, type, resumeKey?}
 var playerMode = 'native';    // 'hls' | 'native'
 var watchdogTimer = null;
 var playStartAt = 0, lastTime = -1, lastProgressAt = 0, stallSwitchDone = false, liveRetried = false, liveStartAt = 0;
+/* v1.3.11 (item 2): the START phase of a live item — from playMedia
+   until the first frame ('playing' evidence in the watchdog's
+   progress branch). The 1.3.4 watchdog switched pipelines ~4s into
+   a start and force-retried at ~15s, so a channel whose first frame
+   legitimately needs 8s was restarted twice before it ever played
+   (the owner's «المباشر بيقع كتير عبال ما يشتغل»). During the
+   start phase the watchdog NEVER restarts anything: each attempt
+   gets a generous 15s deadline, and a restart happens ONLY on a
+   hard media error (or a blown deadline), with backoff — at most
+   3 attempts, then the honest error screen. After the first frame
+   the steady-phase rules below apply unchanged. */
+var startPhase = false, startMode = 'native', startAttempts = 0, startRetryTimer = null;
+var START_BACKOFF = [1000, 2500, 5000], START_DEADLINE = 15000, START_MAX_ATTEMPTS = 3;
+function beginStartPhase(mode) {
+  startPhase = isLiveCtx();
+  startMode = mode;
+  startAttempts = 1;
+  if (startRetryTimer) { clearTimeout(startRetryTimer); startRetryTimer = null; }
+}
+function failStartAttempt() {
+  if (!startPhase || !playerCtx || startRetryTimer) return;
+  if (startAttempts >= START_MAX_ATTEMPTS) {
+    startPhase = false;
+    showPlayError();
+    return;
+  }
+  var delay = START_BACKOFF[Math.min(startAttempts - 1, START_BACKOFF.length - 1)];
+  startAttempts++;
+  /* tear the failed pipeline down quietly. The watchdog interval
+     is NOT cleared here — it keeps ticking through the backoff
+     (and stands down while startRetryTimer is pending); the
+     restart's startPlayback re-creates it as usual. */
+  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
+  setPlayerStatus(t('loading'));
+  startRetryTimer = setTimeout(function () {
+    startRetryTimer = null;
+    if (!playerCtx || !startPhase) return;
+    startPlayback(startMode);
+  }, delay);
+}
 
 function setPlayerStatus(text) {
   var el = $('player-status');
@@ -5058,6 +5228,22 @@ var brightHlsSwitchDone = false;
    streams playerCtx.url is swapped to .m3u8 for the trial and the
    original is restored if the trial is rejected or fails */
 var hlsTrial = null, speedTrialTimer = null;
+/* v1.3.11 (item 1): session cache of .ts streams whose .m3u8 TWIN
+   already failed a speed trial (keyed by the original .ts URL) —
+   a second speed press on such a stream never retries the swap;
+   it answers with the «speed unavailable» status toast instead.
+   Plus the toast's own deadline: the watchdog's progress branch
+   must not clear the status line while the toast is up. */
+var speedTwinFailed = {};
+var statusToastUntil = 0;
+function showSpeedUnavailable() {
+  statusToastUntil = Date.now() + 2500;
+  setPlayerStatus(t('speed_unavailable'));
+  setTimeout(function () {
+    var el = $('player-status');
+    if (el && el.textContent === t('speed_unavailable')) setPlayerStatus('');
+  }, 2600);
+}
 /* v1.3.8 (item 10): USER-initiated pause state — while set, every
    watchdog and overlay defers to the frozen frame */
 var userPaused = false, pauseStartedAt = 0, liveResumeTimer = null;
@@ -5247,6 +5433,18 @@ function seekFromTrackEvent(ev) {
 }
 function cycleSpeed() {
   speedIdx = (speedIdx + 1) % SPEEDS.length;
+  /* v1.3.11 (item 1): this stream's .m3u8 twin already failed a
+     trial this session — do NOT swap again. The rate stays 1x and
+     a transient status line says why; the error screen is never
+     part of a speed press. */
+  if (SPEEDS[speedIdx] !== 1 && playerMode === 'native' && playerCtx &&
+      /\.ts($|\?)/i.test(playerCtx.url || '') && speedTwinFailed[playerCtx.url]) {
+    speedIdx = 2;
+    updateSpeedLabel();
+    showSpeedUnavailable();
+    showPlayerBar();
+    return;
+  }
   /* v1.3.7 (item 3) + v1.3.8 (item 1): a rate != 1x on the NATIVE
      pipeline moves playback onto hls.js/MSE, where the rate applies
      to audio+video together — the webOS native pipeline drops the
@@ -5368,10 +5566,15 @@ function judgeSpeedTrial(playedEnough) {
   if (ok) { hlsTrial = null; applySpeed(); return; }
   var v = activeVideo();
   var pos = (!isLiveCtx() && v) ? (v.currentTime || 0) : 0;
+  /* v1.3.11 (item 1): the twin failed the trial — remember it for
+     the session so a second speed press never retries the swap,
+     and give the reverted original a fresh start window */
+  speedTwinFailed[hlsTrial.origUrl] = true;
   playerCtx.url = hlsTrial.origUrl;
   hlsTrial = null;
   speedIdx = 2;
   pendingSpeedSeek = pos;
+  liveStartAt = Date.now();
   startPlayback('native');
   updateSpeedLabel();
 }
@@ -5496,6 +5699,14 @@ function saveResumeNow() {
   }
 }
 function playMedia(ctx) {
+  /* v1.3.11 (item 4): a new item takes over from the mini player —
+     the video element comes home first, then the normal flow runs
+     (including the outgoing item's resume save just below) */
+  if (miniActive) {
+    miniActive = false;
+    $('mini-player').className = 'mini-player';
+    restoreVideoHome();
+  }
   /* v1.3.7 (item 6): switching straight from one item into another
      saves the OUTGOING item's position first (saveResumeNow reads
      the still-current playerCtx) — previously only an explicit
@@ -5562,6 +5773,10 @@ function playMedia(ctx) {
   setFocus($('pb-toggle'));
   if (barTick) clearInterval(barTick);
   barTick = setInterval(updateProgress, 500);
+  /* v1.3.11 (item 2): a live item starts in the START phase —
+     generous first-frame deadline, backoff restarts on hard
+     errors only (see watchdogTick / failStartAttempt) */
+  beginStartPhase(ctx.type === 'hls' ? 'hls' : 'native');
   startPlayback(ctx.type === 'hls' ? 'hls' : 'native');
 }
 function startPlayback(mode) {
@@ -5620,6 +5835,17 @@ function startPlayback(mode) {
     });
     hls.on(Hls.Events.ERROR, function (event, data) {
       if (!data || !data.fatal) return;
+      /* v1.3.11 (item 1): EVERY fatal failure of a SPEED TRIAL —
+         manifest 404, unparseable playlist, segments that never
+         arrive — reverts silently to the original stream via
+         switchToNative (which restores the trial URL). The trial
+         must never surface the play-error screen, and hls.js's own
+         startLoad retry would just re-hammer the dead twin. */
+      if (hlsTrial && hlsTrial.reason === 'speed') { switchToNative(); return; }
+      /* v1.3.11 (item 2): during the START phase a fatal error is
+         simply a failed attempt — the backoff machinery decides
+         what happens next, not an instant pipeline switch */
+      if (startPhase) { failStartAttempt(); return; }
       if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
         try { hls.startLoad(); } catch (e) { switchToNative(); }
       } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
@@ -5644,11 +5870,17 @@ function switchToNative() {
      SPEED trial also returns the rate to 1x, never leaving him on
      a fast silent native stream */
   if (hlsTrial) {
+    /* v1.3.11 (item 1): a speed trial that died on a fatal hls
+       error marks its twin as failed for the session, exactly like
+       a sampler-rejected trial — and the revert gets a fresh
+       start window instead of inheriting the item's old one */
+    if (hlsTrial.reason === 'speed' && hlsTrial.ts) speedTwinFailed[hlsTrial.origUrl] = true;
     playerCtx.url = hlsTrial.origUrl;
     if (hlsTrial.reason === 'speed') { speedIdx = 2; updateSpeedLabel(); }
     hlsTrial = null;
     trialSamples = null;
     if (speedTrialTimer) { clearTimeout(speedTrialTimer); speedTrialTimer = null; }
+    liveStartAt = Date.now();
   }
   startPlayback('native');
 }
@@ -5656,6 +5888,11 @@ function showPlayError() {
   /* v1.3.8 (item 10): the error/retry overlay may only exist when
      the player intends to be PLAYING — never over a user pause */
   if (userPaused) { setPlayerStatus(''); return; }
+  /* v1.3.11 (item 1): and never during a SPEED TRIAL — the trial
+     owns its failure handling (a silent revert); an error screen
+     raised mid-trial was the owner's «ضغطت السرعة فجاب تعذر
+     التشغيل» on channels whose twin fails in slow ways */
+  if (hlsTrial && hlsTrial.reason === 'speed') { setPlayerStatus(''); return; }
   setPlayerStatus(t('play_error'));
   showPlayerRetry();
 }
@@ -5663,6 +5900,7 @@ function showPlayError() {
    «إعادة المحاولة» — never an endless Loading spinner */
 function showPlayerRetry() {
   if (userPaused) return;   /* v1.3.8 (item 10): never over a user pause */
+  if (hlsTrial && hlsTrial.reason === 'speed') return;   /* v1.3.11 (item 1): never mid-trial */
   var r = $('player-retry');
   if (!r) return;
   r.className = 'player-retry focusable';
@@ -5678,6 +5916,9 @@ function retryPlayback() {
   stallSwitchDone = false;
   liveRetried = false;
   liveStartAt = Date.now();
+  /* v1.3.11 (item 2): a manual retry is a fresh start — full
+     attempt budget and backoff schedule again */
+  beginStartPhase(playerMode);
   startPlayback(playerMode);
 }
 function watchdogTick() {
@@ -5691,14 +5932,38 @@ function watchdogTick() {
      «تعذر التشغيل» on resume). While userPaused the watchdog
      stands down and any overlay is cleared. */
   if (userPaused) { setPlayerStatus(''); hidePlayerRetry(); return; }
+  /* v1.3.11 (item 1): while a speed TRIAL is being judged, the
+     sampler chain owns the pipeline — the watchdog stands down
+     completely. In 1.3.10 a slow-failing twin tripped this
+     watchdog's live branch (its 15s clock runs from the ITEM's
+     start, long past by the time the owner presses speed) and the
+     trial ended on the «تعذر التشغيل» screen instead of the
+     silent revert. */
+  if (trialSamples) return;
   var now = Date.now();
   if (video.videoWidth > 0 && video.readyState >= 2) {
-    setPlayerStatus('');
+    /* v1.3.11 (item 2): first frame — the START phase is over and
+       the steady-phase rules take over from this tick on */
+    if (startPhase) {
+      startPhase = false;
+      if (startRetryTimer) { clearTimeout(startRetryTimer); startRetryTimer = null; }
+    }
+    if (now >= statusToastUntil) setPlayerStatus('');
     lastProgressAt = now; lastTime = video.currentTime;
     return;
   }
   if (!video.paused && video.currentTime !== lastTime) {
     lastTime = video.currentTime; lastProgressAt = now;
+  }
+  /* v1.3.11 (item 2): the START phase — no pipeline switches, no
+     restarts, no error screen while an attempt is within its
+     deadline; a blown deadline counts as a failed attempt and the
+     backoff machinery (failStartAttempt) decides what is next */
+  if (startPhase) {
+    if (startRetryTimer) { setPlayerStatus(t('loading')); return; }
+    if (now - playStartAt > START_DEADLINE) { failStartAttempt(); return; }
+    setPlayerStatus(t('loading'));
+    return;
   }
   var noProgressFor = now - lastProgressAt;
   var sinceStart = now - playStartAt;
@@ -5753,6 +6018,9 @@ function exitPlayer() {
   $('player-bar').className = 'player-bar';
   /* v1.3.8: pause/trial state never leaks into the next item */
   userPaused = false; pauseStartedAt = 0; hlsTrial = null;
+  /* v1.3.11 (item 2): start-phase state never leaks either */
+  startPhase = false;
+  if (startRetryTimer) { clearTimeout(startRetryTimer); startRetryTimer = null; }
   if (liveResumeTimer) { clearTimeout(liveResumeTimer); liveResumeTimer = null; }
   if (speedTrialTimer) { clearTimeout(speedTrialTimer); speedTrialTimer = null; }
   stopPlaybackInternal();
@@ -5762,6 +6030,76 @@ function exitPlayer() {
   /* pop exactly one level: the screen the item was opened from, with
      its DOM/scroll/focus intact (the player trip never tears it down) */
   if (!popNav()) showScreen('screen-home');
+}
+
+/* ---------------- mini player (v1.3.11, item 4) ----------------
+   The owner's request: «اشغل فيديو وانزله في الخلفية، اصغر الشاشة
+   وادور على حاجات تانية في البرنامج». The bar's «تصغير» button
+   moves the SAME <video> element (and its hls.js instance) into a
+   small floating frame and returns to the browse screen — nothing
+   reloads, no position is lost, live keeps playing, VOD keeps its
+   resume bookkeeping (the bar tick and watchdog never stop). The
+   frame is a focus stop: OK (or the تكبير button) restores the
+   fullscreen player; إغلاق stops playback for real. Starting
+   another item takes over fullscreen (see playMedia). Back keeps
+   its long-standing behavior — the button is the only way in. */
+var miniActive = false, videoHome = null, miniReturnFocus = null;
+function restoreVideoHome() {
+  if (!video || !videoHome) return;
+  if (video.parentNode === videoHome.parent) return;
+  if (videoHome.next && videoHome.next.parentNode === videoHome.parent) {
+    videoHome.parent.insertBefore(video, videoHome.next);
+  } else {
+    videoHome.parent.appendChild(video);
+  }
+}
+function shrinkPlayer() {
+  if (!playerCtx || miniActive || !video) return;
+  if (!videoHome) videoHome = { parent: video.parentNode, next: video.nextSibling };
+  if (popupMode) closePopupSilent();
+  if (barTimer) { clearTimeout(barTimer); barTimer = null; }
+  $('player-bar').className = 'player-bar' + (isLiveCtx() ? ' is-live' : '');
+  hidePlayerHint();
+  miniActive = true;
+  $('mini-frame').appendChild(video);
+  $('mini-player').className = 'mini-player on';
+  /* land on the origin screen exactly like exitPlayer — but the
+     playback machinery (watchdog, bar tick, resume saves) keeps
+     running against the floating element */
+  if (!popNav()) showScreen('screen-home');
+  miniReturnFocus = focusedEl;
+}
+function growPlayer() {
+  if (!miniActive || !playerCtx) return;
+  miniActive = false;
+  $('mini-player').className = 'mini-player';
+  restoreVideoHome();
+  pushNav(null);                 /* Back from the player returns here */
+  showScreen('screen-player');
+  showPlayerBar();
+  setFocus($('pb-toggle'));
+}
+function closeMiniPlayer() {
+  if (!miniActive) return;
+  saveResumeNow();
+  miniActive = false;
+  $('mini-player').className = 'mini-player';
+  restoreVideoHome();
+  if (popupMode) closePopupSilent();
+  if (barTimer) { clearTimeout(barTimer); barTimer = null; }
+  if (barTick) { clearInterval(barTick); barTick = null; }
+  hidePlayerRetry();
+  /* the same per-item cleanup exitPlayer performs */
+  userPaused = false; pauseStartedAt = 0; hlsTrial = null; trialSamples = null;
+  if (speedTrialTimer) { clearTimeout(speedTrialTimer); speedTrialTimer = null; }
+  if (liveResumeTimer) { clearTimeout(liveResumeTimer); liveResumeTimer = null; }
+  startPhase = false;
+  if (startRetryTimer) { clearTimeout(startRetryTimer); startRetryTimer = null; }
+  stopPlaybackInternal();
+  playerCtx = null;
+  var tf = (miniReturnFocus && document.contains(miniReturnFocus)) ? miniReturnFocus : firstContentFocusable(activeScreen);
+  miniReturnFocus = null;
+  if (tf) setFocus(tf);
 }
 function closePopupSilent() {
   popupMode = null;
@@ -6324,6 +6662,11 @@ function init() {
   video.addEventListener('error', function () {
     if (!playerCtx || userPaused) return;
     if (playerMode === 'hls' && hls) return; /* hls.js owns error handling */
+    /* v1.3.11 (item 2): a hard error before the first frame is a
+       failed START attempt (backoff restart), not the error
+       screen — the old instant showPlayError here is what made a
+       flaky channel look broken on its first hiccup */
+    if (startPhase) { failStartAttempt(); return; }
     if (video.videoWidth === 0 && video.currentTime === 0) showPlayError();
   }, true);
   /* resume: seek when metadata is available — and RE-apply on every
@@ -6397,9 +6740,11 @@ function init() {
      the phone-app mouse did nothing on those screens */
   attachSbWheel('search-grid'); attachSbWheel('set-main'); attachSbWheel('set-side'); attachSbWheel('accounts-list');
   attachSbWheel('lang-list');   /* v1.3.5: the 30-row language menu wheels too */
-  /* clicking the picture itself toggles play/pause (item 7) */
+  /* clicking the picture itself toggles play/pause (item 7).
+     v1.3.11 (item 4): in mini mode the click belongs to the frame
+     (it grows back to fullscreen) — never a surprise pause */
   video.addEventListener('click', function () {
-    if (playerCtx) { togglePlay(); showPlayerBar(); }
+    if (playerCtx && !miniActive) { togglePlay(); showPlayerBar(); }
   });
   $('browse-grid').addEventListener('scroll', function () { refreshSb(this); });
   $('browse-side').addEventListener('scroll', function () { refreshSb(this); });
@@ -6432,6 +6777,11 @@ function init() {
   $('pb-seek-back').addEventListener('click', function () { seekBy(-settings.skip); showPlayerBar(); });
   $('pb-seek-fwd').addEventListener('click', function () { seekBy(settings.skip); showPlayerBar(); });
   $('pb-speed').addEventListener('click', function () { cycleSpeed(); });
+  /* v1.3.11 (item 4): mini player controls */
+  $('pb-shrink').addEventListener('click', function () { shrinkPlayer(); });
+  $('mini-frame').addEventListener('click', function () { growPlayer(); });
+  $('mini-grow').addEventListener('click', function () { growPlayer(); });
+  $('mini-close').addEventListener('click', function () { closeMiniPlayer(); });
   /* v1.3.7 (item 5): the progress track finally answers the mouse —
      press seeks at once, drag scrubs (document move/up below), and
      a plain click seeks (covers taps that arrive as click only) */
