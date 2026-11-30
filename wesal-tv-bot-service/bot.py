@@ -283,13 +283,45 @@ UNIT_DAYS = {"days": 1, "months": 30, "years": 365}
 
 HELP = (
     "أهلاً بيك يا بشمهندس إسلام 👋\n"
-    "أنا بوت أكواد WESAL TV — شغال على طول.\n\n"
+    "أنا بوت أكواد Wesal TV — شغال على طول.\n\n"
     "دوس «كود جديد» واختار المدة: ٢٤ ساعة، أو عدد أيام، أو شهور، أو سنين، أو مدى الحياة.\n"
     "وكمان ينفع تكتب:\n"
+    "• «سيرفر» أو server — أبعتلك لينك السيرفر بتاعنا\n"
+    "• «حسابي» — أبعتلك بيانات حسابك الشخصي (اليوزر والباسورد) لو نسيتهم\n"
     "• «حالة كود WTV-XXXXXX» — تعرف حالته وفاضل له قد إيه\n"
     "• «وقف كود WTV-XXXXXX» — توقفه فورًا"
 )
-START_KB = kb([[("🔑 كود جديد", "menu:durations")]])
+START_KB = kb([
+    [("🔑 كود جديد", "menu:durations")],
+    [("🔗 السيرفر", "info:server"), ("👤 حسابي", "info:account")],
+])
+
+# The owner's own fixed personal accounts in codes.json (username -> label).
+PERSONAL_ACCOUNTS = [("246810", "الحساب السهل"), ("729384", "الحساب الأول")]
+
+
+def send_server(chat_id: int) -> None:
+    send(chat_id, "🔗 سيرفر Wesal TV بتاعنا — ده اللي بيتحط في خانة السيرفر:", START_KB)
+    # The URL alone in its own message, so a long-press copies it cleanly.
+    send(chat_id, GATEWAY)
+
+
+def send_my_account(chat_id: int) -> None:
+    codes = load_json(CODES_PATH, {})
+    found = False
+    send(chat_id, "👤 حساباتك الشخصية على سيرفر Wesal TV (مدى الحياة ♾️):", START_KB)
+    send(chat_id, GATEWAY)
+    for username, label in PERSONAL_ACCOUNTS:
+        entry = codes.get(username)
+        if not entry or not entry.get("password"):
+            continue
+        found = True
+        send(chat_id, f"{label}\nاسم المستخدم: {username}\nكلمة المرور: {entry['password']}")
+        # Username and password each alone too, for one-tap copy.
+        send(chat_id, username)
+        send(chat_id, entry["password"])
+    if not found:
+        send(chat_id, "ملقيتش حساب شخصي محفوظ عندي.")
 
 
 def issue(chat_id: int, days: int, label: str) -> None:
@@ -354,6 +386,13 @@ def handle_message(state: dict, chat_id: int, text: str) -> None:
     if low == "/start" or t in ("ابدأ", "ابدء", "أبدأ"):
         send(chat_id, HELP, START_KB)
         return
+    if low in ("server", "servers") or "سيرفر" in t or "السيرفر" in t or "خادم" in t:
+        send_server(chat_id)
+        return
+    if ("حسابي" in t or "حسابى" in t or "كودي" in t or "كودى" in t
+            or "بياناتي" in t or "بياناتى" in t or "وكيل" in t):
+        send_my_account(chat_id)
+        return
     if "وقف كود" in t or "الغي كود" in t or "إلغاء كود" in t:
         code = t.split()[-1].upper()
         if code in codes:
@@ -399,7 +438,11 @@ def handle_callback(state: dict, chat_id: int, data: str, cb_id: str) -> None:
         pass
     if chat_id != owner_id():
         return
-    if data == "life":
+    if data == "info:server":
+        send_server(chat_id)
+    elif data == "info:account":
+        send_my_account(chat_id)
+    elif data == "life":
         set_pending(state, None)
         issue(chat_id, 36500, "مدى الحياة")
     elif data == "menu:durations":
