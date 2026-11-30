@@ -1,4 +1,14 @@
-/* WESAL TV — original webOS app styles. Dark theme, flex layouts only. */
+/* WESAL TV — original webOS app styles. Dark theme, flex layouts only.
+   v1.3.10 (item 1): NO CSS logical properties anywhere in this file.
+   webOS 4.x runs Chromium 53, which does not know inset-inline-* /
+   margin-inline-* / padding-inline-* / border-inline-* (they landed
+   around Chrome 87) and SILENTLY DROPS them — the favorite heart,
+   written as inset-inline-end, never got positioned on the owner's
+   TV at all and sat at the physical top-RIGHT in the RTL UI while
+   every modern-Chrome test showed it top-left. Every direction-
+   sensitive declaration below is a PHYSICAL left/right keyed off
+   html[dir=...] (the app sets dir on <html> per UI language).
+   tests/css-gate.js fails the build if a logical property returns. */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body {
   width: 100%; height: 100%;
@@ -32,13 +42,17 @@ html, body {
 .login-box { width: 760px; max-width: 92%; text-align: center; }
 .login-box .logo-text { font-size: 58px; }
 .login-sub { margin: 6px 0 22px; font-size: 26px; color: #9fb2d0; }
-.field-label { display: block; text-align: start; font-size: 23px; color: #9fb2d0; margin: 12px 4px 6px; }
+.field-label { display: block; font-size: 23px; color: #9fb2d0; margin: 12px 4px 6px; }
+html[dir="rtl"] .field-label { text-align: right; }
+html[dir="ltr"] .field-label { text-align: left; }
 .field {
   width: 100%; height: 62px; padding: 0 20px;
   font-size: 26px; color: #fff; text-align: left;
   background: #141d31; border: 2px solid #2b3a5c; border-radius: 12px;
 }
-.field::placeholder { color: #5f7195; text-align: start; }
+.field::placeholder { color: #5f7195; }
+html[dir="rtl"] .field::placeholder { text-align: right; }
+html[dir="ltr"] .field::placeholder { text-align: left; }
 .pass-row { display: flex; gap: 12px; align-items: stretch; }
 .pass-row .field { flex: 1; }
 /* v1.3.6 (item 3c): the show/hide toggle sits at the INLINE-START of
@@ -54,7 +68,8 @@ html[dir="ltr"] .pass-row .eye-btn { order: -1; }
   background: #141d31; border: 2px solid #2b3a5c;
   border-radius: 12px; cursor: pointer;
 }
-#search-input { text-align: start; }
+html[dir="rtl"] #search-input { text-align: right; }
+html[dir="ltr"] #search-input { text-align: left; }
 .error-text { min-height: 30px; margin-top: 10px; font-size: 25px; color: #ff7a7a; }
 .big-btn {
   margin: 18px auto 0; width: 340px; height: 72px; line-height: 72px;
@@ -75,7 +90,9 @@ html[dir="ltr"] .pass-row .eye-btn { order: -1; }
 .brand { font-size: 46px; font-weight: 800; letter-spacing: 1px; white-space: nowrap; }
 .brand span { color: #8b5cf6; }
 .brand-sm { font-size: 40px; font-weight: 800; white-space: nowrap; }
-.expiry { font-size: 24px; color: #9fb2d0; margin-inline-start: auto; white-space: nowrap; }
+.expiry { font-size: 24px; color: #9fb2d0; white-space: nowrap; }
+html[dir="rtl"] .expiry { margin-right: auto; }
+html[dir="ltr"] .expiry { margin-left: auto; }
 
 /* ---------- back button (visible, on every screen) ---------- */
 .back-btn {
@@ -162,7 +179,9 @@ img.qr-img { width: 144px !important; height: 144px !important; max-width: 144px
 /* ---------- home (Smarters/Show Plus style) ---------- */
 .home-topbar { display: flex; align-items: center; gap: 22px; height: 74px; }
 .home-logo { width: 64px; height: 64px; border-radius: 14px; }
-.home-clock { margin-inline-start: auto; font-size: 25px; color: #9fb2d0; white-space: nowrap; }
+.home-clock { font-size: 25px; color: #9fb2d0; white-space: nowrap; }
+html[dir="rtl"] .home-clock { margin-right: auto; }
+html[dir="ltr"] .home-clock { margin-left: auto; }
 .home-main { display: flex; flex-direction: column; gap: 26px; height: calc(100% - 138px); margin-top: 10px; }
 .home-row4 { flex: 1; display: flex; gap: 30px; min-height: 0; }
 /* v1.3.4 (item 6): all four section tiles are IDENTICAL in size —
@@ -305,31 +324,38 @@ html[dir="ltr"] .topbar .back-btn { left: 0; }
    around the same visible 10px track + thumb as 1.3.2. */
 .vsbar {
   position: absolute; top: 8px; bottom: 8px; width: 22px; z-index: 6;
-  inset-inline-end: 0; display: none; pointer-events: auto; cursor: pointer;
+  display: none; pointer-events: auto; cursor: pointer;
 }
 .vsbar::before {
   content: ''; position: absolute; top: 0; bottom: 0; width: 10px;
-  inset-inline-end: 3px; border-radius: 999px;
+  border-radius: 999px;
   background: rgba(4, 8, 18, 0.55);
 }
+html[dir="rtl"] .vsbar::before { left: 3px; }
+html[dir="ltr"] .vsbar::before { right: 3px; }
+html[dir="rtl"] .vsbar { left: 0; }
+html[dir="ltr"] .vsbar { right: 0; }
 .vsbar.on { display: block; }
 .vsbar-thumb {
   position: absolute; top: 0; width: 10px; min-height: 30px;
-  inset-inline-end: 3px; border-radius: 999px;
+  border-radius: 999px;
   background: linear-gradient(180deg, #3b82f6, #7c3aed);
   box-shadow: 0 0 10px rgba(124, 58, 237, 0.55);
 }
+html[dir="rtl"] .vsbar-thumb { left: 3px; }
+html[dir="ltr"] .vsbar-thumb { right: 3px; }
 /* ---------- combobox fields (in-field arrow + dropdown panel) ---------- */
 .combo { position: relative; }
-.combo .field { padding-inline-end: 78px; }
+html[dir="rtl"] .combo .field { padding-left: 78px; }
+html[dir="ltr"] .combo .field { padding-right: 78px; }
 .combo-arrow {
-  position: absolute; top: 0; inset-inline-end: 0; width: 64px; height: 100%;
+  position: absolute; top: 0; width: 64px; height: 100%;
   display: flex; align-items: center; justify-content: center;
   font-size: 26px; color: #fff; cursor: pointer;
-  background: #24365c; border-inline-start: 2px solid #3b4f7d;
-  border-radius: 0 10px 10px 0;
+  background: #24365c;
 }
-html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
+html[dir="rtl"] .combo-arrow { left: 0; border-right: 2px solid #3b4f7d; border-radius: 0 10px 10px 0; }
+html[dir="ltr"] .combo-arrow { right: 0; border-left: 2px solid #3b4f7d; border-radius: 10px 0 0 10px; }
 /* The arrow is a CSS border triangle, not a character: the owner's TV
    font renders the down-triangle glyph as an empty box. Drawn large in
    pure white on a visibly lighter segment so it cannot be missed. */
@@ -370,7 +396,7 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
 #search-grid { flex: 1 1 auto; min-height: 0; }
 .grid-wrap::-webkit-scrollbar { display: none; }
 .tile {
-  position: relative; margin: 0 0 14px 0; margin-inline-end: 14px; border-radius: 12px; cursor: pointer;
+  position: relative; margin: 0 0 14px 0; border-radius: 12px; cursor: pointer;
   background: #141d31; border: 2px solid #2b3a5c; overflow: hidden;
   display: flex; flex-direction: column;
   transition: transform 0.12s ease;
@@ -380,6 +406,8 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
      geometry in the calc() dialect this engine speaks. */
   width: calc((100% - 72px) * 0.2);
 }
+html[dir="rtl"] .tile { margin-left: 14px; }
+html[dir="ltr"] .tile { margin-right: 14px; }
 .tile .thumb { position: relative; width: 100%; background: #0d1526; flex: 0 0 auto; }
 .tile.poster .thumb { padding-top: 150%; }
 .tile.chan .thumb { padding-top: 56.25%; }
@@ -420,10 +448,12 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
 .ep-name.nm-lg { font-size: 24px; }
 .ep-name.nm-xl { font-size: 20px; }
 .type-badge {
-  position: absolute; top: 10px; inset-inline-start: 10px; z-index: 2;
+  position: absolute; top: 10px; z-index: 2;
   padding: 3px 12px; font-size: 19px; border-radius: 999px; color: #fff;
   background: rgba(37, 99, 235, 0.92);
 }
+html[dir="rtl"] .type-badge { right: 10px; }
+html[dir="ltr"] .type-badge { left: 10px; }
 /* v1.3.3 (addenda M/Q): the favorite HEART badge and the history ✕
    badge. Inline SVG, not font glyphs — the TV font turns ♥/✕ into
    tofu boxes. Flat fills only (weak GPU). Both are real focus stops.
@@ -435,17 +465,24 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
    word's final letters. The heart now sits in the top inline-END
    corner (physical top-left in the RTL UI), the ✕ and the type
    badge take the vacated inline-start corner, so no two badges ever
-   share a corner. */
+   share a corner.
+   v1.3.10 (item 1): «inline-end» above is now spelled PHYSICALLY —
+   html[dir=rtl] .fav-heart { left: 8px } / html[dir=ltr] { right:
+   8px } — because Chromium 53 dropped the logical declaration and
+   the heart rendered top-RIGHT on the owner's TV. Same conversion
+   for .tile-x (rtl: right) and .type-badge (rtl: right). */
 .fav-heart {
-  position: absolute; top: 8px; inset-inline-end: 8px; z-index: 3;
+  position: absolute; top: 8px; z-index: 3;
   width: 40px; height: 40px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: rgba(8, 12, 22, 0.55); cursor: pointer;
 }
+html[dir="rtl"] .fav-heart { left: 8px; }
+html[dir="ltr"] .fav-heart { right: 8px; }
 .fav-heart svg { width: 24px; height: 24px; fill: none; stroke: #ffffff; stroke-width: 1.8; }
 .fav-heart.on svg { fill: #fb7185; stroke: #fb7185; }
 .tile-x {
-  position: absolute; top: 8px; inset-inline-start: 8px; z-index: 3;
+  position: absolute; top: 8px; z-index: 3;
   width: 40px; height: 40px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: rgba(8, 12, 22, 0.55); cursor: pointer;
@@ -457,6 +494,8 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
 .ep-row .fav-heart { position: static; flex: 0 0 auto; align-self: center; }
 html[dir="rtl"] .ep-row .fav-heart { margin-right: auto; }
 html[dir="ltr"] .ep-row .fav-heart { margin-left: auto; }
+html[dir="rtl"] .tile-x { right: 8px; }
+html[dir="ltr"] .tile-x { left: 8px; }
 .tile-x svg { width: 22px; height: 22px; fill: none; stroke: #ffffff; stroke-width: 2.2; }
 .grid-msg { width: 100%; text-align: center; margin-top: 90px; font-size: 30px; color: #9fb2d0; }
 /* v1.3.1: retry affordance under a load-error message — a real focusable
@@ -483,13 +522,17 @@ html[dir="ltr"] .ep-row .fav-heart { margin-left: auto; }
   background: #141d31; border: 2px solid #2b3a5c; border-radius: 14px; cursor: pointer;
 }
 .ep-num {
-  flex: 0 0 auto; width: 62px; height: 62px; line-height: 62px; margin-inline-end: 22px;
+  flex: 0 0 auto; width: 62px; height: 62px; line-height: 62px;
   text-align: center; font-size: 27px; font-weight: 700; border-radius: 50%;
   background: #2563eb; color: #fff;
 }
+html[dir="rtl"] .ep-num { margin-left: 22px; }
+html[dir="ltr"] .ep-num { margin-right: 22px; }
 .ep-name { flex: 1; min-width: 0; font-size: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* season rows (v1.3.2): episode count pinned to the inline-end */
-.season-count { flex: 0 0 auto; margin-inline-start: auto; font-size: 23px; color: #9fb2d0; white-space: nowrap; }
+.season-count { flex: 0 0 auto; font-size: 23px; color: #9fb2d0; white-space: nowrap; }
+html[dir="rtl"] .season-count { margin-right: auto; }
+html[dir="ltr"] .season-count { margin-left: auto; }
 
 /* ---------- search / settings ---------- */
 /* v1.2.4: search is a strict flex column too — topbar and search row
@@ -508,9 +551,11 @@ html[dir="ltr"] .ep-row .fav-heart { margin-left: auto; }
 /* v1.3.7 (item 4): the build stamp pinned to the settings screen's
    bottom corner — visible whichever section is open */
 .set-version {
-  position: absolute; bottom: 24px; inset-inline-end: 40px;
+  position: absolute; bottom: 24px;
   font-size: 22px; color: #8ea3c4;
 }
+html[dir="rtl"] .set-version { left: 40px; }
+html[dir="ltr"] .set-version { right: 40px; }
 .set-side { flex: 0 0 320px; }
 .set-main { flex: 1; min-width: 0; overflow-y: auto; padding: 4px 4px 20px; scrollbar-width: none; }
 .set-main::-webkit-scrollbar { display: none; }
@@ -523,7 +568,9 @@ html[dir="ltr"] .ep-row .fav-heart { margin-left: auto; }
   background: #141d31; border: 2px solid #2b3a5c; border-radius: 14px;
 }
 .set-opt .opt-label { font-size: 26px; color: #e7edf8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.set-opt .opt-val { font-size: 25px; font-weight: 700; color: #a78bfa; white-space: nowrap; margin-inline-start: 20px; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+.set-opt .opt-val { font-size: 25px; font-weight: 700; color: #a78bfa; white-space: nowrap; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+html[dir="rtl"] .set-opt .opt-val { margin-right: 20px; }
+html[dir="ltr"] .set-opt .opt-val { margin-left: 20px; }
 .set-opt.danger-row .opt-label { color: #ff9a9a; }
 .set-row {
   display: flex; justify-content: space-between; align-items: center;
@@ -562,7 +609,8 @@ html[dir="ltr"] .ep-row .fav-heart { margin-left: auto; }
   display: flex; justify-content: space-between; align-items: flex-start;
   flex: 0 0 auto; max-height: 198px; overflow: hidden; margin-top: 2px;
 }
-.accounts-brand { text-align: start; }
+html[dir="rtl"] .accounts-brand { text-align: right; }
+html[dir="ltr"] .accounts-brand { text-align: left; }
 .accounts-head .logo-text { font-size: 74px; }
 .accounts-head .login-sub { margin-bottom: 0; }
 .accounts-list {
@@ -582,8 +630,10 @@ html[dir="ltr"] .ep-row .fav-heart { margin-left: auto; }
 .acc-info { flex: 1; min-width: 0; }
 .acc-name { font-size: 32px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc-host { font-size: 21px; color: #9fb2d0; margin-top: 4px; text-align: left; }
+html[dir="rtl"] .acc-del { margin-right: 22px; }
+html[dir="ltr"] .acc-del { margin-left: 22px; }
 .acc-del {
-  flex: 0 0 auto; margin-inline-start: 22px; padding: 10px 24px;
+  flex: 0 0 auto; padding: 10px 24px;
   font-size: 23px; font-weight: 700; color: #fff; text-align: center;
   background: linear-gradient(90deg, #b91c1c, #7f1d1d);
   border: 2px solid transparent; border-radius: 10px; cursor: pointer;
@@ -612,9 +662,11 @@ html[dir="ltr"] .ep-row .fav-heart { margin-left: auto; }
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
 .player-back {
-  position: absolute; top: 36px; inset-inline-start: 48px; z-index: 5;
+  position: absolute; top: 36px; z-index: 5;
   background: rgba(8, 12, 22, 0.72); opacity: 0.88;
 }
+html[dir="rtl"] .player-back { right: 48px; }
+html[dir="ltr"] .player-back { left: 48px; }
 .player-hint {
   position: absolute; left: 50%; bottom: 238px; transform: translateX(-50%);
   padding: 12px 34px; font-size: 25px; color: #dbe6f7; white-space: nowrap;
