@@ -16,22 +16,35 @@
   </div>
 </div>
 
-<!-- ===== Login ===== -->
-<div id="screen-login" class="screen">
+<!-- ===== Accounts (saved logins) ===== -->
+<div id="screen-accounts" class="screen">
+  <div class="accounts-head">
+    <div class="logo-text">WESAL <span>TV</span></div>
+    <div class="login-sub">اختر حسابًا للدخول أو أضف حسابًا جديدًا</div>
+  </div>
+  <div id="accounts-list" class="accounts-list"></div>
+  <div id="accounts-error" class="error-text center"></div>
+  <div id="add-account-btn" class="big-btn focusable">+ إضافة حساب</div>
+</div>
+
+<!-- ===== Add account ===== -->
+<div id="screen-add-account" class="screen">
   <div class="login-box">
     <div class="logo-text">WESAL <span>TV</span></div>
-    <div class="login-sub">تسجيل الدخول إلى اشتراكك</div>
+    <div class="login-sub">إضافة حساب جديد</div>
+    <label class="field-label">اسم الحساب</label>
+    <input id="add-name" class="field focusable" type="text" placeholder="مثال: Show Plus" autocomplete="off">
     <label class="field-label">السيرفر</label>
-    <input id="login-server" class="field focusable" type="text" dir="ltr">
+    <input id="add-server" class="field focusable" type="text" dir="ltr">
     <label class="field-label">اسم المستخدم</label>
-    <input id="login-user" class="field focusable" type="text" dir="ltr" autocomplete="off">
+    <input id="add-user" class="field focusable" type="text" dir="ltr" autocomplete="off">
     <label class="field-label">كلمة المرور</label>
     <div class="pass-row">
-      <input id="login-pass" class="field focusable" type="password" dir="ltr" autocomplete="off">
+      <input id="add-pass" class="field focusable" type="password" dir="ltr" autocomplete="off">
       <div id="toggle-pass" class="eye-btn focusable">👁</div>
     </div>
-    <div id="login-error" class="error-text"></div>
-    <div id="login-btn" class="big-btn focusable">دخول</div>
+    <div id="add-error" class="error-text"></div>
+    <div id="add-save-btn" class="big-btn focusable">حفظ ودخول</div>
   </div>
 </div>
 
@@ -87,6 +100,7 @@
     <div class="brand-sm">إعدادات</div>
   </div>
   <div class="settings-box">
+    <div class="set-row"><span class="set-key">الحساب</span><span id="set-account" class="set-val"></span></div>
     <div class="set-row"><span class="set-key">اسم المستخدم</span><span id="set-user" class="set-val" dir="ltr"></span></div>
     <div class="set-row"><span class="set-key">انتهاء الاشتراك</span><span id="set-expiry" class="set-val"></span></div>
     <div class="set-row"><span class="set-key">السيرفر</span><span id="set-server" class="set-val" dir="ltr"></span></div>

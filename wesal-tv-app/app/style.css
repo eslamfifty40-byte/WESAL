@@ -146,6 +146,34 @@ html, body {
 .set-key { font-size: 27px; color: #9fb2d0; }
 .set-val { font-size: 27px; font-weight: 700; }
 
+/* ---------- accounts ---------- */
+.error-text.center { text-align: center; }
+#screen-accounts { background: radial-gradient(1200px 700px at 50% 30%, #1c2a4a 0%, #0b1220 72%); }
+.accounts-head { text-align: center; margin-top: 2px; }
+.accounts-head .logo-text { font-size: 62px; }
+.accounts-list {
+  width: 900px; max-width: 94%; margin: 4px auto 0;
+  overflow-y: auto; height: calc(100% - 400px);
+  padding: 8px 4px 10px; scrollbar-width: none;
+}
+.accounts-list::-webkit-scrollbar { display: none; }
+.acc-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 26px; margin-bottom: 16px;
+  background: #141d31; border: 2px solid #2b3a5c; border-radius: 14px; cursor: pointer;
+}
+.acc-info { min-width: 0; }
+.acc-name { font-size: 32px; font-weight: 700; }
+.acc-host { font-size: 21px; color: #9fb2d0; margin-top: 4px; text-align: left; }
+.acc-del {
+  flex: 0 0 auto; margin-right: 22px; padding: 10px 24px;
+  font-size: 23px; font-weight: 700; color: #fff; text-align: center;
+  background: linear-gradient(90deg, #b91c1c, #7f1d1d);
+  border: 2px solid transparent; border-radius: 10px; cursor: pointer;
+}
+#screen-add-account { background: radial-gradient(1200px 700px at 50% 30%, #1c2a4a 0%, #0b1220 72%); }
+#screen-add-account.active { display: flex; align-items: center; justify-content: center; }
+
 /* ---------- player ---------- */
 .player-screen { padding: 0; background: #000; }
 .video-el { width: 100%; height: 100%; background: #000; }

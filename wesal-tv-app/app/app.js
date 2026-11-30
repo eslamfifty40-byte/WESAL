@@ -7,7 +7,7 @@ var DEFAULT_SERVER = 'https://wqfoeyxwofkabcpdvzzb.supabase.co/functions/v1/xtre
 var LS_KEY = 'wesaltv_session_v1';
 
 /* ---------------- state ---------------- */
-var session = null;              // {server, username, password, exp}
+var session = null;              // {server, username, password, exp, name}
 var cache = { loaded: false, loading: false,
   liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
 var browse = { kind: 'live', catId: 'all' };
@@ -60,7 +60,7 @@ function movieUrl(id, ext) { return apiBase() + '/movie/' + encodeURIComponent(s
 function seriesUrl(id, ext) { return apiBase() + '/series/' + encodeURIComponent(session.username) + '/' + encodeURIComponent(session.password) + '/' + id + '.' + (ext || 'mp4'); }
 
 /* ---------------- screens & focus ---------------- */
-var SCREENS = ['screen-splash', 'screen-login', 'screen-home', 'screen-browse',
+var SCREENS = ['screen-splash', 'screen-accounts', 'screen-add-account', 'screen-home', 'screen-browse',
                'screen-episodes', 'screen-search', 'screen-settings', 'screen-player'];
 var activeScreen = 'screen-splash';
 var focusedEl = null;
@@ -162,26 +162,134 @@ function enterApp() {
   showScreen('screen-home');
   loadCatalog();
 }
-function doLogin(fromAuto) {
-  var server = $('login-server').value.replace(/\s+/g, '');
-  var user = $('login-user').value.replace(/\s+/g, '');
-  var pass = $('login-pass').value;
-  if (!server || !user || !pass) {
-    $('login-error').textContent = 'من فضلك املأ كل الخانات';
+/* ---------------- saved accounts ----------------
+   localStorage "wesal_accounts": [{name, server, user, pass}] (ibocast-style).
+   The live session keeps using LS_KEY; it is fed from the chosen account. */
+var ACCOUNTS_KEY = 'wesal_accounts';
+function loadAccounts() {
+  try {
+    var raw = localStorage.getItem(ACCOUNTS_KEY);
+    var list = raw ? JSON.parse(raw) : [];
+    return Object.prototype.toString.call(list) === '[object Array]' ? list : [];
+  } catch (e) { return []; }
+}
+function saveAccounts(list) {
+  try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list)); } catch (e) {}
+}
+function upsertAccount(acc) {
+  var list = loadAccounts();
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].server === acc.server && list[i].user === acc.user) {
+      list[i] = acc; saveAccounts(list); return;
+    }
+  }
+  list.push(acc);
+  saveAccounts(list);
+}
+function hostOf(server) {
+  return String(server || '').replace(/^https?:\/\//, '').split('/')[0];
+}
+function accountNameFor(server, user) {
+  var list = loadAccounts();
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].server === server && list[i].user === user) return list[i].name;
+  }
+  return '';
+}
+function openAccounts(msg) {
+  $('accounts-error').textContent = msg || '';
+  renderAccounts();
+  showScreen('screen-accounts');
+  var f = firstFocusable('screen-accounts');
+  if (f) setFocus(f);
+}
+function renderAccounts() {
+  lastFocus['screen-accounts'] = null;
+  var list = loadAccounts();
+  var box = $('accounts-list');
+  if (!list.length) {
+    box.innerHTML = '<div class="grid-msg">لا توجد حسابات محفوظة — أضف حسابك الأول من الزر بالأسفل</div>';
     return;
   }
-  $('login-error').textContent = 'جاري التحقق…';
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var a = list[i];
+    html += '<div class="acc-row focusable" data-idx="' + i + '">' +
+      '<div class="acc-info"><div class="acc-name">' + esc(a.name) + '</div>' +
+      '<div class="acc-host" dir="ltr">' + esc(hostOf(a.server)) + '</div></div>' +
+      '<div class="acc-del focusable" data-del="' + i + '">حذف</div></div>';
+  }
+  box.innerHTML = html;
+  var rows = box.querySelectorAll('.acc-row');
+  for (var j = 0; j < rows.length; j++) rows[j].addEventListener('click', onAccountRowClick);
+  var dels = box.querySelectorAll('.acc-del');
+  for (var k = 0; k < dels.length; k++) dels[k].addEventListener('click', onAccountDeleteClick);
+}
+function onAccountRowClick() {
+  loginWithAccount(Number(this.getAttribute('data-idx')));
+}
+function onAccountDeleteClick(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation(); /* never fall through to login */
+  var idx = Number(this.getAttribute('data-del'));
+  var list = loadAccounts();
+  if (idx < 0 || idx >= list.length) return;
+  list.splice(idx, 1);
+  saveAccounts(list);
+  $('accounts-error').textContent = '';
+  renderAccounts();
+  if (!focusedEl || !document.contains(focusedEl)) {
+    var f = firstFocusable('screen-accounts');
+    if (f) setFocus(f);
+  }
+}
+function startSession(acc, exp) {
+  session = { server: acc.server, username: acc.user, password: acc.pass, exp: exp, name: acc.name };
+  saveSession();
+  enterApp();
+}
+function loginWithAccount(idx) {
+  var acc = loadAccounts()[idx];
+  if (!acc) return;
+  $('accounts-error').textContent = 'جاري التحقق…';
+  doAuth(acc.server, acc.user, acc.pass).then(function (r) {
+    if (r.ok) {
+      startSession(acc, r.exp);
+    } else {
+      $('accounts-error').textContent = r.reason === 'network'
+        ? 'تعذر الاتصال بالسيرفر — تحقق من الإنترنت وحاول مرة أخرى'
+        : 'بيانات الدخول غير صحيحة أو الاشتراك منتهي';
+    }
+  });
+}
+
+/* ---------------- add account ---------------- */
+function openAddAccount() {
+  $('add-error').textContent = '';
+  if (!$('add-server').value) $('add-server').value = DEFAULT_SERVER;
+  showScreen('screen-add-account');
+  setFocus($('add-name'));
+}
+function doSaveAccount() {
+  var name = $('add-name').value.replace(/^\s+|\s+$/g, '');
+  var server = $('add-server').value.replace(/\s+/g, '');
+  var user = $('add-user').value.replace(/\s+/g, '');
+  var pass = $('add-pass').value;
+  if (!name || !server || !user || !pass) {
+    $('add-error').textContent = 'من فضلك املأ كل الخانات';
+    return;
+  }
+  $('add-error').textContent = 'جاري التحقق…';
   doAuth(server, user, pass).then(function (r) {
     if (r.ok) {
-      session = { server: server, username: user, password: pass, exp: r.exp };
-      saveSession();
-      $('login-error').textContent = '';
-      enterApp();
-    } else if (r.reason === 'network') {
-      $('login-error').textContent = 'تعذر الاتصال بالسيرفر — تحقق من الإنترنت وحاول مرة أخرى';
+      var acc = { name: name, server: server, user: user, pass: pass };
+      upsertAccount(acc);           /* saved only after a successful auth */
+      $('add-error').textContent = '';
+      startSession(acc, r.exp);
     } else {
-      if (fromAuto) clearSaved();
-      $('login-error').textContent = 'بيانات الدخول غير صحيحة أو الاشتراك منتهي';
+      /* stay on the form, fields intact, nothing saved */
+      $('add-error').textContent = r.reason === 'network'
+        ? 'تعذر الاتصال بالسيرفر — تحقق من الإنترنت وحاول مرة أخرى'
+        : 'بيانات الدخول غير صحيحة أو الاشتراك منتهي';
     }
   });
 }
@@ -370,6 +478,7 @@ function renderSearch() {
 
 /* ---------------- settings ---------------- */
 function openSettings() {
+  $('set-account').textContent = session.name || '—';
   $('set-user').textContent = session.username;
   $('set-expiry').textContent = fmtExpiry(session.exp);
   $('set-server').textContent = session.server;
@@ -380,9 +489,7 @@ function doLogout() {
   session = null;
   cache = { loaded: false, loading: false, liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
   clearSaved();
-  $('login-pass').value = '';
-  showScreen('screen-login');
-  setFocus($('login-user'));
+  openAccounts();
 }
 
 /* ---------------- player ---------------- */
@@ -518,10 +625,11 @@ function onHomeTileClick() {
 /* ---------------- back ---------------- */
 function goBack() {
   if (activeScreen === 'screen-player') { exitPlayer(); return; }
+  if (activeScreen === 'screen-add-account') { openAccounts(); return; }
   if (activeScreen === 'screen-episodes') { showScreen('screen-browse'); return; }
   if (activeScreen === 'screen-browse' || activeScreen === 'screen-search' ||
       activeScreen === 'screen-settings') { showScreen('screen-home'); return; }
-  /* home / login / splash: nothing (webOS exits the app itself if it wants to) */
+  /* home / accounts / splash: nothing (webOS exits the app itself if it wants to) */
 }
 
 /* ---------------- keyboard ---------------- */
@@ -535,9 +643,10 @@ document.addEventListener('keydown', function (ev) {
       ev.preventDefault();
       var field = ae;
       field.blur();
-      if (field.id === 'login-pass') doLogin(false);
-      else if (field.id === 'login-user') setFocus($('login-pass'));
-      else if (field.id === 'login-server') setFocus($('login-user'));
+      if (field.id === 'add-pass') doSaveAccount();
+      else if (field.id === 'add-name') setFocus($('add-server'));
+      else if (field.id === 'add-server') setFocus($('add-user'));
+      else if (field.id === 'add-user') setFocus($('add-pass'));
       else if (field.id === 'search-input') { renderSearch(); setFocus($('search-btn')); }
       else setFocus(field);
       return;
@@ -561,7 +670,7 @@ document.addEventListener('keydown', function (ev) {
       activate(focusedEl);
       break;
     case 27: /* Escape on desktop = Back */
-      if (activeScreen === 'screen-player' || activeScreen !== 'screen-login') { ev.preventDefault(); goBack(); }
+      if (activeScreen === 'screen-player' || activeScreen !== 'screen-accounts') { ev.preventDefault(); goBack(); }
       break;
   }
 });
@@ -595,12 +704,12 @@ function init() {
     if (video.videoWidth === 0 && video.currentTime === 0) showPlayError();
   }, true);
 
-  $('login-server').value = DEFAULT_SERVER;
   var homeTiles = document.querySelectorAll('.home-tile');
   for (var i = 0; i < homeTiles.length; i++) homeTiles[i].addEventListener('click', onHomeTileClick);
-  $('login-btn').addEventListener('click', function () { doLogin(false); });
+  $('add-account-btn').addEventListener('click', function () { openAddAccount(); });
+  $('add-save-btn').addEventListener('click', function () { doSaveAccount(); });
   $('toggle-pass').addEventListener('click', function () {
-    var p = $('login-pass');
+    var p = $('add-pass');
     var show = p.type === 'password';
     p.type = show ? 'text' : 'password';
     $('toggle-pass').textContent = show ? '🙈' : '👁';
@@ -610,28 +719,29 @@ function init() {
   $('search-input').addEventListener('input', function () { renderSearch(); });
 
   var saved = loadSaved();
+  /* migration: seed the accounts list from a pre-1.1 single saved login */
+  if (saved && saved.username && !loadAccounts().length) {
+    saveAccounts([{ name: 'WESAL TV', server: saved.server, user: saved.username, pass: saved.password }]);
+  }
   if (saved && saved.server && saved.username && saved.password) {
     $('splash-status').textContent = 'جاري التحقق من الاشتراك…';
     showScreen('screen-splash');
     doAuth(saved.server, saved.username, saved.password).then(function (r) {
       if (r.ok) {
-        session = { server: saved.server, username: saved.username, password: saved.password, exp: r.exp };
+        session = { server: saved.server, username: saved.username, password: saved.password,
+                    exp: r.exp,
+                    name: saved.name || accountNameFor(saved.server, saved.username) || 'WESAL TV' };
         saveSession();
         enterApp();
       } else {
         if (r.reason === 'auth') clearSaved();
-        $('login-server').value = saved.server;
-        $('login-user').value = saved.username;
-        showScreen('screen-login');
-        $('login-error').textContent = r.reason === 'auth'
+        openAccounts(r.reason === 'auth'
           ? 'بيانات الدخول غير صحيحة أو الاشتراك منتهي'
-          : 'تعذر الاتصال بالسيرفر — تحقق من الإنترنت';
-        setFocus($('login-user'));
+          : 'تعذر الاتصال بالسيرفر — تحقق من الإنترنت');
       }
     });
   } else {
-    showScreen('screen-login');
-    setFocus($('login-user'));
+    openAccounts();
   }
 }
 document.addEventListener('DOMContentLoaded', init);
