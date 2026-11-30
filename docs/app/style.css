@@ -157,6 +157,15 @@ img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !i
   font-size: 46px; font-weight: 700; color: #fff; cursor: pointer;
   background: rgba(255, 255, 255, 0.18); border: 2px solid rgba(255, 255, 255, 0.4); border-radius: 12px;
 }
+/* v1.2.4: the browse/episodes top-bar back affordance is a clear FILLED
+   pill «‹ رجوع» (same filled style as the form back buttons) instead of
+   the small chevron square the owner could not make out in his photo. */
+.bar-back {
+  flex: 0 0 auto; padding: 12px 30px; white-space: nowrap;
+  font-size: 25px; font-weight: 700; color: #fff; text-align: center;
+  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; cursor: pointer;
+}
 .bar-title { font-size: 38px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar-status { margin-inline-start: auto; font-size: 24px; color: rgba(255, 255, 255, 0.88); white-space: nowrap; }
 .sort-btn {
@@ -168,17 +177,29 @@ img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !i
 /* ---------- browse two-pane ---------- */
 #screen-browse.active { display: flex; flex-direction: column; }
 .browse-body { flex: 1; display: flex; gap: 26px; margin-top: 22px; min-height: 0; }
-.sidebar { flex: 0 0 430px; overflow-y: auto; padding: 4px; scrollbar-width: none; }
-.sidebar::-webkit-scrollbar { display: none; }
+/* v1.2.4: the sidebar scrolls internally (it is a flex child with
+   min-height:0) — give it a VISIBLE thin scrollbar so the owner can
+   see there is more below; the hidden scrollbar made the rail look
+   cut off at the screen edge. */
+.sidebar { flex: 0 0 430px; min-height: 0; overflow-y: auto; padding: 4px 4px 14px; scrollbar-width: thin; }
+.sidebar::-webkit-scrollbar { display: block; width: 8px; }
+.sidebar::-webkit-scrollbar-thumb { background: #3b4f7d; border-radius: 4px; }
+.sidebar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
 .side-row {
   padding: 18px 22px; margin-bottom: 12px;
   font-size: 26px; color: #cdd9ee; cursor: pointer;
   background: #141d31; border: 2px solid #2b3a5c; border-radius: 12px;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-.side-row.selected { background: linear-gradient(90deg, #2563eb, #7c3aed); color: #fff; border-color: transparent; }
+.side-row.selected { background: #2563eb; color: #fff; border-color: transparent; }
 .side-divider { height: 2px; background: #2b3a5c; margin: 16px 8px; }
-.browse-grid { flex: 1; height: 100%; min-width: 0; }
+/* v1.2.4: the browse grid is sized by flex alone (flex:1 inside
+   .browse-body). The old extra fixed height on .grid-wrap
+   (calc(100% - 190px)) shrank it ~190px below the pane, so only two
+   tile rows fit and the next row was clipped mid-tile — the owner's
+   «الشاشه ناصقه» photo. No fixed height here; #search-grid keeps its
+   own height rule below. */
+.browse-grid { flex: 1 1 auto; height: auto; min-height: 0; min-width: 0; }
 .browse-hint { flex: 0 0 auto; text-align: center; padding-top: 14px; font-size: 22px; color: #7e90b5; }
 /* ---------- combobox fields (in-field arrow + dropdown panel) ---------- */
 .combo { position: relative; }
@@ -216,8 +237,8 @@ img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !i
 .combo-hint { padding: 14px 18px; font-size: 23px; color: #9fb2d0; text-align: center; }
 
 /* ---------- grids ---------- */
-.grid-wrap { display: flex; flex-wrap: wrap; align-content: flex-start; overflow-y: auto; height: calc(100% - 190px); padding: 10px 4px 30px; scrollbar-width: none; }
-#search-grid { height: calc(100% - 190px); }
+.grid-wrap { display: flex; flex-wrap: wrap; align-content: flex-start; overflow-y: auto; padding: 10px 4px 30px; scrollbar-width: none; }
+#search-grid { flex: 1 1 auto; min-height: 0; }
 .grid-wrap::-webkit-scrollbar { display: none; }
 .tile {
   position: relative; margin: 0 0 26px 26px; border-radius: 16px; cursor: pointer;
@@ -230,6 +251,12 @@ img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !i
 .tile img { display: block; background: #0d1526; }
 .tile.chan img { width: 180px; height: 108px; object-fit: contain; }
 .tile.poster img { width: 100%; height: 240px; object-fit: cover; }
+/* v1.2.4: logo-less tiles render a fixed-size placeholder box with the
+   exact geometry of the <img>, so every tile in a row has identical
+   height (no layout thrash, no ragged rows). */
+.tile .imgph { display: block; background: #0d1526; }
+.tile.chan .imgph { width: 180px; height: 108px; }
+.tile.poster .imgph { width: 100%; height: 240px; }
 .tile .tname {
   margin-top: 10px; padding: 0 8px; width: 100%;
   font-size: 23px; line-height: 1.25; text-align: center; color: #e7edf8;
@@ -241,17 +268,23 @@ img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !i
   padding: 3px 12px; font-size: 19px; border-radius: 999px; color: #fff;
   background: rgba(37, 99, 235, 0.92);
 }
-/* gold corner dot marking a favorite tile */
+/* gold corner dot marking a favorite tile — flat fill only (v1.2.4:
+   no gradient/shadow on per-tile elements, they render thousands of
+   times on a weak GPU) */
 .tile.fav::after {
   content: ''; position: absolute; top: 10px; left: 10px; width: 20px; height: 20px; z-index: 2;
-  border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe89a, #f5b301);
-  border: 2px solid #fff3c4; box-shadow: 0 0 10px rgba(245, 179, 1, 0.8);
+  border-radius: 50%; background: #f5b301;
+  border: 2px solid #fff3c4;
 }
 .grid-msg { width: 100%; text-align: center; margin-top: 90px; font-size: 30px; color: #9fb2d0; }
 
 /* ---------- episodes ---------- */
+/* v1.2.4: strict flex column like browse — bar flex:none, list flex:1
+   with min-height:0 and its own scroll, so rows are never clipped by
+   the screen bottom (was a fixed calc() height). */
+#screen-episodes.active { display: flex; flex-direction: column; }
 #screen-episodes .section-bar { margin-bottom: 20px; }
-.ep-list { overflow-y: auto; height: calc(100% - 104px); padding: 12px 4px 30px; scrollbar-width: none; }
+.ep-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 4px 30px; scrollbar-width: none; }
 .ep-list::-webkit-scrollbar { display: none; }
 .ep-row {
   display: flex; align-items: center; margin-bottom: 18px; padding: 20px 26px;
@@ -260,11 +293,16 @@ img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !i
 .ep-num {
   flex: 0 0 auto; width: 62px; height: 62px; line-height: 62px; margin-left: 22px;
   text-align: center; font-size: 27px; font-weight: 700; border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff;
+  background: #2563eb; color: #fff;
 }
 .ep-name { font-size: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- search / settings ---------- */
+/* v1.2.4: search is a strict flex column too — topbar and search row
+   flex:none, results grid flex:1 with min-height:0 (was a fixed
+   calc() height that could clip the last row). */
+#screen-search.active { display: flex; flex-direction: column; }
+#screen-search .topbar, #screen-search .search-row { flex: 0 0 auto; }
 .search-row { display: flex; align-items: center; gap: 20px; margin: 8px 0 24px; }
 .search-row .field { flex: 1; }
 .settings-box { width: 900px; max-width: 94%; margin: 40px auto 0; }

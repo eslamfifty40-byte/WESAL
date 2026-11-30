@@ -8,11 +8,21 @@ var LS_KEY = 'wesaltv_session_v1';
 
 /* ---------------- state ---------------- */
 var session = null;              // {server, username, password, exp, name}
-var cache = { loaded: false, loading: false,
+var cache = { loaded: false, loading: false, ownerKey: '',
   liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
+var seriesInfoCache = {};        // series_id -> get_series_info response (per account)
+/* Response cache reset: the catalog belongs to ONE account (ownerKey).
+   Switching accounts without an explicit logout must never leak the
+   previous account's catalog or series info into the new session. */
+function resetCatalog() {
+  cache = { loaded: false, loading: false, ownerKey: '',
+    liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
+  seriesInfoCache = {};
+}
 var browse = { kind: 'live', catId: 'all', view: 'cat', pendingSport: false };
+var browseRestoreKey = null;     // focus identity saved when browse DOM is torn down
 var sortModes = { live: 0, movies: 0, series: 0 };   // 0 default, 1 name A-Z, 2 name Z-A (per section, in-memory)
-var SORT_LABELS = ['فرز: الافتراضي', 'فرز: أبجدي (أ-ي)', 'فرز: أبجدي (ي-أ)'];
+var SORT_LABELS = ['ترتيب: الافتراضي', 'ترتيب: أبجدي (أ-ي)', 'ترتيب: أبجدي (ي-أ)'];
 var currentSeries = null;
 var screenStack = [];            // for Back navigation between content screens
 var lastFocus = {};              // screenId -> element
@@ -124,10 +134,34 @@ var SCREENS = ['screen-splash', 'screen-accounts', 'screen-add-account', 'screen
 var activeScreen = 'screen-splash';
 var focusedEl = null;
 
+/* DOM hygiene: heavy lists are torn down when their screen is left, so
+   inactive screens never retain hundreds of tiles in memory (the data
+   itself stays in the in-memory response cache). Exception: navigating
+   INTO the player keeps the source screen intact, because exitPlayer
+   returns to exactly that screen and scroll/focus position. The
+   batched window (<= ~240 tiles) bounds what is retained meanwhile. */
+function clearHeavyDom(dest) {
+  if (dest === activeScreen || dest === 'screen-player') return;
+  if (activeScreen === 'screen-browse') {
+    browseRestoreKey = focusKeyOf(focusedEl);
+    $('browse-grid').innerHTML = '';
+    $('browse-side').innerHTML = '';
+    delete pagers['browse-grid'];
+    lastFocus['screen-browse'] = null;
+  } else if (activeScreen === 'screen-episodes') {
+    $('ep-list').innerHTML = '';
+    lastFocus['screen-episodes'] = null;
+  } else if (activeScreen === 'screen-search') {
+    $('search-grid').innerHTML = '';
+    delete pagers['search-grid'];
+    lastFocus['screen-search'] = null;
+  }
+}
 function showScreen(id) {
   /* leaving Settings always re-masks the credentials */
   if (activeScreen === 'screen-settings' && id !== 'screen-settings') settingsShown = false;
   hidePanels();
+  clearHeavyDom(id);
   for (var i = 0; i < SCREENS.length; i++) {
     $(SCREENS[i]).className = 'screen' + (SCREENS[i] === 'screen-player' ? ' player-screen' : '') +
       (SCREENS[i] === id ? ' active' : '');
@@ -156,7 +190,8 @@ function firstFocusable(screenId) {
 function firstContentFocusable(screenId) {
   var list = focusablesIn(screenId);
   for (var i = 0; i < list.length; i++) {
-    if (!list[i].classList.contains('back-btn') && !list[i].classList.contains('chev-btn')) return list[i];
+    if (!list[i].classList.contains('back-btn') && !list[i].classList.contains('chev-btn') &&
+        !list[i].classList.contains('bar-back')) return list[i];
   }
   return list.length ? list[0] : null;
 }
@@ -167,19 +202,30 @@ function setFocus(el) {
     el.classList.add('focused');
     lastFocus[activeScreen] = el;
     ensureVisible(el);
+    maybeGrowPager(el);
   }
 }
+/* Manual focus-follow scrolling: scrollIntoView on this old Chromium is
+   janky (it reflows every scrollable ancestor and can hang under load),
+   so compute the target scrollTop directly from bounding rects and set
+   it instantly — no animation, one layout read per axis. The focused
+   element is brought fully into view with up to one element of context
+   where the container has room for it. */
 function ensureVisible(el) {
   var c = el.parentElement;
   while (c && c !== document.body) {
     if (c.scrollHeight > c.clientHeight + 4 || c.scrollWidth > c.clientWidth + 4) break;
     c = c.parentElement;
   }
-  try { el.scrollIntoView(false); } catch (e) {}
   if (!c || c === document.body) return;
   var er = el.getBoundingClientRect(), cr = c.getBoundingClientRect();
-  if (er.top < cr.top) c.scrollTop -= (cr.top - er.top) + 20;
-  else if (er.bottom > cr.bottom) c.scrollTop += (er.bottom - cr.bottom) + 20;
+  if (c.scrollHeight > c.clientHeight + 4) {
+    var ctx = Math.min(er.height, 90);
+    var top = er.top - cr.top + c.scrollTop;
+    var bottom = top + er.height;
+    if (top - ctx < c.scrollTop) c.scrollTop = Math.max(0, top - ctx);
+    else if (bottom + ctx > c.scrollTop + c.clientHeight) c.scrollTop = bottom + ctx - c.clientHeight;
+  }
   if (er.left < cr.left) c.scrollLeft -= (cr.left - er.left) + 20;
   else if (er.right > cr.right) c.scrollLeft += (er.right - cr.right) + 20;
 }
@@ -329,6 +375,8 @@ function onAccountDeleteClick(ev) {
 }
 function startSession(acc, exp) {
   session = { server: acc.server, username: acc.user, password: acc.pass, exp: exp, name: acc.name };
+  /* a different account must never inherit the previous one's catalog */
+  if (cache.ownerKey !== accountKey()) resetCatalog();
   saveSession();
   enterApp();
 }
@@ -479,8 +527,10 @@ function doSaveAccount() {
 
 /* ---------------- catalog ---------------- */
 function loadCatalog() {
+  if (cache.loaded && cache.ownerKey && cache.ownerKey !== accountKey()) resetCatalog();
   if (cache.loaded || cache.loading) return;
   cache.loading = true;
+  cache.ownerKey = accountKey();
   var jobs = [
     api(actionUrl('get_live_categories')).then(function (d) { cache.liveCats = d || []; }, function () {}),
     api(actionUrl('get_live_streams')).then(function (d) { cache.live = d || []; }, function () {}),
@@ -502,8 +552,9 @@ function loadCatalog() {
    Selecting a sidebar row swaps the grid in place. */
 function sectionTitle(kind) { return kind === 'live' ? 'مباشر' : (kind === 'movies' ? 'أفلام' : 'مسلسلات'); }
 function openBrowse(kind, sport) {
-  browse.kind = kind; browse.catId = 'all'; browse.view = 'cat';
+  browse.kind = kind; browse.catId = 'first'; browse.view = 'cat';
   browse.pendingSport = !!sport;
+  browseRestoreKey = null;   /* a fresh section starts on its selected row */
   $('browse-title').textContent = sectionTitle(kind);
   $('browse-bar').className = 'section-bar ' +
     (kind === 'live' ? 'bar-live' : (kind === 'movies' ? 'bar-movies' : 'bar-series'));
@@ -557,11 +608,13 @@ function renderBrowse() {
   var sideEl = $('browse-side');
   var gridEl = $('browse-grid');
   var prevFocus = focusedEl;
-  var fk = (activeScreen === 'screen-browse') ? focusKeyOf(prevFocus) : null;
   if (!cache.loaded) {
+    delete pagers['browse-grid'];
     sideEl.innerHTML = ''; gridEl.innerHTML = '<div class="grid-msg">جاري التحميل…</div>';
     return;
   }
+  var fk = browseRestoreKey || ((activeScreen === 'screen-browse') ? focusKeyOf(prevFocus) : null);
+  browseRestoreKey = null;
   /* «رياضة» shortcut: once categories exist, jump to the first sports one */
   if (browse.pendingSport) {
     browse.pendingSport = false;
@@ -573,6 +626,11 @@ function renderBrowse() {
         break;
       }
     }
+  }
+  /* default landing: the FIRST category — never «الكل» with the whole
+     catalog behind it (that was the multi-thousand-tile first paint) */
+  if (browse.view === 'cat' && browse.catId === 'first') {
+    browse.catId = data.cats.length ? String(data.cats[0].category_id) : 'all';
   }
   var v = browse.view;
   var html = sideRowHtml('search', null, 'بحث في ' + sectionTitle(browse.kind), false);
@@ -608,9 +666,11 @@ function renderBrowse() {
     });
     renderTiles(gridEl, sortedItems(items, browse.kind), browse.kind);
   }
-  /* focus: keep elements that survived the rebuild (top bar); otherwise
-     restore by identity; otherwise the selected sidebar row («الكل» first time) */
-  if (prevFocus && $('screen-browse').contains(prevFocus)) return;
+  /* focus: keep a tile/sidebar row that survived the rebuild (top-bar
+     buttons manage their own focus via the click path); otherwise
+     restore by identity; otherwise the selected sidebar row */
+  if (prevFocus && $('screen-browse').contains(prevFocus) &&
+      (prevFocus.classList.contains('tile') || prevFocus.classList.contains('side-row'))) return;
   var t = findByFocusKey(fk) || sideEl.querySelector('.side-row.selected') || firstContentFocusable('screen-browse');
   if (t) setFocus(t);
 }
@@ -634,7 +694,7 @@ function tileHtml(it, kind) {
   var badge = kind === 'live' ? '' : '<div class="type-badge">' + (isSeries ? 'مسلسل' : 'فيلم') + '</div>';
   return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') + (isFav(kind, id) ? ' fav' : '') +
     '" data-kind="' + kind + '" data-id="' + esc(id) + '">' + badge +
-    (img ? '<img src="' + esc(img) + '" alt="">' : '') +
+    (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="imgph"></div>') +
     '<div class="tname">' + esc(it.name) + '</div></div>';
 }
 /* tiles rendered from favorite/history snapshots (item may be an episode,
@@ -646,19 +706,146 @@ function tileSnapHtml(snap) {
   return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') + (isFav(snap.kind, snap.id) ? ' fav' : '') +
     '" data-kind="' + snap.kind + '" data-id="' + esc(snap.id) + '" data-title="' + esc(snap.name) + '"' +
     (snap.url ? ' data-url="' + esc(snap.url) + '" data-type="' + esc(snap.type || 'mp4') + '"' : '') + '>' + badge +
-    (snap.logo ? '<img src="' + esc(snap.logo) + '" alt="">' : '') +
+    (snap.logo ? '<img src="' + esc(snap.logo) + '" alt="">' : '<div class="imgph"></div>') +
     '<div class="tname">' + esc(snap.name) + '</div></div>';
+}
+/* ---------------- batched tile rendering (the v1.2.4 core fix) ----------------
+   A section on the owner's test server holds THOUSANDS of items; v1.2.3
+   rendered every one into the DOM (plus one <img> load each) on first
+   paint — that is what exhausted the TV's memory, froze key handling
+   and crashed the renderer. Now a grid only ever holds a sliding
+   window of tiles:
+   - batches of 48 are appended/prepended as focus or scrolling
+     approaches the rendered edge (12 tiles of lookahead),
+   - the window is capped at ~240 live tiles: batches on the far side
+     of the focus are recycled out of the DOM, with scrollTop adjusted
+     by the removed/added height so the picture never jumps.
+   Tiles carry data-idx = their absolute index in the source array, so
+   recycling never disturbs focus identity (kind|id) or ordering. */
+var BATCH_SIZE = 48, GROW_MARGIN = 12, TILE_WINDOW = 240;
+var pagers = {};   // container element id -> pager {container, items, render, start, end}
+function startPager(container, items, renderFn) {
+  var p = { container: container, items: items, render: renderFn, start: 0, end: 0 };
+  pagers[container.id] = p;
+  container.innerHTML = '';
+  container.scrollTop = 0;
+  growPagerDown(p);
+  return p;
+}
+function sliceHtml(p, from, to) {
+  var html = '';
+  for (var i = from; i < to; i++) html += p.render(i);
+  return html;
+}
+function parseTiles(html) {
+  var tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  var nodes = [];
+  while (tmp.firstChild) {
+    var n = tmp.firstChild;
+    tmp.removeChild(n);
+    if (n.nodeType === 1) nodes.push(n);
+  }
+  return nodes;
+}
+function attachTileNodes(nodes, fromIdx) {
+  for (var i = 0; i < nodes.length; i++) {
+    nodes[i].setAttribute('data-idx', String(fromIdx + i));
+    nodes[i].addEventListener('click', onTileClick);
+  }
+}
+function growPagerDown(p) {
+  if (p.end >= p.items.length) return;
+  var to = Math.min(p.items.length, p.end + BATCH_SIZE);
+  var nodes = parseTiles(sliceHtml(p, p.end, to));
+  for (var i = 0; i < nodes.length; i++) p.container.appendChild(nodes[i]);
+  attachTileNodes(nodes, p.end);
+  p.end = to;
+  trimPager(p, true);
+}
+function growPagerUp(p) {
+  if (p.start <= 0) return;
+  var from = Math.max(0, p.start - BATCH_SIZE);
+  var before = p.container.scrollHeight;
+  var nodes = parseTiles(sliceHtml(p, from, p.start));
+  var ref = p.container.firstChild;
+  for (var i = 0; i < nodes.length; i++) p.container.insertBefore(nodes[i], ref);
+  attachTileNodes(nodes, from);
+  p.start = from;
+  /* content grew above the viewport: shift the scroll position by the
+     same height so the visible tiles do not jump */
+  var delta = p.container.scrollHeight - before;
+  if (delta > 0) p.container.scrollTop += delta;
+  trimPager(p, false);
+}
+function focusedIndexIn(p) {
+  if (focusedEl && focusedEl.parentElement === p.container &&
+      focusedEl.classList.contains('tile')) {
+    var idx = Number(focusedEl.getAttribute('data-idx'));
+    return isNaN(idx) ? -1 : idx;
+  }
+  return -1;
+}
+function trimPager(p, grewDown) {
+  while (p.end - p.start > TILE_WINDOW) {
+    var fIdx = focusedIndexIn(p);
+    var before = p.end - p.start;
+    /* never recycle within two batches of the focus; when focus is
+       outside this grid (wheel scrolling), recycling the far side is
+       safe — the scroll adjustment keeps the view stable */
+    if (grewDown) {
+      if (fIdx >= 0 && fIdx - p.start < BATCH_SIZE * 2) break;
+      removeTileRange(p, BATCH_SIZE, true);
+    } else {
+      if (fIdx >= 0 && p.end - fIdx < BATCH_SIZE * 2) break;
+      removeTileRange(p, BATCH_SIZE, false);
+    }
+    if (p.end - p.start >= before) break;   /* no progress: never spin */
+  }
+}
+function removeTileRange(p, count, fromTop) {
+  var c = p.container;
+  var tiles = c.querySelectorAll('.tile');
+  if (!tiles.length) return;
+  var before = c.scrollHeight;
+  var n = Math.min(count, tiles.length);
+  for (var i = 0; i < n; i++) {
+    var el = fromTop ? tiles[i] : tiles[tiles.length - 1 - i];
+    if (el.parentNode === c) c.removeChild(el);
+  }
+  if (fromTop) {
+    p.start += n;
+    var delta = before - c.scrollHeight;
+    if (delta > 0) c.scrollTop = Math.max(0, c.scrollTop - delta);
+  } else {
+    p.end -= n;
+  }
+}
+/* focus approaching either rendered edge grows the window BEFORE the
+   focused tile can fall off it (called from setFocus) */
+function maybeGrowPager(el) {
+  if (!el.classList || !el.classList.contains('tile')) return;
+  var p = el.parentElement ? pagers[el.parentElement.id] : null;
+  if (!p || p.container !== el.parentElement) return;
+  var idx = Number(el.getAttribute('data-idx'));
+  if (isNaN(idx)) return;
+  if (idx >= p.end - GROW_MARGIN) growPagerDown(p);
+  else if (idx <= p.start + GROW_MARGIN) growPagerUp(p);
+}
+/* wheel/pointer scrolling grows the window the same way */
+function onGridScroll() {
+  var p = pagers[this.id];
+  if (!p) return;
+  if (this.scrollTop + this.clientHeight >= this.scrollHeight - 500) growPagerDown(p);
+  else if (this.scrollTop <= 500) growPagerUp(p);
 }
 function renderSnapTiles(container, snaps) {
   if (!snaps.length) {
+    delete pagers[container.id];
     container.innerHTML = '<div class="grid-msg">لا توجد عناصر</div>';
     return;
   }
-  var html = '';
-  for (var i = 0; i < snaps.length; i++) html += tileSnapHtml(snaps[i]);
-  container.innerHTML = html;
-  var tiles = container.querySelectorAll('.tile');
-  for (var j = 0; j < tiles.length; j++) tiles[j].addEventListener('click', onTileClick);
+  startPager(container, snaps, function (i) { return tileSnapHtml(snaps[i]); });
 }
 function snapshotFromTile(el) {
   var kind = el.getAttribute('data-kind');
@@ -686,14 +873,11 @@ function toggleFavForTile(el) {
 }
 function renderTiles(container, items, kind) {
   if (!items.length) {
+    delete pagers[container.id];
     container.innerHTML = '<div class="grid-msg">لا توجد عناصر هنا</div>';
     return;
   }
-  var html = '';
-  for (var i = 0; i < items.length; i++) html += tileHtml(items[i], kind);
-  container.innerHTML = html;
-  var tiles = container.querySelectorAll('.tile');
-  for (var j = 0; j < tiles.length; j++) tiles[j].addEventListener('click', onTileClick);
+  startPager(container, items, function (i) { return tileHtml(items[i], kind); });
 }
 function findItem(kind, id) {
   var arr = kind === 'live' ? cache.live : (kind === 'movies' ? cache.vod : (kind === 'series' ? cache.series : null));
@@ -728,42 +912,58 @@ function activateTile(el) {
 function openEpisodes(series) {
   currentSeries = series;
   $('ep-title').textContent = series.name;
+  screenStack = ['screen-home', 'screen-browse'];
+  var sid = String(series.series_id);
+  var cached = seriesInfoCache[sid];
+  if (cached) {                       /* response cache: no refetch, no spinner */
+    $('ep-status').textContent = '';
+    showScreen('screen-episodes');
+    renderEpisodes(cached);
+    return;
+  }
   $('ep-status').textContent = 'جاري تحميل الحلقات…';
   $('ep-list').innerHTML = '';
-  screenStack = ['screen-home', 'screen-browse'];
   showScreen('screen-episodes');
   api(actionUrl('get_series_info', '&series_id=' + encodeURIComponent(series.series_id)))
     .then(function (res) {
+      if (res) seriesInfoCache[sid] = res;
+      if (activeScreen !== 'screen-episodes' ||
+          !currentSeries || String(currentSeries.series_id) !== sid) return;
       $('ep-status').textContent = '';
-      var eps = [];
-      if (res && res.episodes) {
-        var seasons = Object.keys(res.episodes).sort(function (a, b) { return Number(a) - Number(b); });
-        for (var s = 0; s < seasons.length; s++) {
-          var arr = res.episodes[seasons[s]] || [];
-          for (var i = 0; i < arr.length; i++) eps.push(arr[i]);
-        }
-      }
-      if (!eps.length) {
-        $('ep-list').innerHTML = '<div class="grid-msg">لا توجد حلقات متاحة</div>';
-        return;
-      }
-      var html = '';
-      for (var j = 0; j < eps.length; j++) {
-        var ep = eps[j];
-        var label = ep.title || ('الحلقة ' + (ep.episode_num || (j + 1)));
-        html += '<div class="ep-row focusable" data-epid="' + esc(ep.id) + '" data-ext="' +
-          esc(ep.container_extension || 'mp4') + '" data-title="' + esc(label) + '">' +
-          '<div class="ep-num">' + esc(ep.episode_num || (j + 1)) + '</div>' +
-          '<div class="ep-name">' + esc(label) + '</div></div>';
-      }
-      $('ep-list').innerHTML = html;
-      var rows = $('ep-list').querySelectorAll('.ep-row');
-      for (var k = 0; k < rows.length; k++) rows[k].addEventListener('click', onEpisodeClick);
-      setFocus(firstContentFocusable('screen-episodes'));
+      renderEpisodes(res);
     }, function () {
+      if (activeScreen !== 'screen-episodes' ||
+          !currentSeries || String(currentSeries.series_id) !== sid) return;
       $('ep-status').textContent = '';
       $('ep-list').innerHTML = '<div class="grid-msg">تعذر تحميل الحلقات — تحقق من الاتصال</div>';
     });
+}
+function renderEpisodes(res) {
+  var eps = [];
+  if (res && res.episodes) {
+    var seasons = Object.keys(res.episodes).sort(function (a, b) { return Number(a) - Number(b); });
+    for (var s = 0; s < seasons.length; s++) {
+      var arr = res.episodes[seasons[s]] || [];
+      for (var i = 0; i < arr.length; i++) eps.push(arr[i]);
+    }
+  }
+  if (!eps.length) {
+    $('ep-list').innerHTML = '<div class="grid-msg">لا توجد حلقات متاحة</div>';
+    return;
+  }
+  var html = '';
+  for (var j = 0; j < eps.length; j++) {
+    var ep = eps[j];
+    var label = ep.title || ('الحلقة ' + (ep.episode_num || (j + 1)));
+    html += '<div class="ep-row focusable" data-epid="' + esc(ep.id) + '" data-ext="' +
+      esc(ep.container_extension || 'mp4') + '" data-title="' + esc(label) + '">' +
+      '<div class="ep-num">' + esc(ep.episode_num || (j + 1)) + '</div>' +
+      '<div class="ep-name">' + esc(label) + '</div></div>';
+  }
+  $('ep-list').innerHTML = html;
+  var rows = $('ep-list').querySelectorAll('.ep-row');
+  for (var k = 0; k < rows.length; k++) rows[k].addEventListener('click', onEpisodeClick);
+  setFocus(firstContentFocusable('screen-episodes'));
 }
 function onEpisodeClick() {
   var epid = this.getAttribute('data-epid');
@@ -790,19 +990,15 @@ function openSearch() {
 function renderSearch() {
   var q = $('search-input').value.replace(/^\s+|\s+$/g, '').toLowerCase();
   var grid = $('search-grid');
-  if (!cache.loaded) { grid.innerHTML = '<div class="grid-msg">جاري تحميل القوائم…</div>'; return; }
-  if (!q) { grid.innerHTML = '<div class="grid-msg">اكتب كلمة للبحث في القنوات والأفلام والمسلسلات</div>'; return; }
+  if (!cache.loaded) { delete pagers['search-grid']; grid.innerHTML = '<div class="grid-msg">جاري تحميل القوائم…</div>'; return; }
+  if (!q) { delete pagers['search-grid']; grid.innerHTML = '<div class="grid-msg">اكتب كلمة للبحث في القنوات والأفلام والمسلسلات</div>'; return; }
   var out = [];
   var i, it;
   for (i = 0; i < cache.live.length; i++) { it = cache.live[i]; if (it.name && it.name.toLowerCase().indexOf(q) >= 0) out.push({ it: it, kind: 'live' }); }
   for (i = 0; i < cache.vod.length; i++) { it = cache.vod[i]; if (it.name && it.name.toLowerCase().indexOf(q) >= 0) out.push({ it: it, kind: 'movies' }); }
   for (i = 0; i < cache.series.length; i++) { it = cache.series[i]; if (it.name && it.name.toLowerCase().indexOf(q) >= 0) out.push({ it: it, kind: 'series' }); }
-  if (!out.length) { grid.innerHTML = '<div class="grid-msg">لا توجد نتائج مطابقة</div>'; return; }
-  var html = '';
-  for (i = 0; i < out.length; i++) html += tileHtml(out[i].it, out[i].kind);
-  grid.innerHTML = html;
-  var tiles = grid.querySelectorAll('.tile');
-  for (i = 0; i < tiles.length; i++) tiles[i].addEventListener('click', onTileClick);
+  if (!out.length) { delete pagers['search-grid']; grid.innerHTML = '<div class="grid-msg">لا توجد نتائج مطابقة</div>'; return; }
+  startPager(grid, out, function (i) { return tileHtml(out[i].it, out[i].kind); });
 }
 
 /* ---------------- settings ----------------
@@ -886,7 +1082,7 @@ function doSaveEditAccount() {
 }
 function doLogout() {
   session = null;
-  cache = { loaded: false, loading: false, liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
+  resetCatalog();
   clearSaved();
   openAccounts();
 }
@@ -1066,6 +1262,8 @@ function onHomeTileClick() {
 
 /* ---------------- back ---------------- */
 function goBack() {
+  /* a pending long-press OK must never fire after we have navigated away */
+  if (okPress) { clearTimeout(okPress.timer); okPress = null; }
   if (exitDialogOpen) { closeExitDialog(); return; }
   /* an open combobox panel swallows Back: close it, stay on the screen */
   if (openPanel) {
@@ -1075,7 +1273,7 @@ function goBack() {
   if (activeScreen === 'screen-player') { exitPlayer(); return; }
   if (activeScreen === 'screen-edit-account') { openSettings(); return; }
   if (activeScreen === 'screen-add-account') { openAccounts(); return; }
-  if (activeScreen === 'screen-episodes') { showScreen('screen-browse'); return; }
+  if (activeScreen === 'screen-episodes') { showScreen('screen-browse'); renderBrowse(); return; }
   if (activeScreen === 'screen-browse' || activeScreen === 'screen-search' ||
       activeScreen === 'screen-settings') { showScreen('screen-home'); return; }
   /* root screens (home / accounts): Back asks before leaving the app.
@@ -1222,6 +1420,8 @@ function init() {
   $('browse-back').addEventListener('click', function () { goBack(); });
   $('ep-back').addEventListener('click', function () { goBack(); });
   $('browse-sort').addEventListener('click', function () { onSortClick(); });
+  $('browse-grid').addEventListener('scroll', onGridScroll);
+  $('search-grid').addEventListener('scroll', onGridScroll);
   $('exit-btn').addEventListener('click', function () { openExitDialog(); });
   $('exit-yes').addEventListener('click', function () { doExitApp(); });
   $('exit-no').addEventListener('click', function () { closeExitDialog(); });
