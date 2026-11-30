@@ -74,44 +74,86 @@
   </div>
 </div>
 
-<!-- ===== Home ===== -->
+<!-- ===== Home (v1.3.14 redesign: greeting top bar + hero tiles
+     + side column with QR / favorites / history / continue) ===== -->
 <div id="screen-home" class="screen">
   <div class="home-topbar">
-    <img class="home-logo" src="icon.png" alt="">
-    <div class="brand">Wesal <span>TV</span></div>
-    <div id="home-clock" class="home-clock"></div>
-  </div>
-  <div class="home-main">
-    <div class="home-row4">
-      <div class="home-tile focusable" data-nav="live">
-        <div class="ht-box ht-live">
-          <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 L32 18 L44 6"/><rect x="8" y="18" width="48" height="34" rx="5"/><path d="M27 28 L41 35 L27 42 Z" fill="#fff" stroke="none"/></svg>
-        </div>
-        <div class="tile-label" data-i18n="home_live">مباشر</div>
+    <div class="home-brand-block">
+      <div class="home-brand-row">
+        <img class="home-logo" src="icon.png" alt="">
+        <div class="brand">Wesal <span>TV</span></div>
       </div>
-      <div class="home-tile focusable" data-nav="movies">
-        <div class="ht-box ht-movies">
-          <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M26 22 L44 32 L26 42 Z" fill="#fff" stroke="none"/></svg>
-        </div>
-        <div class="tile-label" data-i18n="home_movies">أفلام</div>
+      <div id="home-greet" class="home-greet"></div>
+    </div>
+    <div class="home-top-end">
+      <div class="home-clockbox">
+        <div id="home-clock" class="home-clock"></div>
+        <div id="home-date" class="home-date"></div>
       </div>
-      <div class="home-tile focusable" data-nav="series">
-        <div class="ht-box ht-series">
-          <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="26" width="44" height="26" rx="4"/><path d="M11 26 L14 12 L52 15 L53 26"/><path d="M23 13 L26 25 M35 14 L38 25 M47 15 L49 25"/></svg>
+      <div class="home-icons">
+        <div class="home-btn hic-btn focusable" data-nav="search">
+          <div class="hic-ico"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><circle cx="28" cy="28" r="15"/><path d="M39 39 L54 54"/></svg></div>
+          <span data-i18n="search">بحث</span>
         </div>
-        <div class="tile-label" data-i18n="home_series">مسلسلات</div>
-      </div>
-      <div class="home-tile focusable" data-nav="sport">
-        <div class="ht-box ht-sport">
-          <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M32 20 L43 28 L39 41 L25 41 L21 28 Z"/><path d="M32 20 V8 M43 28 L55 24 M39 41 L46 52 M25 41 L18 52 M21 28 L9 24"/></svg>
+        <div class="home-btn hic-btn focusable" data-nav="accounts">
+          <div class="hic-ico"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><circle cx="32" cy="22" r="10"/><path d="M13 54c2-11 9-16 19-16s17 5 19 16"/></svg></div>
+          <span data-i18n="accounts">الحسابات</span>
         </div>
-        <div class="tile-label" data-i18n="home_sport">رياضة</div>
+        <div class="home-btn hic-btn focusable" data-nav="settings">
+          <div class="hic-ico"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><circle cx="32" cy="32" r="9"/><path d="M32 8v9M32 47v9M8 32h9M47 32h9M15 15l6.5 6.5M42.5 42.5L49 49M49 15l-6.5 6.5M21.5 42.5L15 49"/></svg></div>
+          <span data-i18n="settings">الإعدادات</span>
+        </div>
+        <div class="home-btn hic-btn focusable" data-nav="reload">
+          <div class="hic-ico"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M52 32a20 20 0 1 1-6-14.5"/><path d="M47 6v12H35"/></svg></div>
+          <span data-i18n="reload">تحديث</span>
+        </div>
       </div>
     </div>
-    <div class="home-rowbtns">
-      <div class="home-btn focusable" data-nav="search" data-i18n="search">بحث</div>
-      <div class="home-btn focusable" data-nav="accounts" data-i18n="accounts">الحسابات</div>
-      <div class="home-btn focusable" data-nav="settings" data-i18n="settings">الإعدادات</div>
+  </div>
+  <div class="home-main">
+    <div class="home-hero">
+      <div class="home-tile hero-live focusable" data-nav="live">
+        <svg class="ht-motif" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 L32 18 L44 6"/><rect x="8" y="18" width="48" height="34" rx="5"/><path d="M27 28 L41 35 L27 42 Z" fill="#fff" stroke="none"/></svg>
+        <div class="ht-text">
+          <div class="tile-label" data-i18n="home_live">مباشر</div>
+          <div class="ht-sub">LIVE</div>
+        </div>
+      </div>
+      <div class="home-midcol">
+        <div class="home-tile hero-movies focusable" data-nav="movies">
+          <svg class="ht-motif" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M26 22 L44 32 L26 42 Z" fill="#fff" stroke="none"/></svg>
+          <div class="ht-text">
+            <div class="tile-label" data-i18n="home_movies">أفلام</div>
+            <div class="ht-sub">MOVIES</div>
+          </div>
+        </div>
+        <div class="home-tile hero-series focusable" data-nav="series">
+          <svg class="ht-motif" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="26" width="44" height="26" rx="4"/><path d="M11 26 L14 12 L52 15 L53 26"/><path d="M23 13 L26 25 M35 14 L38 25 M47 15 L49 25"/></svg>
+          <div class="ht-text">
+            <div class="tile-label" data-i18n="home_series">مسلسلات</div>
+            <div class="ht-sub">SERIES</div>
+          </div>
+        </div>
+        <div class="home-tile hero-sport focusable" data-nav="sport">
+          <svg class="ht-motif" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M32 20 L43 28 L39 41 L25 41 L21 28 Z"/><path d="M32 20 V8 M43 28 L55 24 M39 41 L46 52 M25 41 L18 52 M21 28 L9 24"/></svg>
+          <div class="ht-text">
+            <div class="tile-label" data-i18n="home_sport">رياضة</div>
+            <div class="ht-sub">SPORT</div>
+          </div>
+        </div>
+      </div>
+      <div class="home-sidecol">
+        <div class="home-qr">
+          <img class="qr-img" src="qr.png" alt="" width="144" height="144">
+          <div class="qr-caption" data-i18n="scan_download">امسح الرمز لتحميل التطبيق</div>
+        </div>
+        <div id="home-favs-pill" class="home-pill focusable" data-i18n="side_favs">المفضلة</div>
+        <div id="home-hist-pill" class="home-pill focusable" data-i18n="side_history">المشاهدة الأخيرة</div>
+        <div id="home-continue" class="home-pill home-continue focusable" style="display:none">
+          <div id="home-continue-label"></div>
+          <div class="continue-track"><div id="home-continue-fill"></div></div>
+        </div>
+      </div>
     </div>
   </div>
   <div class="home-footer">
@@ -120,8 +162,26 @@
   </div>
 </div>
 
+<!-- ===== Section picker (home favorites/history pills) ===== -->
+<div id="pick-dialog" class="dialog-overlay">
+  <div class="dialog-box">
+    <div class="dialog-text" data-i18n="pick_section">اختر القسم</div>
+    <div class="pick-list">
+      <div class="pick-opt focusable" data-sec="live" data-i18n="home_live">مباشر</div>
+      <div class="pick-opt focusable" data-sec="movies" data-i18n="home_movies">أفلام</div>
+      <div class="pick-opt focusable" data-sec="series" data-i18n="home_series">مسلسلات</div>
+      <div class="pick-opt focusable" data-sec="sport" data-i18n="home_sport">رياضة</div>
+    </div>
+  </div>
+</div>
+
 <!-- ===== Browse (live / movies / series share this two-pane layout) ===== -->
 <div id="screen-browse" class="screen">
+  <div id="browse-head">
+    <div class="brand browse-brand">Wesal <span>TV</span></div>
+    <input id="browse-search" class="field focusable" type="text" data-i18n-ph="search_ph" placeholder="اكتب اسم قناة أو فيلم أو مسلسل…">
+    <div id="browse-sort" class="browse-sort focusable"></div>
+  </div>
   <div id="browse-bar" class="section-bar bar-live">
     <div id="browse-back" class="bar-back focusable" data-i18n="back">‹ رجوع</div>
     <div id="browse-title" class="bar-title">مباشر</div>
@@ -203,6 +263,36 @@
       <div id="edit-error" class="error-text"></div>
     </div>
     <div class="form-foot"><div id="edit-save-btn" class="big-btn focusable" data-i18n="save">حفظ</div></div>
+  </div>
+</div>
+
+<!-- ===== Detail (v1.3.14: movie / series landing page) =====
+     Full backdrop, poster card on one side, displayed title, meta
+     chips (duration / rating / year), genre + cast lines, plot,
+     and the action buttons: «شاهد الآن» — or, when a resume point
+     exists, «أكمل المشاهدة» + «ابدأ من البداية» — plus «المفضلة». -->
+<div id="screen-detail" class="screen">
+  <img id="detail-backdrop" class="detail-backdrop" alt="">
+  <div class="detail-shade"></div>
+  <div class="detail-body">
+    <div class="detail-posterbox">
+      <img id="detail-poster" class="detail-poster" alt="">
+      <div id="detail-poster-nt" class="detail-poster-nt" style="display:none"></div>
+    </div>
+    <div class="detail-info">
+      <div class="detail-toprow"><div id="detail-back" class="back-btn focusable" data-i18n="back">‹ رجوع</div></div>
+      <div id="detail-title" class="detail-title"></div>
+      <div id="detail-chips" class="detail-chips"></div>
+      <div id="detail-genre" class="detail-line"></div>
+      <div id="detail-cast" class="detail-line"></div>
+      <div id="detail-plot" class="detail-plot"></div>
+      <div class="detail-btns">
+        <div id="detail-watch" class="small-btn focusable" data-i18n="watch_now">شاهد الآن</div>
+        <div id="detail-continue" class="small-btn focusable" style="display:none"></div>
+        <div id="detail-restart" class="small-btn focusable" data-i18n="start_over" style="display:none">ابدأ من البداية</div>
+        <div id="detail-fav" class="small-btn focusable"></div>
+      </div>
+    </div>
   </div>
 </div>
 

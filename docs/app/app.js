@@ -93,7 +93,19 @@ ar: {
   done: 'تم', show_data: 'إظهار البيانات', hide_data: 'إخفاء البيانات', saved_note: 'تم الحفظ',
   edit_creds: 'تعديل اسم المستخدم وكلمة المرور', exit_app: 'خروج من التطبيق',
   logout: 'تسجيل الخروج', expiry_label: 'انتهاء الاشتراك', account_label: 'الحساب',
-  version: 'الإصدار'
+  version: 'الإصدار',
+  greet_morning: 'صباح الخير',
+  greet_evening: 'مساء الخير',
+  reload: 'تحديث',
+  continue_colon: 'أكمل المشاهدة: ',
+  expiry_date_colon: 'تاريخ الانتهاء: ',
+  side_recent: 'أضيف مؤخرًا',
+  sort_default: 'افتراضي',
+  sort_az: 'A-Z',
+  pick_section: 'اختر القسم',
+  scan_download: 'امسح الرمز لتحميل التطبيق',
+  watch_now: 'شاهد الآن',
+  start_over: 'ابدأ من البداية'
 },
 en: {
   loading: 'Loading…', verifying: 'Verifying subscription…', checking: 'Checking…',
@@ -146,7 +158,19 @@ en: {
   done: 'Done', show_data: 'Show details', hide_data: 'Hide details', saved_note: 'Saved',
   edit_creds: 'Edit username & password', exit_app: 'Exit the app',
   logout: 'Sign out', expiry_label: 'Subscription expiry', account_label: 'Account',
-  version: 'Version'
+  version: 'Version',
+  greet_morning: 'Good morning',
+  greet_evening: 'Good evening',
+  reload: 'Reload',
+  continue_colon: 'Continue: ',
+  expiry_date_colon: 'Expiry date: ',
+  side_recent: 'Recently added',
+  sort_default: 'Default',
+  sort_az: 'A-Z',
+  pick_section: 'Choose a section',
+  scan_download: 'Scan to download the app',
+  watch_now: 'Watch now',
+  start_over: 'Start over'
 },
 fr: {
   loading: 'Chargement…', verifying: 'Vérification de l’abonnement…', checking: 'Vérification…',
@@ -199,7 +223,19 @@ fr: {
   done: 'Terminé', show_data: 'Afficher les données', hide_data: 'Masquer les données', saved_note: 'Enregistré',
   edit_creds: 'Modifier le nom d’utilisateur et le mot de passe', exit_app: 'Quitter l’application',
   logout: 'Se déconnecter', expiry_label: 'Fin de l’abonnement', account_label: 'Compte',
-  version: 'Version'
+  version: 'Version',
+  greet_morning: 'Bonjour',
+  greet_evening: 'Bonsoir',
+  reload: 'Recharger',
+  continue_colon: 'Continuer : ',
+  expiry_date_colon: 'Date d\'expiration : ',
+  side_recent: 'Ajoutés récemment',
+  sort_default: 'Par défaut',
+  sort_az: 'A-Z',
+  pick_section: 'Choisir une section',
+  scan_download: 'Scannez pour télécharger l\'app',
+  watch_now: 'Regarder',
+  start_over: 'Recommencer'
 },
 it: {
   loading: 'Caricamento…', verifying: 'Verifica dell’abbonamento…', checking: 'Verifica…',
@@ -252,7 +288,19 @@ it: {
   done: 'Fatto', show_data: 'Mostra i dati', hide_data: 'Nascondi i dati', saved_note: 'Salvato',
   edit_creds: 'Modifica nome utente e password', exit_app: 'Esci dall’app',
   logout: 'Disconnetti', expiry_label: 'Scadenza abbonamento', account_label: 'Account',
-  version: 'Versione'
+  version: 'Versione',
+  greet_morning: 'Buongiorno',
+  greet_evening: 'Buonasera',
+  reload: 'Ricarica',
+  continue_colon: 'Continua: ',
+  expiry_date_colon: 'Scadenza: ',
+  side_recent: 'Aggiunti di recente',
+  sort_default: 'Predefinito',
+  sort_az: 'A-Z',
+  pick_section: 'Scegli una sezione',
+  scan_download: 'Scansiona per scaricare l\'app',
+  watch_now: 'Guarda ora',
+  start_over: 'Ricomincia'
 },
 hi: {
   loading: 'लोड हो रहा है…', verifying: 'सदस्यता जाँच हो रही है…', checking: 'जाँच हो रही है…',
@@ -304,7 +352,19 @@ hi: {
   done: 'हो गया', show_data: 'जानकारी दिखाएँ', hide_data: 'जानकारी छिपाएँ', saved_note: 'सेव हो गया',
   edit_creds: 'यूज़रनेम और पासवर्ड बदलें', exit_app: 'ऐप से बाहर निकलें',
   logout: 'साइन आउट', expiry_label: 'सदस्यता समाप्ति', account_label: 'अकाउंट',
-  version: 'संस्करण'
+  version: 'संस्करण',
+  greet_morning: 'सुप्रभात',
+  greet_evening: 'शुभ संध्या',
+  reload: 'रीलोड',
+  continue_colon: 'जारी रखें: ',
+  expiry_date_colon: 'समाप्ति तिथि: ',
+  side_recent: 'हाल ही में जोड़े गए',
+  sort_default: 'डिफ़ॉल्ट',
+  sort_az: 'A-Z',
+  pick_section: 'अनुभाग चुनें',
+  scan_download: 'ऐप डाउनलोड करने के लिए स्कैन करें',
+  watch_now: 'अभी देखें',
+  start_over: 'शुरू से देखें'
 },
 es: {
   loading: 'Cargando…', verifying: 'Verificando la suscripción…', checking: 'Comprobando…',
@@ -357,7 +417,19 @@ es: {
   done: 'Hecho', show_data: 'Mostrar datos', hide_data: 'Ocultar datos', saved_note: 'Guardado',
   edit_creds: 'Editar usuario y contraseña', exit_app: 'Salir de la app',
   logout: 'Cerrar sesión', expiry_label: 'Fin de la suscripción', account_label: 'Cuenta',
-  version: 'Versión'
+  version: 'Versión',
+  greet_morning: 'Buenos días',
+  greet_evening: 'Buenas noches',
+  reload: 'Recargar',
+  continue_colon: 'Continuar: ',
+  expiry_date_colon: 'Vence: ',
+  side_recent: 'Añadidos recientemente',
+  sort_default: 'Predeterminado',
+  sort_az: 'A-Z',
+  pick_section: 'Elige una sección',
+  scan_download: 'Escanea para descargar la app',
+  watch_now: 'Ver ahora',
+  start_over: 'Desde el inicio'
 },
 de: {
   loading: 'Wird geladen…', verifying: 'Abonnement wird geprüft…', checking: 'Wird geprüft…',
@@ -410,7 +482,19 @@ de: {
   done: 'Fertig', show_data: 'Daten zeigen', hide_data: 'Daten ausblenden', saved_note: 'Gespeichert',
   edit_creds: 'Benutzername & Passwort bearbeiten', exit_app: 'App beenden',
   logout: 'Abmelden', expiry_label: 'Abo-Ende', account_label: 'Konto',
-  version: 'Version'
+  version: 'Version',
+  greet_morning: 'Guten Morgen',
+  greet_evening: 'Guten Abend',
+  reload: 'Neu laden',
+  continue_colon: 'Weiter schauen: ',
+  expiry_date_colon: 'Ablaufdatum: ',
+  side_recent: 'Kürzlich hinzugefügt',
+  sort_default: 'Standard',
+  sort_az: 'A-Z',
+  pick_section: 'Bereich wählen',
+  scan_download: 'Scannen, um die App zu laden',
+  watch_now: 'Jetzt ansehen',
+  start_over: 'Von Anfang an'
 },
 tr: {
   loading: 'Yükleniyor…', verifying: 'Abonelik doğrulanıyor…', checking: 'Kontrol ediliyor…',
@@ -463,7 +547,19 @@ tr: {
   done: 'Tamam', show_data: 'Bilgileri göster', hide_data: 'Bilgileri gizle', saved_note: 'Kaydedildi',
   edit_creds: 'Kullanıcı adı ve şifreyi düzenle', exit_app: 'Uygulamadan çık',
   logout: 'Çıkış yap', expiry_label: 'Abonelik bitişi', account_label: 'Hesap',
-  version: 'Sürüm'
+  version: 'Sürüm',
+  greet_morning: 'Günaydın',
+  greet_evening: 'İyi akşamlar',
+  reload: 'Yenile',
+  continue_colon: 'Devam et: ',
+  expiry_date_colon: 'Bitiş tarihi: ',
+  side_recent: 'Son eklenenler',
+  sort_default: 'Varsayılan',
+  sort_az: 'A-Z',
+  pick_section: 'Bölüm seç',
+  scan_download: 'Uygulamayı indirmek için tara',
+  watch_now: 'Şimdi izle',
+  start_over: 'Baştan başla'
 },
 ru: {
   loading: 'Загрузка…', verifying: 'Проверка подписки…', checking: 'Проверка…',
@@ -516,7 +612,19 @@ ru: {
   done: 'Готово', show_data: 'Показать данные', hide_data: 'Скрыть данные', saved_note: 'Сохранено',
   edit_creds: 'Изменить имя пользователя и пароль', exit_app: 'Выйти из приложения',
   logout: 'Выйти', expiry_label: 'Окончание подписки', account_label: 'Аккаунт',
-  version: 'Версия'
+  version: 'Версия',
+  greet_morning: 'Доброе утро',
+  greet_evening: 'Добрый вечер',
+  reload: 'Обновить',
+  continue_colon: 'Продолжить: ',
+  expiry_date_colon: 'Дата окончания: ',
+  side_recent: 'Недавно добавленные',
+  sort_default: 'По умолчанию',
+  sort_az: 'A-Z',
+  pick_section: 'Выберите раздел',
+  scan_download: 'Сканируйте, чтобы скачать приложение',
+  watch_now: 'Смотреть',
+  start_over: 'С начала'
 },
 pt: {
   loading: 'A carregar…', verifying: 'A verificar a subscrição…', checking: 'A verificar…',
@@ -569,7 +677,19 @@ pt: {
   done: 'Concluído', show_data: 'Mostrar dados', hide_data: 'Ocultar dados', saved_note: 'Guardado',
   edit_creds: 'Editar utilizador e palavra-passe', exit_app: 'Sair da app',
   logout: 'Terminar sessão', expiry_label: 'Fim da subscrição', account_label: 'Conta',
-  version: 'Versão'
+  version: 'Versão',
+  greet_morning: 'Bom dia',
+  greet_evening: 'Boa noite',
+  reload: 'Recarregar',
+  continue_colon: 'Continuar: ',
+  expiry_date_colon: 'Validade: ',
+  side_recent: 'Adicionados recentemente',
+  sort_default: 'Padrão',
+  sort_az: 'A-Z',
+  pick_section: 'Escolher seção',
+  scan_download: 'Escaneie para baixar o app',
+  watch_now: 'Assistir agora',
+  start_over: 'Do início'
 }
 ,
 ur: {
@@ -623,7 +743,19 @@ ur: {
   done: 'ہو گیا', show_data: 'تفصیلات دکھائیں', hide_data: 'تفصیلات چھپائیں', saved_note: 'محفوظ ہو گیا',
   edit_creds: 'صارف نام اور پاس ورڈ میں ترمیم کریں', exit_app: 'ایپ سے باہر نکلیں',
   logout: 'سائن آؤٹ', expiry_label: 'سبسکرپشن کا اختتام', account_label: 'اکاؤنٹ',
-  version: 'ورژن'
+  version: 'ورژن',
+  greet_morning: 'صبح بخیر',
+  greet_evening: 'شام بخیر',
+  reload: 'دوبارہ لوڈ',
+  continue_colon: 'جاری رکھیں: ',
+  expiry_date_colon: 'اختتامی تاریخ: ',
+  side_recent: 'حال ہی میں شامل',
+  sort_default: 'پہلے سے طے شدہ',
+  sort_az: 'A-Z',
+  pick_section: 'سیکشن منتخب کریں',
+  scan_download: 'ایپ ڈاؤن لوڈ کرنے کے لیے اسکین کریں',
+  watch_now: 'ابھی دیکھیں',
+  start_over: 'شروع سے'
 },
 zh: {
   loading: '加载中…', verifying: '正在验证订阅…', checking: '检查中…',
@@ -676,7 +808,19 @@ zh: {
   done: '完成', show_data: '显示信息', hide_data: '隐藏信息', saved_note: '已保存',
   edit_creds: '编辑用户名和密码', exit_app: '退出应用',
   logout: '退出登录', expiry_label: '订阅到期', account_label: '账户',
-  version: '版本'
+  version: '版本',
+  greet_morning: '早上好',
+  greet_evening: '晚上好',
+  reload: '重新加载',
+  continue_colon: '继续观看：',
+  expiry_date_colon: '到期日期：',
+  side_recent: '最近添加',
+  sort_default: '默认',
+  sort_az: 'A-Z',
+  pick_section: '选择栏目',
+  scan_download: '扫码下载应用',
+  watch_now: '立即观看',
+  start_over: '从头开始'
 },
 ja: {
   loading: '読み込み中…', verifying: 'サブスクリプションを確認中…', checking: '確認中…',
@@ -729,7 +873,19 @@ ja: {
   done: '完了', show_data: '情報を表示', hide_data: '情報を非表示', saved_note: '保存しました',
   edit_creds: 'ユーザー名とパスワードを編集', exit_app: 'アプリを終了',
   logout: 'ログアウト', expiry_label: 'サブスクリプション有効期限', account_label: 'アカウント',
-  version: 'バージョン'
+  version: 'バージョン',
+  greet_morning: 'おはようございます',
+  greet_evening: 'こんばんは',
+  reload: '再読み込み',
+  continue_colon: '続きから: ',
+  expiry_date_colon: '有効期限: ',
+  side_recent: '最近追加',
+  sort_default: 'デフォルト',
+  sort_az: 'A-Z',
+  pick_section: 'セクションを選択',
+  scan_download: 'スキャンしてアプリをダウンロード',
+  watch_now: '今すぐ見る',
+  start_over: '最初から'
 },
 ko: {
   loading: '로딩 중…', verifying: '구독 확인 중…', checking: '확인 중…',
@@ -782,7 +938,19 @@ ko: {
   done: '완료', show_data: '정보 표시', hide_data: '정보 숨기기', saved_note: '저장됨',
   edit_creds: '사용자 이름과 비밀번호 편집', exit_app: '앱 종료',
   logout: '로그아웃', expiry_label: '구독 만료', account_label: '계정',
-  version: '버전'
+  version: '버전',
+  greet_morning: '좋은 아침이에요',
+  greet_evening: '좋은 저녁이에요',
+  reload: '새로고침',
+  continue_colon: '이어보기: ',
+  expiry_date_colon: '만료일: ',
+  side_recent: '최근 추가됨',
+  sort_default: '기본',
+  sort_az: 'A-Z',
+  pick_section: '섹션 선택',
+  scan_download: '스캔하여 앱 다운로드',
+  watch_now: '지금 보기',
+  start_over: '처음부터'
 },
 id: {
   loading: 'Memuat…', verifying: 'Memeriksa langganan…', checking: 'Memeriksa…',
@@ -835,7 +1003,19 @@ id: {
   done: 'Selesai', show_data: 'Tampilkan detail', hide_data: 'Sembunyikan detail', saved_note: 'Tersimpan',
   edit_creds: 'Ubah nama pengguna & kata sandi', exit_app: 'Keluar dari aplikasi',
   logout: 'Keluar', expiry_label: 'Akhir langganan', account_label: 'Akun',
-  version: 'Versi'
+  version: 'Versi',
+  greet_morning: 'Selamat pagi',
+  greet_evening: 'Selamat malam',
+  reload: 'Muat ulang',
+  continue_colon: 'Lanjutkan: ',
+  expiry_date_colon: 'Berakhir: ',
+  side_recent: 'Baru ditambahkan',
+  sort_default: 'Bawaan',
+  sort_az: 'A-Z',
+  pick_section: 'Pilih bagian',
+  scan_download: 'Pindai untuk mengunduh aplikasi',
+  watch_now: 'Tonton sekarang',
+  start_over: 'Dari awal'
 }
 ,
 vi: {
@@ -889,7 +1069,19 @@ vi: {
   done: 'Xong', show_data: 'Hiện chi tiết', hide_data: 'Ẩn chi tiết', saved_note: 'Đã lưu',
   edit_creds: 'Sửa tên người dùng & mật khẩu', exit_app: 'Thoát ứng dụng',
   logout: 'Đăng xuất', expiry_label: 'Ngày hết hạn đăng ký', account_label: 'Tài khoản',
-  version: 'Phiên bản'
+  version: 'Phiên bản',
+  greet_morning: 'Chào buổi sáng',
+  greet_evening: 'Chào buổi tối',
+  reload: 'Tải lại',
+  continue_colon: 'Xem tiếp: ',
+  expiry_date_colon: 'Ngày hết hạn: ',
+  side_recent: 'Mới thêm',
+  sort_default: 'Mặc định',
+  sort_az: 'A-Z',
+  pick_section: 'Chọn mục',
+  scan_download: 'Quét để tải ứng dụng',
+  watch_now: 'Xem ngay',
+  start_over: 'Từ đầu'
 },
 th: {
   loading: 'กำลังโหลด…', verifying: 'กำลังตรวจสอบการสมัครสมาชิก…', checking: 'กำลังตรวจสอบ…',
@@ -942,7 +1134,19 @@ th: {
   done: 'เสร็จ', show_data: 'แสดงรายละเอียด', hide_data: 'ซ่อนรายละเอียด', saved_note: 'บันทึกแล้ว',
   edit_creds: 'แก้ไขชื่อผู้ใช้และรหัสผ่าน', exit_app: 'ออกจากแอป',
   logout: 'ออกจากระบบ', expiry_label: 'วันสิ้นสุดสมาชิก', account_label: 'บัญชี',
-  version: 'เวอร์ชัน'
+  version: 'เวอร์ชัน',
+  greet_morning: 'สวัสดีตอนเช้า',
+  greet_evening: 'สวัสดีตอนเย็น',
+  reload: 'โหลดใหม่',
+  continue_colon: 'ดูต่อ: ',
+  expiry_date_colon: 'วันหมดอายุ: ',
+  side_recent: 'เพิ่มล่าสุด',
+  sort_default: 'ค่าเริ่มต้น',
+  sort_az: 'A-Z',
+  pick_section: 'เลือกหมวด',
+  scan_download: 'สแกนเพื่อดาวน์โหลดแอป',
+  watch_now: 'ดูเลย',
+  start_over: 'เริ่มใหม่'
 },
 pl: {
   loading: 'Ładowanie…', verifying: 'Sprawdzanie subskrypcji…', checking: 'Sprawdzanie…',
@@ -995,7 +1199,19 @@ pl: {
   done: 'Gotowe', show_data: 'Pokaż dane', hide_data: 'Ukryj dane', saved_note: 'Zapisano',
   edit_creds: 'Edytuj nazwę użytkownika i hasło', exit_app: 'Wyjdź z aplikacji',
   logout: 'Wyloguj', expiry_label: 'Koniec subskrypcji', account_label: 'Konto',
-  version: 'Wersja'
+  version: 'Wersja',
+  greet_morning: 'Dzień dobry',
+  greet_evening: 'Dobry wieczór',
+  reload: 'Odśwież',
+  continue_colon: 'Kontynuuj: ',
+  expiry_date_colon: 'Data wygaśnięcia: ',
+  side_recent: 'Ostatnio dodane',
+  sort_default: 'Domyślne',
+  sort_az: 'A-Z',
+  pick_section: 'Wybierz sekcję',
+  scan_download: 'Zeskanuj, aby pobrać aplikację',
+  watch_now: 'Oglądaj teraz',
+  start_over: 'Od początku'
 },
 nl: {
   loading: 'Laden…', verifying: 'Abonnement controleren…', checking: 'Controleren…',
@@ -1048,7 +1264,19 @@ nl: {
   done: 'Klaar', show_data: 'Gegevens tonen', hide_data: 'Gegevens verbergen', saved_note: 'Opgeslagen',
   edit_creds: 'Gebruikersnaam & wachtwoord bewerken', exit_app: 'App afsluiten',
   logout: 'Uitloggen', expiry_label: 'Einde abonnement', account_label: 'Account',
-  version: 'Versie'
+  version: 'Versie',
+  greet_morning: 'Goedemorgen',
+  greet_evening: 'Goedenavond',
+  reload: 'Herladen',
+  continue_colon: 'Verder kijken: ',
+  expiry_date_colon: 'Vervaldatum: ',
+  side_recent: 'Recent toegevoegd',
+  sort_default: 'Standaard',
+  sort_az: 'A-Z',
+  pick_section: 'Kies een sectie',
+  scan_download: 'Scan om de app te downloaden',
+  watch_now: 'Nu kijken',
+  start_over: 'Opnieuw starten'
 },
 sv: {
   loading: 'Laddar…', verifying: 'Kontrollerar prenumerationen…', checking: 'Kontrollerar…',
@@ -1101,7 +1329,19 @@ sv: {
   done: 'Klart', show_data: 'Visa uppgifter', hide_data: 'Dölj uppgifter', saved_note: 'Sparat',
   edit_creds: 'Redigera användarnamn & lösenord', exit_app: 'Avsluta appen',
   logout: 'Logga ut', expiry_label: 'Prenumerationens slut', account_label: 'Konto',
-  version: 'Version'
+  version: 'Version',
+  greet_morning: 'God morgon',
+  greet_evening: 'God kväll',
+  reload: 'Ladda om',
+  continue_colon: 'Fortsätt: ',
+  expiry_date_colon: 'Utgångsdatum: ',
+  side_recent: 'Nyligen tillagda',
+  sort_default: 'Standard',
+  sort_az: 'A-Z',
+  pick_section: 'Välj sektion',
+  scan_download: 'Skanna för att ladda ner appen',
+  watch_now: 'Titta nu',
+  start_over: 'Börja om'
 }
 ,
 uk: {
@@ -1155,7 +1395,19 @@ uk: {
   done: 'Готово', show_data: 'Показати дані', hide_data: 'Приховати дані', saved_note: 'Збережено',
   edit_creds: 'Змінити ім’я користувача й пароль', exit_app: 'Вийти із застосунку',
   logout: 'Вийти', expiry_label: 'Кінець підписки', account_label: 'Запис',
-  version: 'Версія'
+  version: 'Версія',
+  greet_morning: 'Доброго ранку',
+  greet_evening: 'Доброго вечора',
+  reload: 'Оновити',
+  continue_colon: 'Продовжити: ',
+  expiry_date_colon: 'Дата закінчення: ',
+  side_recent: 'Нещодавно додані',
+  sort_default: 'За замовчуванням',
+  sort_az: 'A-Z',
+  pick_section: 'Оберіть розділ',
+  scan_download: 'Скануйте, щоб завантажити додаток',
+  watch_now: 'Дивитися',
+  start_over: 'З початку'
 },
 el: {
   loading: 'Φόρτωση…', verifying: 'Επαλήθευση συνδρομής…', checking: 'Έλεγχος…',
@@ -1208,7 +1460,19 @@ el: {
   done: 'Έγινε', show_data: 'Εμφάνιση στοιχείων', hide_data: 'Απόκρυψη στοιχείων', saved_note: 'Αποθηκεύτηκε',
   edit_creds: 'Επεξεργασία ονόματος χρήστη & κωδικού', exit_app: 'Έξοδος από την εφαρμογή',
   logout: 'Αποσύνδεση', expiry_label: 'Λήξη συνδρομής', account_label: 'Λογαριασμός',
-  version: 'Έκδοση'
+  version: 'Έκδοση',
+  greet_morning: 'Καλημέρα',
+  greet_evening: 'Καλησπέρα',
+  reload: 'Ανανέωση',
+  continue_colon: 'Συνέχεια: ',
+  expiry_date_colon: 'Ημ. λήξης: ',
+  side_recent: 'Πρόσφατες προσθήκες',
+  sort_default: 'Προεπιλογή',
+  sort_az: 'A-Z',
+  pick_section: 'Επιλέξτε ενότητα',
+  scan_download: 'Σαρώστε για λήψη της εφαρμογής',
+  watch_now: 'Δείτε τώρα',
+  start_over: 'Από την αρχή'
 },
 ro: {
   loading: 'Se încarcă…', verifying: 'Se verifică abonamentul…', checking: 'Se verifică…',
@@ -1261,7 +1525,19 @@ ro: {
   done: 'Gata', show_data: 'Arată detaliile', hide_data: 'Ascunde detaliile', saved_note: 'Salvat',
   edit_creds: 'Editați utilizatorul și parola', exit_app: 'Ieși din aplicație',
   logout: 'Deconectare', expiry_label: 'Sfârșitul abonamentului', account_label: 'Cont',
-  version: 'Versiune'
+  version: 'Versiune',
+  greet_morning: 'Bună dimineața',
+  greet_evening: 'Bună seara',
+  reload: 'Reîncarcă',
+  continue_colon: 'Continuă: ',
+  expiry_date_colon: 'Data expirării: ',
+  side_recent: 'Adăugate recent',
+  sort_default: 'Implicit',
+  sort_az: 'A-Z',
+  pick_section: 'Alege o secțiune',
+  scan_download: 'Scanează pentru a descărca aplicația',
+  watch_now: 'Vizionează acum',
+  start_over: 'De la început'
 },
 hu: {
   loading: 'Betöltés…', verifying: 'Előfizetés ellenőrzése…', checking: 'Ellenőrzés…',
@@ -1314,7 +1590,19 @@ hu: {
   done: 'Kész', show_data: 'Adatok mutatása', hide_data: 'Adatok elrejtése', saved_note: 'Mentve',
   edit_creds: 'Felhasználónév és jelszó szerkesztése', exit_app: 'Kilépés az alkalmazásból',
   logout: 'Kijelentkezés', expiry_label: 'Előfizetés vége', account_label: 'Fiók',
-  version: 'Verzió'
+  version: 'Verzió',
+  greet_morning: 'Jó reggelt',
+  greet_evening: 'Jó estét',
+  reload: 'Frissítés',
+  continue_colon: 'Folytatás: ',
+  expiry_date_colon: 'Lejárat: ',
+  side_recent: 'Nemrég hozzáadva',
+  sort_default: 'Alapértelmezett',
+  sort_az: 'A-Z',
+  pick_section: 'Válassz szekciót',
+  scan_download: 'Olvasd be az app letöltéséhez',
+  watch_now: 'Nézd meg most',
+  start_over: 'Elejéről'
 },
 cs: {
   loading: 'Načítání…', verifying: 'Ověřování předplatného…', checking: 'Kontrola…',
@@ -1367,7 +1655,19 @@ cs: {
   done: 'Hotovo', show_data: 'Zobrazit údaje', hide_data: 'Skrýt údaje', saved_note: 'Uloženo',
   edit_creds: 'Upravit jméno a heslo', exit_app: 'Ukončit aplikaci',
   logout: 'Odhlásit se', expiry_label: 'Konec předplatného', account_label: 'Účet',
-  version: 'Verze'
+  version: 'Verze',
+  greet_morning: 'Dobré ráno',
+  greet_evening: 'Dobrý večer',
+  reload: 'Načíst znovu',
+  continue_colon: 'Pokračovat: ',
+  expiry_date_colon: 'Platnost do: ',
+  side_recent: 'Nedávno přidané',
+  sort_default: 'Výchozí',
+  sort_az: 'A-Z',
+  pick_section: 'Vyberte sekci',
+  scan_download: 'Naskenujte pro stažení aplikace',
+  watch_now: 'Sledovat nyní',
+  start_over: 'Od začátku'
 }
 ,
 da: {
@@ -1421,7 +1721,19 @@ da: {
   done: 'Færdig', show_data: 'Vis oplysninger', hide_data: 'Skjul oplysninger', saved_note: 'Gemt',
   edit_creds: 'Rediger brugernavn & adgangskode', exit_app: 'Afslut appen',
   logout: 'Log ud', expiry_label: 'Abonnementets slutning', account_label: 'Konto',
-  version: 'Version'
+  version: 'Version',
+  greet_morning: 'Godmorgen',
+  greet_evening: 'Godaften',
+  reload: 'Genindlæs',
+  continue_colon: 'Fortsæt: ',
+  expiry_date_colon: 'Udløbsdato: ',
+  side_recent: 'Nyligt tilføjet',
+  sort_default: 'Standard',
+  sort_az: 'A-Z',
+  pick_section: 'Vælg sektion',
+  scan_download: 'Scan for at downloade appen',
+  watch_now: 'Se nu',
+  start_over: 'Forfra'
 },
 fi: {
   loading: 'Ladataan…', verifying: 'Tarkistetaan tilausta…', checking: 'Tarkistetaan…',
@@ -1474,7 +1786,19 @@ fi: {
   done: 'Valmis', show_data: 'Näytä tiedot', hide_data: 'Piilota tiedot', saved_note: 'Tallennettu',
   edit_creds: 'Muokkaa käyttäjänimeä & salasanaa', exit_app: 'Poistu sovelluksesta',
   logout: 'Kirjaudu ulos', expiry_label: 'Tilauksen päättyminen', account_label: 'Tili',
-  version: 'Versio'
+  version: 'Versio',
+  greet_morning: 'Hyvää huomenta',
+  greet_evening: 'Hyvää iltaa',
+  reload: 'Lataa uudelleen',
+  continue_colon: 'Jatka: ',
+  expiry_date_colon: 'Päättymispäivä: ',
+  side_recent: 'Äskettäin lisätyt',
+  sort_default: 'Oletus',
+  sort_az: 'A-Z',
+  pick_section: 'Valitse osio',
+  scan_download: 'Lataa sovellus skannaamalla',
+  watch_now: 'Katso nyt',
+  start_over: 'Alusta'
 },
 he: {
   loading: 'טוען…', verifying: 'מאמת את המנוי…', checking: 'בודק…',
@@ -1527,7 +1851,19 @@ he: {
   done: 'בוצע', show_data: 'הצגת פרטים', hide_data: 'הסתרת פרטים', saved_note: 'נשמר',
   edit_creds: 'עריכת שם משתמש וסיסמה', exit_app: 'יציאה מהאפליקציה',
   logout: 'התנתקות', expiry_label: 'סיום המנוי', account_label: 'חשבון',
-  version: 'גרסה'
+  version: 'גרסה',
+  greet_morning: 'בוקר טוב',
+  greet_evening: 'ערב טוב',
+  reload: 'רענן',
+  continue_colon: 'המשך צפייה: ',
+  expiry_date_colon: 'תאריך תפוגה: ',
+  side_recent: 'נוספו לאחרונה',
+  sort_default: 'ברירת מחדל',
+  sort_az: 'A-Z',
+  pick_section: 'בחר מדור',
+  scan_download: 'סרוק להורדת האפליקציה',
+  watch_now: 'צפה עכשיו',
+  start_over: 'מההתחלה'
 },
 fa: {
   loading: 'در حال بارگذاری…', verifying: 'در حال بررسی اشتراک…', checking: 'در حال بررسی…',
@@ -1580,7 +1916,19 @@ fa: {
   done: 'انجام شد', show_data: 'نمایش جزئیات', hide_data: 'پنهان کردن جزئیات', saved_note: 'ذخیره شد',
   edit_creds: 'ویرایش نام کاربری و گذرواژه', exit_app: 'خروج از برنامه',
   logout: 'خروج از حساب', expiry_label: 'پایان اشتراک', account_label: 'حساب',
-  version: 'نسخه'
+  version: 'نسخه',
+  greet_morning: 'صبح بخیر',
+  greet_evening: 'عصر بخیر',
+  reload: 'بارگذاری مجدد',
+  continue_colon: 'ادامه تماشا: ',
+  expiry_date_colon: 'تاریخ انقضا: ',
+  side_recent: 'اخیراً اضافه شده',
+  sort_default: 'پیش‌فرض',
+  sort_az: 'A-Z',
+  pick_section: 'یک بخش انتخاب کنید',
+  scan_download: 'برای دانلود برنامه اسکن کنید',
+  watch_now: 'همین حالا ببین',
+  start_over: 'از ابتدا'
 },
 bn: {
   loading: 'লোড হচ্ছে…', verifying: 'সাবস্ক্রিপশন যাচাই করা হচ্ছে…', checking: 'যাচাই করা হচ্ছে…',
@@ -1633,7 +1981,19 @@ bn: {
   done: 'হয়েছে', show_data: 'তথ্য দেখান', hide_data: 'তথ্য লুকান', saved_note: 'সংরক্ষিত হয়েছে',
   edit_creds: 'ব্যবহারকারীর নাম ও পাসওয়ার্ড সম্পাদনা', exit_app: 'অ্যাপ থেকে বের হন',
   logout: 'সাইন আউট', expiry_label: 'সাবস্ক্রিপশনের শেষ', account_label: 'অ্যাকাউন্ট',
-  version: 'সংস্করণ'
+  version: 'সংস্করণ',
+  greet_morning: 'সুপ্রভাত',
+  greet_evening: 'শুভ সন্ধ্যা',
+  reload: 'রিলোড',
+  continue_colon: 'চালিয়ে যান: ',
+  expiry_date_colon: 'মেয়াদ শেষ: ',
+  side_recent: 'সম্প্রতি যোগ করা',
+  sort_default: 'ডিফল্ট',
+  sort_az: 'A-Z',
+  pick_section: 'বিভাগ বেছে নিন',
+  scan_download: 'অ্যাপ ডাউনলোড করতে স্ক্যান করুন',
+  watch_now: 'এখনই দেখুন',
+  start_over: 'শুরু থেকে'
 }
 
 };
@@ -1706,7 +2066,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.13';
+var APP_VERSION = '1.3.14';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -1808,8 +2168,31 @@ function resetCatalog() {
 }
 var browse = { kind: 'live', catId: 'all', view: 'cat', pendingSport: false, sport: false };
 var browseRestoreKey = null;     // focus identity saved when browse DOM is torn down
-/* v1.3.0: sorting was removed entirely at the owner's request — items
-   always stay in the server's default order. */
+/* v1.3.14: the header sort toggle — false = the server's default
+   order (the v1.3.0 standing behavior), true = A-Z by DISPLAYED
+   title. Per-session only, never persisted: every app start opens
+   on the server order again. */
+var browseSortAz = false;
+function renderSortBtn() {
+  var b = $('browse-sort');
+  if (b) b.textContent = browseSortAz ? t('sort_az') : t('sort_default');
+}
+/* A-Z by the DISPLAYED (localized) title; the sort is stable —
+   equal titles keep their server order (index tiebreak, this
+   engine's Array.sort is not guaranteed stable) */
+function sortItemsAz(items, kind) {
+  var deco = [];
+  for (var i = 0; i < items.length; i++) {
+    deco.push({ it: items[i], i: i, nm: localizeItemName(items[i].name, kind, items[i].category_id) });
+  }
+  deco.sort(function (a, b) {
+    var d = a.nm < b.nm ? -1 : (a.nm > b.nm ? 1 : 0);
+    return d !== 0 ? d : a.i - b.i;
+  });
+  var out = [];
+  for (var j = 0; j < deco.length; j++) out.push(deco[j].it);
+  return out;
+}
 var currentSeries = null;
 var lastFocus = {};              // screenId -> element
 
@@ -1967,7 +2350,8 @@ function seriesUrl(id, ext) { return apiBase() + '/series/' + encodeURIComponent
 
 /* ---------------- screens & focus ---------------- */
 var SCREENS = ['screen-splash', 'screen-accounts', 'screen-add-account', 'screen-home', 'screen-browse',
-               'screen-episodes', 'screen-search', 'screen-settings', 'screen-edit-account', 'screen-player'];
+               'screen-episodes', 'screen-search', 'screen-settings', 'screen-edit-account', 'screen-player',
+               'screen-detail'];
 var activeScreen = 'screen-splash';
 var focusedEl = null;
 
@@ -2008,6 +2392,13 @@ function showScreen(id) {
       (SCREENS[i] === id ? ' active' : '');
   }
   activeScreen = id;
+  /* v1.3.14: returning Home re-evaluates the continue-watching
+     pill (a play elsewhere may have created/cleared a resume) */
+  if (id === 'screen-home') refreshContinuePill();
+  /* v1.3.14: returning to the detail page re-renders it — a play
+     may have moved/wiped its resume point or toggled its favorite
+     while the player was up */
+  if (id === 'screen-detail') renderDetail();
   /* audit fix: dropping the tracked element without removing its
      .focused class leaked a stale focus ring onto the hidden screen
      at EVERY switch (two rings could show on return) */
@@ -2050,7 +2441,10 @@ function firstContentFocusable(screenId) {
   var list = focusablesIn(screenId);
   for (var i = 0; i < list.length; i++) {
     if (!list[i].classList.contains('back-btn') && !list[i].classList.contains('chev-btn') &&
-        !list[i].classList.contains('bar-back')) return list[i];
+        !list[i].classList.contains('bar-back') &&
+        /* v1.3.14: the home top-bar icon buttons are chrome, not
+           content — Home keeps opening on its first hero tile */
+        !list[i].classList.contains('hic-btn')) return list[i];
   }
   return list.length ? list[0] : null;
 }
@@ -2223,11 +2617,35 @@ function doAuth(server, user, pass) {
     return { ok: false, reason: 'auth' };
   }, function () { return { ok: false, reason: 'network' }; });
 }
+/* v1.3.14: the home expiry line — «تاريخ الانتهاء: DD-MM-YYYY» in
+   the footer's far corner; hidden entirely when the expiry is
+   unknown (no exp captured from the auth response) */
+function fmtExpiryDash(exp) {
+  if (!exp) return '';
+  var d = new Date(exp * 1000);
+  if (d.getFullYear() >= 2100) return t('lifetime_short');
+  return pad2(d.getDate()) + '-' + pad2(d.getMonth() + 1) + '-' + d.getFullYear();
+}
 function updateHomeFooter() {
   if (!session) return;
   $('home-account').textContent = t('account_colon') + (session.name || session.username);
-  var ex = fmtExpiry(session.exp);
-  $('home-expire').textContent = t('expires_colon') + (ex === t('lifetime') ? t('lifetime_short') : ex);
+  var exTxt = fmtExpiryDash(session.exp);
+  var exEl = $('home-expire');
+  exEl.textContent = exTxt ? (t('expiry_date_colon') + exTxt) : '';
+  exEl.style.display = exTxt ? '' : 'none';
+  updateGreeting();
+  refreshContinuePill();
+}
+/* v1.3.14: the greeting line under the wordmark — time-aware
+   (صباح الخير before noon, مساء الخير from noon on) + the ACTIVE
+   account's name (its label when set, else its username) */
+function updateGreeting() {
+  var el = $('home-greet');
+  if (!el) return;
+  if (!session) { el.textContent = ''; return; }
+  var h = new Date().getHours();
+  var g = h < 12 ? t('greet_morning') : t('greet_evening');
+  el.textContent = g + (RTL_LANGS[lang] ? '، ' : ', ') + (session.name || session.username);
 }
 function enterApp() {
   resetNav();
@@ -2237,18 +2655,111 @@ function enterApp() {
   showScreen('screen-home');
   loadCatalog();
 }
-/* home top-bar clock (locale follows the UI language, plain fallback) */
+/* home top-bar clock (v1.3.14: HH:MM in its own element, the date
+   under it; locale follows the UI language, plain fallback). The
+   greeting rides the same tick so it flips at noon/midnight. */
 function updateClock() {
   var el = $('home-clock');
   if (!el) return;
   var now = new Date();
-  var loc = LANG_LOCALES[lang] || 'en-GB';
-  var ts, ds;
-  try { ts = now.toLocaleTimeString(loc); } catch (e) { ts = pad2(now.getHours()) + ':' + pad2(now.getMinutes()); }
-  try { ds = now.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
-  catch (e) { ds = pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1) + '/' + now.getFullYear(); }
-  el.textContent = ds + ' • ' + ts;
+  el.textContent = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+  var dEl = $('home-date');
+  if (dEl) {
+    var loc = LANG_LOCALES[lang] || 'en-GB';
+    var ds;
+    try { ds = now.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+    catch (e) { ds = pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1) + '/' + now.getFullYear(); }
+    dEl.textContent = ds;
+  }
+  updateGreeting();
 }
+/* ---------------- home side column (v1.3.14) ----------------
+   «أكمل المشاهدة» pill: shown ONLY when a resumable VOD item
+   exists — a resume-store entry (movies|<id> / episode|<id>) that
+   also appears in the watch history (which supplies its title).
+   The most recent such history entry wins. Clicking plays the
+   item directly; playMedia's resume bookkeeping applies the
+   saved position. */
+var continueItem = null;         // {snap, key, pos, dur}
+function findContinueItem() {
+  if (!session || !settings.resume) return null;
+  var hist = storeList(HIST_KEY);
+  for (var i = 0; i < hist.length; i++) {
+    var sn = hist[i];
+    if (sn.kind !== 'movies' && sn.kind !== 'episode') continue;
+    var key = (sn.kind === 'episode' ? 'episode|' : 'movies|') + sn.id;
+    var e = resumeEntry(key);
+    if (e && e.pos >= 15 && (!e.dur || e.pos < e.dur * 0.95)) {
+      return { snap: sn, key: key, pos: e.pos, dur: e.dur || 0 };
+    }
+  }
+  return null;
+}
+function refreshContinuePill() {
+  var pill = $('home-continue');
+  if (!pill) return;
+  continueItem = findContinueItem();
+  if (!continueItem) { pill.style.display = 'none'; return; }
+  var sn = continueItem.snap;
+  var disp = sn.kind === 'episode' ? sn.name : localizeItemName(sn.name, 'movies', sn.cat);
+  $('home-continue-label').textContent = t('continue_colon') + disp;
+  var pct = continueItem.dur > 0 ? Math.max(0, Math.min(100, Math.round(continueItem.pos / continueItem.dur * 100))) : 0;
+  $('home-continue-fill').style.width = pct + '%';
+  pill.style.display = '';
+}
+function onContinueClick() {
+  var c = continueItem;
+  if (!c) return;
+  var sn = c.snap;
+  if (sn.kind === 'episode') {
+    playMedia({ title: sn.name, url: sn.url, type: sn.type || 'mp4', hist: sn, resumeKey: c.key });
+    return;
+  }
+  var it = findItem('movies', sn.id);
+  if (it) {
+    playMedia({ title: it.name, url: movieUrl(it.stream_id, it.container_extension), type: 'mp4',
+                hist: { kind: 'movies', id: String(it.stream_id), name: it.name,
+                        logo: it.stream_icon || '', cat: it.category_id != null ? it.category_id : null },
+                resumeKey: c.key });
+  } else {
+    playMedia({ title: sn.name, url: movieUrl(sn.id, 'mp4'), type: 'mp4', hist: sn, resumeKey: c.key });
+  }
+}
+/* «المفضلة» / «المشاهدة الأخيرة» pills: favorites and history are
+   PER-SECTION data (standing rule), so a pill first asks WHICH
+   section, then opens that section's existing view of the kind */
+var pickMode = null;             /* 'favs' | 'history' */
+var pickOpen = false;
+var pickReturnFocus = null;
+function openSectionPicker(mode) {
+  if (pickOpen) return;
+  pickOpen = true;
+  pickMode = mode;
+  pickReturnFocus = focusedEl;
+  $('pick-dialog').className = 'dialog-overlay open';
+  var first = $('pick-dialog').querySelector('.pick-opt');
+  if (first) setFocus(first);
+}
+function closeSectionPicker() {
+  if (!pickOpen) return;
+  pickOpen = false;
+  pickMode = null;
+  $('pick-dialog').className = 'dialog-overlay';
+  var tf = (pickReturnFocus && document.contains(pickReturnFocus) &&
+    pickReturnFocus.offsetParent !== null) ? pickReturnFocus : firstContentFocusable(activeScreen);
+  pickReturnFocus = null;
+  if (tf) setFocus(tf);
+}
+function onPickOptClick() {
+  var sec = this.getAttribute('data-sec');
+  var mode = pickMode;
+  pickOpen = false;
+  pickMode = null;
+  $('pick-dialog').className = 'dialog-overlay';
+  if (sec === 'sport') openBrowse('live', true); else openBrowse(sec);
+  if (mode) { browse.view = mode; renderBrowse(); }
+}
+
 /* ---------------- saved accounts ----------------
    localStorage "wesal_accounts": [{name, server, user, pass}] (ibocast-style).
    The live session keeps using LS_KEY; it is fed from the chosen account. */
@@ -2282,6 +2793,20 @@ function accountNameFor(server, user) {
     if (list[i].server === server && list[i].user === user) return list[i].name;
   }
   return '';
+}
+/* v1.3.14: the subscription expiry (exp_date from the login auth
+   response) is captured into the saved ACCOUNT RECORD too, not
+   only the live session — the home footer's «تاريخ الانتهاء» line
+   and any future surface read it from one place */
+function storeAccountExp(server, user, exp) {
+  if (!exp) return;
+  var list = loadAccounts();
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].server === server && list[i].user === user) {
+      if (list[i].exp !== exp) { list[i].exp = exp; saveAccounts(list); }
+      return;
+    }
+  }
 }
 function openAccounts(msg, push) {
   /* reached from Home/Settings it is a forward navigation (Back pops
@@ -2352,6 +2877,7 @@ function loginWithAccount(idx) {
   $('accounts-error').textContent = t('checking');
   doAuth(acc.server, acc.user, acc.pass).then(function (r) {
     if (r.ok) {
+      storeAccountExp(acc.server, acc.user, r.exp);   /* v1.3.14: exp into the record */
       startSession(acc, r.exp);
     } else {
       $('accounts-error').textContent = r.reason === 'network' ? t('net_error') : t('auth_error');
@@ -2564,7 +3090,7 @@ function doSaveAccount() {
   $('add-error').textContent = t('checking');
   doAuth(server, user, pass).then(function (r) {
     if (r.ok) {
-      var acc = { name: name, server: server, user: user, pass: pass };
+      var acc = { name: name, server: server, user: user, pass: pass, exp: r.exp };
       upsertAccount(acc);           /* saved only after a successful auth */
       $('add-error').textContent = '';
       startSession(acc, r.exp);
@@ -2594,10 +3120,13 @@ function setCats(kind, arr) {
 function slimItem(kind, raw) {
   if (!raw) return raw;
   if (kind === 'series') {
-    return { series_id: raw.series_id, name: raw.name, cover: raw.cover || '', category_id: raw.category_id };
+    return { series_id: raw.series_id, name: raw.name, cover: raw.cover || '', category_id: raw.category_id,
+             rating: raw.rating || '' };
   }
   var o = { stream_id: raw.stream_id, name: raw.name, stream_icon: raw.stream_icon || '', category_id: raw.category_id };
   if (raw.container_extension) o.container_extension = raw.container_extension;
+  /* v1.3.14: the rating rides along — VOD tiles badge it */
+  o.rating = raw.rating || '';
   return o;
 }
 /* v1.3.5: the v1.3.3 placeholder suppression (a poster URL shared by
@@ -3738,9 +4267,11 @@ function nameSizeClass(name) {
   var n = String(name == null ? '' : name).length;
   return n > 40 ? ' nm-xl' : (n > 24 ? ' nm-lg' : '');
 }
-function sideRowHtml(view, catId, label, selected) {
+function sideRowHtml(view, catId, label, selected, count) {
+  /* v1.3.14: an optional count pill at the row's far side */
+  var c = (typeof count === 'number') ? '<span class="side-count">' + count + '</span>' : '';
   return '<div class="side-row focusable' + (selected ? ' selected' : '') + nameSizeClass(label) + '" data-view="' + view + '"' +
-    (catId != null ? ' data-cat="' + esc(catId) + '"' : '') + '>' + esc(label) + '</div>';
+    (catId != null ? ' data-cat="' + esc(catId) + '"' : '') + '><span class="side-label">' + esc(label) + '</span>' + c + '</div>';
 }
 /* ---------------- v1.3.9: every list belongs to its own section ----
    The owner REJECTED the v1.3.8 section tabs outright («خلي كل قايمة
@@ -3901,16 +4432,20 @@ function renderBrowse() {
     $('browse-title').textContent = (browse.sport && (v === 'favs' || v === 'history'))
       ? t('home_sport') : sectionTitle(browse.kind);
   }
+  /* v1.3.14: sidebar counts — «الكل» carries the section total,
+     «أضيف مؤخرًا» the number its (capped) view shows, and every
+     category row its loaded item count */
   var html = sideRowHtml('search', null, t('side_search_in') + sectionTitle(browse.kind), false);
   html += sideRowHtml('favs', null, t('side_favs'), v === 'favs');
   if (settings.history) html += sideRowHtml('history', null, t('side_history'), v === 'history');
-  html += sideRowHtml('latest', null, t('side_latest'), v === 'latest');
-  html += sideRowHtml('cat', 'all', t('side_all'), v === 'cat' && String(browse.catId) === 'all');
+  html += sideRowHtml('latest', null, t('side_recent'), v === 'latest', Math.min(100, data.items.length));
+  html += sideRowHtml('cat', 'all', t('side_all'), v === 'cat' && String(browse.catId) === 'all', data.items.length);
   html += '<div class="side-divider"></div>';
   for (var i = 0; i < data.cats.length; i++) {
     var c = data.cats[i];
     html += sideRowHtml('cat', c.category_id, localizeCatName(c.category_name),
-      v === 'cat' && String(browse.catId) === String(c.category_id));
+      v === 'cat' && String(browse.catId) === String(c.category_id),
+      (cache.byCat[browse.kind][String(c.category_id)] || []).length);
   }
   sideEl.innerHTML = html;
   var rows = sideEl.querySelectorAll('.side-row');
@@ -3950,9 +4485,11 @@ function renderBrowse() {
     renderSnapTiles(gridEl, histItems, 'history');
     restoreGridState(gridEl, histItems);
   } else if (v === 'latest') {
+    /* v1.3.14: «أضيف مؤخرًا» — numeric stream id descending (the
+       newest additions carry the highest ids), capped at 100 */
     var latest = data.items.slice().sort(function (a, b) {
       return (Number(itemIdOf(b, browse.kind)) || 0) - (Number(itemIdOf(a, browse.kind)) || 0);
-    });
+    }).slice(0, 100);
     if (latest.length) { renderTiles(gridEl, latest, browse.kind); restoreGridState(gridEl, latest); }
     else { delete pagers['browse-grid']; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>'; }
   } else if (String(browse.catId) === 'all') {
@@ -3964,7 +4501,8 @@ function renderBrowse() {
             String(browse.catId) === 'all') renderBrowse();
       });
     }
-    if (data.items.length) { renderTiles(gridEl, data.items, browse.kind); restoreGridState(gridEl, data.items); }
+    var allItems = browseSortAz ? sortItemsAz(data.items, browse.kind) : data.items;
+    if (allItems.length) { renderTiles(gridEl, allItems, browse.kind); restoreGridState(gridEl, allItems); }
     else if (!cache.allLoaded[browse.kind]) {
       delete pagers['browse-grid'];
       gridEl.innerHTML = '<div class="grid-msg">' + esc(t('loading')) + '</div>';
@@ -3978,16 +4516,19 @@ function renderBrowse() {
     ensureCatItems(browse.kind, browse.catId);
   } else {
     var items = cache.byCat[browse.kind][String(browse.catId)] || [];
-    if (items.length) { renderTiles(gridEl, items, browse.kind); restoreGridState(gridEl, items); }   /* server default order — no sorting */
+    if (browseSortAz) items = sortItemsAz(items, browse.kind);
+    if (items.length) { renderTiles(gridEl, items, browse.kind); restoreGridState(gridEl, items); }
     else { delete pagers['browse-grid']; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>'; }
   }
+  renderSortBtn();
   refreshSb(sideEl);
   refreshSb(gridEl);
   /* focus: keep a tile/sidebar row that survived the rebuild (top-bar
      buttons manage their own focus via the click path); otherwise
      restore by identity; otherwise the selected sidebar row */
   if (prevFocus && $('screen-browse').contains(prevFocus) &&
-      (prevFocus.classList.contains('tile') || prevFocus.classList.contains('side-row'))) return;
+      (prevFocus.classList.contains('tile') || prevFocus.classList.contains('side-row') ||
+       prevFocus.id === 'browse-sort' || prevFocus.id === 'browse-search')) return;
   /* v1.3.1: this variable must NOT be named «t» — a hoisted local «t»
      shadows the global i18n t() for the WHOLE function, so every t()
      call above threw «t is not a function» and browse rendered nothing
@@ -4051,6 +4592,7 @@ function tileThumbHtml(rawImg, rawName, dispName, kind, catId) {
   }
   return '<img src="' + esc(chain[0]) + '" alt="" data-next="' + esc(chain[1]) + '" onerror="tileImgErr(this)">';
 }
+var STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.5l-6 3.3 1.3-6.7-5-4.6 6.8-.8z" fill="#fbbf24"/></svg>';
 function tileHtml(it, kind) {
   var isSeries = kind === 'series';
   var rawImg = isSeries ? it.cover : it.stream_icon;
@@ -4061,8 +4603,13 @@ function tileHtml(it, kind) {
   var dispName = localizeItemName(it.name, kind, it.category_id);
   var poster = kind !== 'live';
   var badge = kind === 'live' ? '' : '<div class="type-badge">' + (isSeries ? t('type_series') : t('type_movie')) + '</div>';
+  /* v1.3.14: the rating badge — VOD tiles only, in the corner
+     opposite the heart (stacked under the type badge), and only
+     when the item's data actually carries a rating */
+  var rating = (kind !== 'live' && it.rating && Number(it.rating) > 0)
+    ? '<div class="rating-badge">' + STAR_SVG + esc(String(it.rating)) + '</div>' : '';
   return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') +
-    '" data-kind="' + kind + '" data-id="' + esc(id) + '">' + badge +
+    '" data-kind="' + kind + '" data-id="' + esc(id) + '">' + badge + rating +
     '<div class="thumb' + nameSizeClass(dispName) + '" data-nm="' + esc(dispName) + '">' +
     tileThumbHtml(rawImg, it.name, dispName, kind, it.category_id) + '</div>' +
     heartHtml(sectionOfItem(kind, it.category_id), id) +
@@ -4600,6 +5147,194 @@ function findItem(kind, id) {
   return null;
 }
 function onTileClick() { activateTile(this); }
+/* ---------------- detail page (v1.3.14) ----------------
+   Opening a film or a series lands on its detail page — the
+   layout the owner approved from his own photos: full backdrop,
+   poster card on one side, the displayed (localized) title, meta
+   chips (duration / rating / year), genre + cast lines, the plot,
+   and the action buttons. «شاهد الآن» plays the film (a series:
+   enters the unchanged seasons/episodes flow); when a resume
+   point exists the buttons become «أكمل المشاهدة» + «ابدأ من
+   البداية»; «المفضلة» toggles the favorite in place. Live and
+   episode tiles never come here — they keep playing directly.
+   Metadata comes from get_vod_info / get_series_info; when the
+   server answers neither, the page still works from the catalog
+   item alone (title / poster / rating). */
+var detailCtx = null;            // {kind:'movies'|'series', item}
+var detailInfo = null;           // info payload of the open item
+var detailEpResume = null;       // series only: {ep, entry} resumable episode
+function validResume(key) {
+  var e = resumeEntry(key);
+  return (e && e.pos >= 15 && (!e.dur || e.pos < e.dur * 0.95)) ? e : null;
+}
+function openDetail(kind, it) {
+  pushNav(activeScreen === 'screen-search' ? renderSearch : renderBrowse);
+  detailCtx = { kind: kind, item: it };
+  detailInfo = null;
+  detailEpResume = null;
+  /* neutral button state BEFORE the focus pass, so the screen
+     never opens focused on a stale hidden button */
+  $('detail-watch').style.display = '';
+  $('detail-continue').style.display = 'none';
+  $('detail-restart').style.display = 'none';
+  showScreen('screen-detail');
+  renderDetail();
+  var id = kind === 'series' ? it.series_id : it.stream_id;
+  if (kind === 'series') {
+    var cached = seriesInfoCache[String(id)];
+    if (cached) {
+      detailInfo = cached.info || null;
+      detailScanEpisodes(cached);
+      renderDetail();
+      return;
+    }
+    api(actionUrl('get_series_info', '&series_id=' + encodeURIComponent(id))).then(function (res) {
+      if (!res || !detailCtx || detailCtx.item !== it) return;
+      seriesInfoCache[String(id)] = res;   /* openEpisodes reuses it — no refetch */
+      detailInfo = res.info || null;
+      detailScanEpisodes(res);
+      if (activeScreen === 'screen-detail') renderDetail();
+    }, function () {});
+  } else {
+    api(actionUrl('get_vod_info', '&vod_id=' + encodeURIComponent(id))).then(function (res) {
+      if (!res || !detailCtx || detailCtx.item !== it) return;
+      detailInfo = res.info || null;
+      if (activeScreen === 'screen-detail') renderDetail();
+    }, function () {});
+  }
+}
+/* a series is resumable when one of its episodes has a saved
+   position — the first such episode (season order) is offered */
+function detailScanEpisodes(res) {
+  detailEpResume = null;
+  var seasons = seriesSeasons(res);
+  for (var i = 0; i < seasons.length; i++) {
+    var eps = seasons[i].episodes;
+    for (var j = 0; j < eps.length; j++) {
+      var e = validResume('episode|' + eps[j].id);
+      if (e) { detailEpResume = { ep: eps[j], entry: e }; return; }
+    }
+  }
+}
+function detailSnap() {
+  var kind = detailCtx.kind, it = detailCtx.item;
+  return { kind: sectionOfItem(kind, it.category_id),
+           id: String(kind === 'series' ? it.series_id : it.stream_id),
+           name: it.name, logo: (kind === 'series' ? it.cover : it.stream_icon) || '',
+           cat: it.category_id != null ? it.category_id : null };
+}
+function renderDetailFav() {
+  var snap = detailSnap();
+  var fav = $('detail-fav');
+  fav.textContent = t('side_favs');
+  if (isFav(snap.kind, snap.id)) fav.classList.add('on'); else fav.classList.remove('on');
+}
+function detailFocusPrimary() {
+  if (activeScreen !== 'screen-detail' || !detailCtx) return;
+  var primary = (detailCtx.kind === 'movies' && validResume('movies|' + detailCtx.item.stream_id))
+    ? $('detail-continue') : $('detail-watch');
+  if (!focusedEl || !$('screen-detail').contains(focusedEl) || focusedEl.offsetParent === null) {
+    setFocus(primary);
+  }
+}
+function renderDetail() {
+  if (!detailCtx) return;
+  var kind = detailCtx.kind, it = detailCtx.item;
+  var info = detailInfo || {};
+  var dispName = localizeItemName(it.name, kind, it.category_id);
+  $('detail-title').textContent = dispName;
+  /* backdrop: the info payload's own backdrop when it carries one */
+  var bd = $('detail-backdrop');
+  var backdrop = info.backdrop_path || '';
+  if (Object.prototype.toString.call(backdrop) === '[object Array]') backdrop = backdrop[0] || '';
+  if (backdrop) { bd.src = backdrop; bd.style.display = ''; }
+  else { bd.removeAttribute('src'); bd.style.display = 'none'; }
+  /* poster card: the item's image, else the designed name tile */
+  var rawImg = kind === 'series' ? (info.cover || it.cover) : (info.movie_image || it.stream_icon);
+  var poster = $('detail-poster'), nt = $('detail-poster-nt');
+  nt.innerHTML = '<span class="nt-txt">' + esc(dispName) + '</span>';
+  nt.style.background = nameTileGradient(dispName);
+  if (rawImg) {
+    poster.src = rawImg;
+    poster.style.display = '';
+    poster.onerror = function () { poster.style.display = 'none'; nt.style.display = ''; };
+    nt.style.display = 'none';
+  } else {
+    poster.removeAttribute('src');
+    poster.style.display = 'none';
+    nt.style.display = '';
+  }
+  /* meta chips: duration / rating / year — only what exists */
+  var chips = '';
+  if (info.duration) chips += '<span class="detail-chip">' + esc(info.duration) + '</span>';
+  var rating = info.rating || it.rating || '';
+  if (rating && Number(rating) > 0) chips += '<span class="detail-chip">' + STAR_SVG + esc(String(rating)) + '</span>';
+  var year = String(info.releasedate || info.releaseDate || '').slice(0, 4);
+  if (/^\d{4}$/.test(year)) chips += '<span class="detail-chip">' + year + '</span>';
+  $('detail-chips').innerHTML = chips;
+  $('detail-genre').textContent = info.genre || '';
+  $('detail-cast').textContent = info.cast || '';
+  $('detail-plot').textContent = info.plot || info.description || '';
+  /* action buttons: a resumable film swaps «شاهد الآن» for the
+     «أكمل المشاهدة» + «ابدأ من البداية» pair; a resumable series
+     ADDS «أكمل المشاهدة» (straight into that episode) beside
+     «شاهد الآن» (the seasons list) */
+  var watch = $('detail-watch'), cont = $('detail-continue'), restart = $('detail-restart');
+  var mResume = kind === 'movies' ? validResume('movies|' + it.stream_id) : null;
+  if (kind === 'movies' && mResume) {
+    watch.style.display = 'none';
+    cont.style.display = ''; restart.style.display = '';
+    cont.textContent = t('continue_colon') + fmtTime(mResume.pos);
+  } else if (kind === 'series' && detailEpResume) {
+    watch.style.display = '';
+    cont.style.display = ''; restart.style.display = 'none';
+    cont.textContent = t('continue_colon') + fmtTime(detailEpResume.entry.pos);
+  } else {
+    watch.style.display = '';
+    cont.style.display = 'none'; restart.style.display = 'none';
+  }
+  renderDetailFav();
+  detailFocusPrimary();
+}
+function onDetailWatch() {
+  if (!detailCtx) return;
+  var kind = detailCtx.kind, it = detailCtx.item;
+  if (kind === 'series') { openEpisodes(it); return; }
+  playMedia({ title: it.name, url: movieUrl(it.stream_id, it.container_extension), type: 'mp4',
+              hist: detailSnap(), resumeKey: 'movies|' + it.stream_id });
+}
+function onDetailContinue() {
+  if (!detailCtx) return;
+  var kind = detailCtx.kind, it = detailCtx.item;
+  if (kind === 'series') {
+    if (!detailEpResume) return;
+    var ep = detailEpResume.ep;
+    var epName = it.name + ' — ' + (ep.title || (t('episode_n') + ep.episode_num));
+    playMedia({ title: epName, url: seriesUrl(ep.id, ep.container_extension), type: 'mp4',
+                hist: { kind: 'episode', id: String(ep.id), name: epName,
+                        logo: it.cover || '', cat: it.category_id != null ? it.category_id : null,
+                        url: seriesUrl(ep.id, ep.container_extension), type: 'mp4' },
+                resumeKey: 'episode|' + ep.id });
+    return;
+  }
+  playMedia({ title: it.name, url: movieUrl(it.stream_id, it.container_extension), type: 'mp4',
+              hist: detailSnap(), resumeKey: 'movies|' + it.stream_id });
+}
+function onDetailRestart() {
+  if (!detailCtx || detailCtx.kind !== 'movies') return;
+  var it = detailCtx.item;
+  resumeClear('movies|' + it.stream_id);   /* start over: the saved point is wiped first */
+  playMedia({ title: it.name, url: movieUrl(it.stream_id, it.container_extension), type: 'mp4',
+              hist: detailSnap(), resumeKey: 'movies|' + it.stream_id });
+}
+function onDetailFav() {
+  if (!detailCtx) return;
+  var snap = detailSnap();
+  toggleFav(snap);
+  syncHearts(snap.kind, snap.id);
+  renderDetailFav();
+}
+
 function activateTile(el) {
   var kind = el.getAttribute('data-kind');
   var id = el.getAttribute('data-id');
@@ -4633,10 +5368,13 @@ function activateTile(el) {
     playMedia({ title: it.name, url: liveUrlStr, live: true,
                 type: /\.ts($|\?)/i.test(liveUrlStr) ? 'native' : 'hls', hist: snapshotFromTile(el) });
   } else if (kind === 'movies') {
-    playMedia({ title: it.name, url: movieUrl(it.stream_id, it.container_extension), type: 'mp4',
-                hist: snapshotFromTile(el), resumeKey: 'movies|' + it.stream_id });
+    /* v1.3.14: a film lands on its DETAIL page (the layout the
+       owner approved) — playback starts from its buttons */
+    openDetail('movies', it);
   } else {
-    openEpisodes(it);
+    /* v1.3.14: a series lands on its detail page too; its
+       «شاهد الآن» enters the unchanged seasons/episodes flow */
+    openDetail('series', it);
   }
 }
 
@@ -4681,9 +5419,10 @@ function seriesSeasons(res) {
   return out;
 }
 function openEpisodes(series) {
-  /* Back lands on the screen the series was opened FROM (browse or
-     search) and re-renders it from cache */
-  pushNav(activeScreen === 'screen-search' ? renderSearch : renderBrowse);
+  /* Back lands on the screen the series was opened FROM (browse,
+     search, or — v1.3.14 — its detail page) and re-renders it */
+  pushNav(activeScreen === 'screen-search' ? renderSearch :
+          (activeScreen === 'screen-detail' ? renderDetail : renderBrowse));
   currentSeries = series;
   epInfo = null; epSeasons = []; epSeason = null; epLastSeason = null;
   $('ep-title').textContent = series.name;
@@ -5442,7 +6181,7 @@ function cycleSpeed() {
      a transient status line says why; the error screen is never
      part of a speed press. */
   if (SPEEDS[speedIdx] !== 1 && playerMode === 'native' && playerCtx &&
-      /\.ts($|\?)/i.test(playerCtx.url || '') && speedTwinFailed[playerCtx.url]) {
+      /\.(ts|mp4|mkv)($|\?)/i.test(playerCtx.url || '') && speedTwinFailed[playerCtx.url]) {
     speedIdx = 2;
     updateSpeedLabel();
     showSpeedUnavailable();
@@ -5456,9 +6195,11 @@ function cycleSpeed() {
      صوت خالص»). 1.3.7 covered native .m3u8 only; his TV still lost
      ALL sound on the remaining native paths, above all LIVE .ts
      streams — 1.3.8 routes those through the .m3u8 trial in
-     tryHlsSwitch. Direct media files (.mp4/.mkv) have no hls.js
-     route: they keep the rate plus the unmute/volume re-asserts in
-     applySpeed. */
+     tryHlsSwitch. v1.3.14: VOD direct files (.mp4/.mkv) now get
+     the SAME twin trial on a speed press (their native playback
+     drops audio at any rate != 1 exactly like .ts does); a file
+     whose server has no .m3u8 twin reverts silently at 1x and is
+     cached, never retried. LIVE behavior is untouched. */
   if (SPEEDS[speedIdx] !== 1 && playerMode === 'native' && playerCtx) {
     if (tryHlsSwitch('speed')) { showPlayerBar(); return; }
   }
@@ -5480,14 +6221,23 @@ function tryHlsSwitch(reason) {
   var url = playerCtx.url || '';
   var isTs = /\.ts($|\?)/i.test(url);
   var isM3u8 = !isTs && /\.m3u8($|\?)/i.test(url);
-  if (!isTs && !isM3u8) return false;
+  /* v1.3.14: a VOD direct file (.mp4/.mkv) playing natively gets
+     the twin trial too — SPEED presses only, never live, never
+     the brightness trigger: swap the extension to .m3u8 and let
+     the existing trial machinery judge it (baseline-relative
+     audio verification, silent revert at 1x, failure cached) */
+  var isVodFile = !isTs && !isM3u8 && reason === 'speed' && !isLiveCtx() &&
+    /\.(mp4|mkv)($|\?)/i.test(url);
+  if (!isTs && !isM3u8 && !isVodFile) return false;
   if (reason === 'speed') speedHlsSwitchDone = true; else brightHlsSwitchDone = true;
   var v = activeVideo();
   pendingSpeedSeek = (!isLiveCtx() && v) ? (v.currentTime || 0) : 0;
-  hlsTrial = { origUrl: url, reason: reason, ts: isTs, deferrals: 0 };
+  var trial = isTs || isVodFile;
+  hlsTrial = { origUrl: url, reason: reason, ts: trial, deferrals: 0 };
   if (isTs) playerCtx.url = url.replace(/\.ts($|\?)/i, '.m3u8$1');
+  else if (isVodFile) playerCtx.url = url.replace(/\.(mp4|mkv)($|\?)/i, '.m3u8$2');
   startPlayback('hls');
-  if (reason === 'speed' && isTs) beginSpeedTrial();
+  if (reason === 'speed' && trial) beginSpeedTrial();
   return true;
 }
 /* v1.3.10 (item 3): the 1.3.8 trial judged the swapped .m3u8 twin
@@ -6144,6 +6894,13 @@ function onHomeTileClick() {
   else if (nav === 'search') openSearch();
   else if (nav === 'accounts') openAccounts(null, true);
   else if (nav === 'settings') openSettings();
+  else if (nav === 'reload') {
+    /* v1.3.14: «تحديث» — a full catalog reload for the active
+       account (categories + lists), plus a clock/greeting refresh */
+    resetCatalog();
+    loadCatalog();
+    updateClock();
+  }
 }
 
 /* ---------------- language picker (v1.3.4; v1.3.5: 30 languages) ---
@@ -6247,6 +7004,7 @@ function applyLanguage() {
        strings — re-render the seasons list in the new language */
     if (epSeasons.length > 1 && epSeason === null) renderSeasonsList(epLastSeason);
   }
+  else if (activeScreen === 'screen-detail') renderDetail();
 }
 function refreshEyeLabels() {
   var p = $('add-pass');
@@ -6264,6 +7022,7 @@ function goBack() {
   if (exitDialogOpen) { closeExitDialog(); return; }
   if (confirmOpen) { closeConfirm(false); return; }
   if (langMenuOpen) { closeLangMenu(); return; }
+  if (pickOpen) { closeSectionPicker(); return; }
   /* an open combobox panel swallows Back: close it, stay on the screen */
   if (openPanel) {
     closePanel(openPanel === 'server' ? $('add-server') : $('add-name'));
@@ -6385,6 +7144,23 @@ window.addEventListener('keydown', function (ev) {
       if (li < 0) li = 0;
       var nx = code === 40 ? Math.min(lrows.length - 1, li + 1) : Math.max(0, li - 1);
       if (lrows[nx]) setFocus(lrows[nx]);
+    }
+    else if (code === 13) activate(focusedEl);
+    return;
+  }
+  /* v1.3.14: section picker open: trap input to its four rows
+     (Up/Down move, OK chooses, Back cancels with no change) */
+  if (pickOpen) {
+    ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    if (code === 461 || code === 10009 || code === 27) closeSectionPicker();
+    else if (code === 38 || code === 40) {
+      var prows = $('pick-dialog').querySelectorAll('.pick-opt');
+      var pi = -1;
+      for (var pri = 0; pri < prows.length; pri++) if (prows[pri] === focusedEl) pi = pri;
+      if (pi < 0) pi = 0;
+      var pnx = code === 40 ? Math.min(prows.length - 1, pi + 1) : Math.max(0, pi - 1);
+      if (prows[pnx]) setFocus(prows[pnx]);
     }
     else if (code === 13) activate(focusedEl);
     return;
@@ -6829,6 +7605,41 @@ function init() {
 
   var homeTiles = document.querySelectorAll('.home-tile, .home-btn');
   for (var i = 0; i < homeTiles.length; i++) homeTiles[i].addEventListener('click', onHomeTileClick);
+  /* v1.3.14: home side-column pills + the section picker rows */
+  $('home-favs-pill').addEventListener('click', function () { openSectionPicker('favs'); });
+  $('home-hist-pill').addEventListener('click', function () { openSectionPicker('history'); });
+  $('home-continue').addEventListener('click', onContinueClick);
+  var pickOpts = document.querySelectorAll('.pick-opt');
+  for (var pi2 = 0; pi2 < pickOpts.length; pi2++) pickOpts[pi2].addEventListener('click', onPickOptClick);
+  /* v1.3.14: browse header — the sort toggle re-renders the grid
+     in the chosen order; the search box hands over to the
+     section's search screen with whatever was typed */
+  renderSortBtn();
+  $('browse-sort').addEventListener('click', function () {
+    browseSortAz = !browseSortAz;
+    renderSortBtn();
+    if (activeScreen === 'screen-browse') renderBrowse();
+  });
+  var bsInp = $('browse-search');
+  function openBrowseSearch() {
+    var txt = bsInp.value;
+    if (activeScreen === 'screen-browse') {
+      openSearch();
+      if (txt) { $('search-input').value = txt; renderSearch(); }
+      $('search-input').focus();
+    } else if (activeScreen === 'screen-search' && txt && $('search-input').value !== txt) {
+      $('search-input').value = txt;
+      renderSearch();
+    }
+  }
+  bsInp.addEventListener('focus', openBrowseSearch);
+  bsInp.addEventListener('input', openBrowseSearch);
+  /* v1.3.14: detail page actions (its back button rides the
+     global .back-btn binding below) */
+  $('detail-watch').addEventListener('click', onDetailWatch);
+  $('detail-continue').addEventListener('click', onDetailContinue);
+  $('detail-restart').addEventListener('click', onDetailRestart);
+  $('detail-fav').addEventListener('click', onDetailFav);
   $('browse-back').addEventListener('click', function () { goBack(); });
   $('ep-back').addEventListener('click', function () { goBack(); });
   $('browse-grid').addEventListener('scroll', onGridScroll);
@@ -6957,6 +7768,7 @@ function init() {
     showScreen('screen-splash');
     doAuth(saved.server, saved.username, saved.password).then(function (r) {
       if (r.ok) {
+        storeAccountExp(saved.server, saved.username, r.exp);   /* v1.3.14 */
         session = { server: saved.server, username: saved.username, password: saved.password,
                     exp: r.exp,
                     name: isOurGateway(saved.server) ? 'Wesal TV'
