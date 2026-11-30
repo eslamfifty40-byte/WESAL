@@ -29,12 +29,14 @@
 
 <!-- ===== Add account ===== -->
 <div id="screen-add-account" class="screen">
+  <div class="back-btn focusable">‹ رجوع</div>
   <div class="login-box">
     <div class="logo-text">WESAL <span>TV</span></div>
     <div class="login-sub">إضافة حساب جديد</div>
     <label class="field-label">اسم الحساب</label>
     <input id="add-name" class="field focusable" type="text" placeholder="مثال: Show Plus" autocomplete="off">
     <label class="field-label">السيرفر</label>
+    <div id="server-presets" class="cats-rail presets-rail"></div>
     <input id="add-server" class="field focusable" type="text" dir="ltr">
     <label class="field-label">اسم المستخدم</label>
     <input id="add-user" class="field focusable" type="text" dir="ltr" autocomplete="off">
@@ -51,6 +53,7 @@
 <!-- ===== Home ===== -->
 <div id="screen-home" class="screen">
   <div class="topbar">
+    <div class="back-btn focusable">الحسابات</div>
     <div class="brand">WESAL <span>TV</span></div>
     <div id="home-expiry" class="expiry"></div>
   </div>
@@ -66,6 +69,7 @@
 <!-- ===== Browse (live / movies / series share this layout) ===== -->
 <div id="screen-browse" class="screen">
   <div class="topbar">
+    <div class="back-btn focusable">‹ رجوع</div>
     <div id="browse-title" class="brand-sm">مباشر</div>
     <div id="browse-status" class="browse-status"></div>
   </div>
@@ -76,6 +80,7 @@
 <!-- ===== Episodes ===== -->
 <div id="screen-episodes" class="screen">
   <div class="topbar">
+    <div class="back-btn focusable">‹ رجوع</div>
     <div id="ep-title" class="brand-sm">الحلقات</div>
     <div id="ep-status" class="browse-status"></div>
   </div>
@@ -85,6 +90,7 @@
 <!-- ===== Search ===== -->
 <div id="screen-search" class="screen">
   <div class="topbar">
+    <div class="back-btn focusable">‹ رجوع</div>
     <div class="brand-sm">بحث</div>
   </div>
   <div class="search-row">
@@ -97,6 +103,7 @@
 <!-- ===== Settings ===== -->
 <div id="screen-settings" class="screen">
   <div class="topbar">
+    <div class="back-btn focusable">‹ رجوع</div>
     <div class="brand-sm">إعدادات</div>
   </div>
   <div class="settings-box">
@@ -111,8 +118,10 @@
 <!-- ===== Player ===== -->
 <div id="screen-player" class="screen player-screen">
   <video id="video" class="video-el" autoplay></video>
+  <div id="player-back" class="back-btn player-back focusable">‹ رجوع</div>
   <div id="player-status" class="player-status">جاري التحميل…</div>
   <div id="player-title" class="player-title"></div>
+  <div id="player-hint" class="player-hint">⏎ رجوع للخروج من المشغل</div>
 </div>
 
 <script src="hls.min.js"></script>

@@ -72,7 +72,7 @@ function showScreen(id) {
   }
   activeScreen = id;
   focusedEl = null;
-  var target = lastFocus[id] || firstFocusable(id);
+  var target = lastFocus[id] || firstContentFocusable(id);
   if (target) setFocus(target);
 }
 function focusablesIn(screenId) {
@@ -87,6 +87,15 @@ function focusablesIn(screenId) {
 }
 function firstFocusable(screenId) {
   var list = focusablesIn(screenId);
+  return list.length ? list[0] : null;
+}
+/* Initial focus target: first focusable that is NOT a back button,
+   so screens keep opening on their primary content (tile/row/field). */
+function firstContentFocusable(screenId) {
+  var list = focusablesIn(screenId);
+  for (var i = 0; i < list.length; i++) {
+    if (!list[i].classList.contains('back-btn')) return list[i];
+  }
   return list.length ? list[0] : null;
 }
 function setFocus(el) {
@@ -263,9 +272,45 @@ function loginWithAccount(idx) {
 }
 
 /* ---------------- add account ---------------- */
+/* Fixed quick-pick servers (owner's own subscriptions), always first,
+   then any distinct server already used by a saved account. */
+var SERVER_PRESETS = [
+  { label: 'WESAL', url: DEFAULT_SERVER },
+  { label: 'ibb-pic.uk', url: 'https://pic.ibb-pic.uk' },
+  { label: 'cdnplus-ott.tv', url: 'https://cdnplus-ott.tv' }
+];
+function renderServerPresets() {
+  var presets = [];
+  var seen = {};
+  var i, p;
+  for (i = 0; i < SERVER_PRESETS.length; i++) {
+    p = SERVER_PRESETS[i];
+    if (!seen[p.url]) { presets.push(p); seen[p.url] = true; }
+  }
+  var list = loadAccounts();
+  for (i = 0; i < list.length; i++) {
+    if (list[i].server && !seen[list[i].server]) {
+      presets.push({ label: list[i].name, url: list[i].server });
+      seen[list[i].server] = true;
+    }
+  }
+  var html = '';
+  for (i = 0; i < presets.length; i++) {
+    html += '<div class="cat-chip focusable" data-server="' + esc(presets[i].url) + '">' +
+      esc(presets[i].label) + '</div>';
+  }
+  var box = $('server-presets');
+  box.innerHTML = html;
+  var chips = box.querySelectorAll('.cat-chip');
+  for (i = 0; i < chips.length; i++) chips[i].addEventListener('click', onPresetClick);
+}
+function onPresetClick() {
+  $('add-server').value = this.getAttribute('data-server');
+}
 function openAddAccount() {
   $('add-error').textContent = '';
   if (!$('add-server').value) $('add-server').value = DEFAULT_SERVER;
+  renderServerPresets();
   showScreen('screen-add-account');
   setFocus($('add-name'));
 }
@@ -352,7 +397,7 @@ function renderBrowse() {
   });
   renderTiles(gridEl, items, browse.kind);
   var keep = lastFocus['screen-browse'];
-  setFocus((keep && keep.parentElement) ? keep : firstFocusable('screen-browse'));
+  setFocus((keep && keep.parentElement) ? keep : firstContentFocusable('screen-browse'));
 }
 function onChipClick() {
   browse.catId = this.getAttribute('data-cat');
@@ -437,7 +482,7 @@ function openEpisodes(series) {
       $('ep-list').innerHTML = html;
       var rows = $('ep-list').querySelectorAll('.ep-row');
       for (var k = 0; k < rows.length; k++) rows[k].addEventListener('click', onEpisodeClick);
-      setFocus(firstFocusable('screen-episodes'));
+      setFocus(firstContentFocusable('screen-episodes'));
     }, function () {
       $('ep-status').textContent = '';
       $('ep-list').innerHTML = '<div class="grid-msg">تعذر تحميل الحلقات — تحقق من الاتصال</div>';
@@ -505,14 +550,28 @@ function setPlayerStatus(text) {
   else { el.style.display = 'none'; }
 }
 var playerReturn = 'screen-home';
+var hintTimer = null;
+function showPlayerHint() {
+  var hint = $('player-hint');
+  hint.style.display = 'block';
+  if (hintTimer) clearTimeout(hintTimer);
+  hintTimer = setTimeout(function () { hint.style.display = 'none'; }, 4000);
+}
+function hidePlayerHint() {
+  if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+  $('player-hint').style.display = 'none';
+}
 function playMedia(ctx) {
   playerCtx = ctx;
   playerReturn = activeScreen;
   lastFocus['screen-player'] = null;
   showScreen('screen-player');
+  /* the on-screen exit chip is the player's primary control: focus it first */
+  setFocus($('player-back'));
   $('player-title').textContent = ctx.title || '';
   $('player-title').style.display = 'block';
   setTimeout(function () { $('player-title').style.display = 'none'; }, 5000);
+  showPlayerHint();
   startPlayback(ctx.type === 'hls' ? 'hls' : 'native');
 }
 function startPlayback(mode) {
@@ -604,6 +663,7 @@ function exitPlayer() {
   stopPlaybackInternal();
   playerCtx = null;
   setPlayerStatus('');
+  hidePlayerHint();
   showScreen(playerReturn || 'screen-home');
 }
 
@@ -629,15 +689,28 @@ function goBack() {
   if (activeScreen === 'screen-episodes') { showScreen('screen-browse'); return; }
   if (activeScreen === 'screen-browse' || activeScreen === 'screen-search' ||
       activeScreen === 'screen-settings') { showScreen('screen-home'); return; }
-  /* home / accounts / splash: nothing (webOS exits the app itself if it wants to) */
+  /* home -> accounts list (switch account; the session itself is kept
+     unless another account is chosen or logout is pressed there) */
+  if (activeScreen === 'screen-home') { openAccounts(); return; }
+  /* accounts / splash: root — nothing (webOS exits the app itself if it wants to) */
 }
 
-/* ---------------- keyboard ---------------- */
-document.addEventListener('keydown', function (ev) {
+/* ---------------- keyboard ----------------
+   CAPTURE phase on window: webOS reserves the Back key at platform level
+   (and the <video> pipeline can swallow keys in the player), so a
+   bubble-phase document listener may never see 461. Intercept first,
+   before any element or typing state can consume the event. */
+window.addEventListener('keydown', function (ev) {
   var code = ev.keyCode || ev.which;
   var ae = document.activeElement;
   var typing = ae && ae.tagName === 'INPUT' && activeScreen !== 'screen-player';
-  if (code === 461 || code === 10009) { ev.preventDefault(); if (typing) { ae.blur(); } goBack(); return; }
+  if (code === 461 || code === 10009) {
+    ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    if (typing) { ae.blur(); }
+    goBack();
+    return;
+  }
   if (typing) {
     if (code === 13) { /* Enter inside a field: confirm */
       ev.preventDefault();
@@ -673,7 +746,7 @@ document.addEventListener('keydown', function (ev) {
       if (activeScreen === 'screen-player' || activeScreen !== 'screen-accounts') { ev.preventDefault(); goBack(); }
       break;
   }
-});
+}, true);
 
 /* pointer parity (magic remote): moving/clicking an item focuses it;
    the item's own click listener performs the action. */
@@ -715,6 +788,9 @@ function init() {
     $('toggle-pass').textContent = show ? '🙈' : '👁';
   });
   $('logout-btn').addEventListener('click', function () { doLogout(); });
+  /* every visible back button routes through goBack() — same path as the remote key */
+  var backBtns = document.querySelectorAll('.back-btn');
+  for (var b = 0; b < backBtns.length; b++) backBtns[b].addEventListener('click', function () { goBack(); });
   $('search-btn').addEventListener('click', function () { renderSearch(); });
   $('search-input').addEventListener('input', function () { renderSearch(); });
 
