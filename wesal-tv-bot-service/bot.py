@@ -82,7 +82,9 @@ def new_code(days: int) -> dict:
         "status": "active",
         "synced_to_panel": False,
         "token": "".join(secrets.choice(token_alphabet) for _ in range(20)),
-        "password": "".join(secrets.choice(token_alphabet) for _ in range(10)),
+        # Owner rule (2026-11-30): customer passwords are DIGITS ONLY (8),
+        # easy to type with a TV remote — no mixed-case letters ever.
+        "password": "".join(secrets.choice(string.digits) for _ in range(8)),
     }
     codes[code] = entry
     save_json(CODES_PATH, codes)
