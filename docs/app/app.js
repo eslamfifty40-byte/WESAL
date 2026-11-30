@@ -83,6 +83,7 @@ ar: {
   mini_shrink: 'تصغير', mini_grow: 'تكبير', mini_close: 'إغلاق',
   set_general: 'عامة', set_player: 'المشغّل', set_playlist: 'القوائم', set_account: 'الحساب',
   language: 'اللغة', lang_value: 'العربية',
+  orient_label: 'اتجاه الشاشة', orient_auto: 'تلقائي', orient_landscape: 'أفقي', orient_portrait: 'رأسي',
   sections_visibility: 'إظهار / إخفاء أقسام الرئيسية',
   vis_on: 'ظاهر', vis_off: 'مخفي', on: 'مفعّل', off: 'موقوف',
   skip_interval: 'مدة التقديم والترجيع', seconds_word: 'ثانية',
@@ -150,6 +151,7 @@ en: {
   mini_shrink: 'Shrink', mini_grow: 'Enlarge', mini_close: 'Close',
   set_general: 'General', set_player: 'Player', set_playlist: 'Playlist', set_account: 'Account',
   language: 'Language', lang_value: 'English',
+  orient_label: 'Screen orientation', orient_auto: 'Auto', orient_landscape: 'Landscape', orient_portrait: 'Portrait',
   sections_visibility: 'Show / hide home sections',
   vis_on: 'Shown', vis_off: 'Hidden', on: 'On', off: 'Off',
   skip_interval: 'Skip interval', seconds_word: 'seconds',
@@ -204,6 +206,7 @@ fr: {
   eps_loading: 'Chargement des épisodes…', eps_error: 'Impossible de charger les épisodes — vérifiez la connexion',
   search_ph: 'Tapez le nom d’une chaîne, d’un film ou d’une série…',
   search_here: 'Rechercher ici…',
+  orient_label: 'Orientation de l’écran', orient_auto: 'Auto', orient_landscape: 'Paysage', orient_portrait: 'Portrait',
   search_prompt: 'Tapez un mot pour rechercher parmi les chaînes, films et séries',
   search_loading: 'Chargement des listes…', search_partial: 'Recherche dans les sections déjà chargées — ouvrez « Tout » pour charger le reste',
   no_results: 'Aucun résultat', no_saved_yet: 'Aucun compte enregistré pour le moment',
@@ -271,6 +274,7 @@ it: {
   eps_loading: 'Caricamento episodi…', eps_error: 'Impossibile caricare gli episodi — controlla la connessione',
   search_ph: 'Scrivi il nome di un canale, film o serie…',
   search_here: 'Cerca qui…',
+  orient_label: 'Orientamento schermo', orient_auto: 'Auto', orient_landscape: 'Orizzontale', orient_portrait: 'Verticale',
   search_prompt: 'Scrivi una parola per cercare tra canali, film e serie',
   search_loading: 'Caricamento elenchi…', search_partial: 'Ricerca solo nelle sezioni già caricate — apri «Tutto» per caricare il resto',
   no_results: 'Nessun risultato', no_saved_yet: 'Nessun account salvato',
@@ -338,6 +342,7 @@ hi: {
   eps_loading: 'एपिसोड लोड हो रहे हैं…', eps_error: 'एपिसोड लोड नहीं हो सके — कनेक्शन जाँचें',
   search_ph: 'चैनल, फ़िल्म या सीरीज़ का नाम लिखें…',
   search_here: 'यहाँ खोजें…',
+  orient_label: 'स्क्रीन ओरिएंटेशन', orient_auto: 'ऑटो', orient_landscape: 'लैंडस्केप', orient_portrait: 'पोर्ट्रेट',
   search_prompt: 'चैनल, फ़िल्में और सीरीज़ खोजने के लिए लिखें',
   search_loading: 'सूचियाँ लोड हो रही हैं…', search_partial: 'सिर्फ़ लोड हुए हिस्सों में खोज हो रही है — बाक़ी के लिए "सभी" खोलें', no_results: 'कोई मेल खाता परिणाम नहीं',
   no_saved_yet: 'अभी कोई अकाउंट सेव नहीं है',
@@ -404,6 +409,7 @@ es: {
   eps_loading: 'Cargando episodios…', eps_error: 'No se pudieron cargar los episodios — comprueba la conexión',
   search_ph: 'Escribe el nombre de un canal, película o serie…',
   search_here: 'Buscar aquí…',
+  orient_label: 'Orientación de pantalla', orient_auto: 'Automática', orient_landscape: 'Horizontal', orient_portrait: 'Vertical',
   search_prompt: 'Escribe una palabra para buscar entre canales, películas y series',
   search_loading: 'Cargando listas…', search_partial: 'La búsqueda solo cubre las secciones cargadas — abre «Todo» para cargar el resto', no_results: 'Sin resultados',
   no_saved_yet: 'Aún no hay cuentas guardadas',
@@ -471,6 +477,7 @@ de: {
   eps_loading: 'Folgen werden geladen…', eps_error: 'Folgen konnten nicht geladen werden — prüfe die Verbindung',
   search_ph: 'Name eines Senders, Films oder einer Serie eingeben…',
   search_here: 'Hier suchen…',
+  orient_label: 'Bildschirmausrichtung', orient_auto: 'Auto', orient_landscape: 'Querformat', orient_portrait: 'Hochformat',
   search_prompt: 'Ein Wort eingeben, um Sender, Filme und Serien zu durchsuchen',
   search_loading: 'Listen werden geladen…', search_partial: 'Es werden nur geladene Bereiche durchsucht — öffne „Alle“, um den Rest zu laden', no_results: 'Keine Treffer',
   no_saved_yet: 'Noch keine Konten gespeichert',
@@ -538,6 +545,7 @@ tr: {
   eps_loading: 'Bölümler yükleniyor…', eps_error: 'Bölümler yüklenemedi — bağlantıyı kontrol edin',
   search_ph: 'Bir kanal, film veya dizi adı yazın…',
   search_here: 'Buradan ara…',
+  orient_label: 'Ekran yönü', orient_auto: 'Otomatik', orient_landscape: 'Yatay', orient_portrait: 'Dikey',
   search_prompt: 'Kanallarda, filmlerde ve dizilerde aramak için bir kelime yazın',
   search_loading: 'Listeler yükleniyor…', search_partial: 'Arama yalnızca yüklü bölümlerde yapılıyor — kalanını yüklemek için «Tümü»nü açın', no_results: 'Sonuç yok',
   no_saved_yet: 'Henüz kayıtlı hesap yok',
@@ -605,6 +613,7 @@ ru: {
   eps_loading: 'Загрузка серий…', eps_error: 'Не удалось загрузить серии — проверьте соединение',
   search_ph: 'Введите название канала, фильма или сериала…',
   search_here: 'Искать здесь…',
+  orient_label: 'Ориентация экрана', orient_auto: 'Авто', orient_landscape: 'Альбомная', orient_portrait: 'Книжная',
   search_prompt: 'Введите слово для поиска по каналам, фильмам и сериалам',
   search_loading: 'Загрузка списков…', search_partial: 'Поиск идёт только по загруженным разделам — откройте «Всё», чтобы загрузить остальные', no_results: 'Нет совпадений',
   no_saved_yet: 'Пока нет сохранённых аккаунтов',
@@ -672,6 +681,7 @@ pt: {
   eps_loading: 'A carregar episódios…', eps_error: 'Não foi possível carregar os episódios — verifique a ligação',
   search_ph: 'Escreva o nome de um canal, filme ou série…',
   search_here: 'Pesquisar aqui…',
+  orient_label: 'Orientação do ecrã', orient_auto: 'Auto', orient_landscape: 'Paisagem', orient_portrait: 'Retrato',
   search_prompt: 'Escreva uma palavra para pesquisar canais, filmes e séries',
   search_loading: 'A carregar listas…', search_partial: 'A pesquisa cobre apenas as secções carregadas — abra «Tudo» para carregar o resto', no_results: 'Sem resultados',
   no_saved_yet: 'Ainda não há contas guardadas',
@@ -740,6 +750,7 @@ ur: {
   eps_loading: 'اقساط لوڈ ہو رہی ہیں…', eps_error: 'اقساط لوڈ نہیں ہو سکیں — کنکشن چیک کریں',
   search_ph: 'چینل، فلم یا سیریز کا نام لکھیں…',
   search_here: 'یہاں تلاش کریں…',
+  orient_label: 'اسکرین کی سمت', orient_auto: 'خودکار', orient_landscape: 'لینڈ اسکیپ', orient_portrait: 'پورٹریٹ',
   search_prompt: 'چینلز، فلموں اور سیریز میں تلاش کے لیے ایک لفظ لکھیں',
   search_loading: 'فہرستیں لوڈ ہو رہی ہیں…', search_partial: 'تلاش صرف لوڈ شدہ حصوں میں ہو رہی ہے — باقی کے لیے «تمام» کھولیں', no_results: 'کوئی نتیجہ نہیں',
   no_saved_yet: 'ابھی کوئی اکاؤنٹ محفوظ نہیں',
@@ -807,6 +818,7 @@ zh: {
   eps_loading: '正在加载剧集…', eps_error: '无法加载剧集 — 请检查连接',
   search_ph: '输入频道、电影或剧集名称…',
   search_here: '在此搜索…',
+  orient_label: '屏幕方向', orient_auto: '自动', orient_landscape: '横屏', orient_portrait: '竖屏',
   search_prompt: '输入关键词搜索频道、电影和剧集',
   search_loading: '正在加载列表…', search_partial: '仅搜索已加载的部分 — 打开「全部」加载其余内容', no_results: '没有匹配的结果',
   no_saved_yet: '尚未保存任何账户',
@@ -874,6 +886,7 @@ ja: {
   eps_loading: 'エピソードを読み込み中…', eps_error: 'エピソードを読み込めませんでした — 接続を確認してください',
   search_ph: 'チャンネル、映画、シリーズの名前を入力…',
   search_here: 'ここで検索…',
+  orient_label: '画面の向き', orient_auto: '自動', orient_landscape: '横向き', orient_portrait: '縦向き',
   search_prompt: 'チャンネル、映画、シリーズを検索する語句を入力',
   search_loading: 'リストを読み込み中…', search_partial: '読み込み済みのセクションのみ検索しています — 残りを読み込むには「すべて」を開いてください', no_results: '一致する結果がありません',
   no_saved_yet: '保存されたアカウントはまだありません',
@@ -941,6 +954,7 @@ ko: {
   eps_loading: '에피소드 로딩 중…', eps_error: '에피소드를 불러올 수 없습니다 — 연결을 확인하세요',
   search_ph: '채널, 영화 또는 시리즈 이름을 입력하세요…',
   search_here: '여기서 검색…',
+  orient_label: '화면 방향', orient_auto: '자동', orient_landscape: '가로', orient_portrait: '세로',
   search_prompt: '채널, 영화, 시리즈를 검색할 단어를 입력하세요',
   search_loading: '목록 로딩 중…', search_partial: '로드된 섹션에서만 검색 중입니다 — 나머지를 로드하려면 «전체»를 여세요', no_results: '일치하는 결과 없음',
   no_saved_yet: '아직 저장된 계정이 없습니다',
@@ -1008,6 +1022,7 @@ id: {
   eps_loading: 'Memuat episode…', eps_error: 'Tidak dapat memuat episode — periksa koneksi',
   search_ph: 'Ketik nama saluran, film, atau serial…',
   search_here: 'Cari di sini…',
+  orient_label: 'Orientasi layar', orient_auto: 'Otomatis', orient_landscape: 'Lanskap', orient_portrait: 'Potret',
   search_prompt: 'Ketik kata untuk mencari saluran, film, dan serial',
   search_loading: 'Memuat daftar…', search_partial: 'Pencarian hanya mencakup bagian yang sudah dimuat — buka «Semua» untuk memuat sisanya', no_results: 'Tidak ada hasil',
   no_saved_yet: 'Belum ada akun tersimpan',
@@ -1076,6 +1091,7 @@ vi: {
   eps_loading: 'Đang tải các tập…', eps_error: 'Không tải được các tập — kiểm tra kết nối',
   search_ph: 'Nhập tên kênh, phim hoặc phim bộ…',
   search_here: 'Tìm kiếm tại đây…',
+  orient_label: 'Hướng màn hình', orient_auto: 'Tự động', orient_landscape: 'Ngang', orient_portrait: 'Dọc',
   search_prompt: 'Nhập một từ để tìm kênh, phim và phim bộ',
   search_loading: 'Đang tải danh sách…', search_partial: 'Tìm kiếm chỉ trong các mục đã tải — mở «Tất cả» để tải phần còn lại', no_results: 'Không có kết quả',
   no_saved_yet: 'Chưa có tài khoản đã lưu',
@@ -1143,6 +1159,7 @@ th: {
   eps_loading: 'กำลังโหลดตอน…', eps_error: 'โหลดตอนไม่ได้ — ตรวจสอบการเชื่อมต่อ',
   search_ph: 'พิมพ์ชื่อช่อง ภาพยนตร์ หรือซีรีส์…',
   search_here: 'ค้นหาที่นี่…',
+  orient_label: 'การวางแนวหน้าจอ', orient_auto: 'อัตโนมัติ', orient_landscape: 'แนวนอน', orient_portrait: 'แนวตั้ง',
   search_prompt: 'พิมพ์คำเพื่อค้นหาช่อง ภาพยนตร์ และซีรีส์',
   search_loading: 'กำลังโหลดรายการ…', search_partial: 'ค้นหาเฉพาะส่วนที่โหลดแล้ว — เปิด «ทั้งหมด» เพื่อโหลดส่วนที่เหลือ', no_results: 'ไม่พบผลลัพธ์',
   no_saved_yet: 'ยังไม่มีบัญชีที่บันทึกไว้',
@@ -1210,6 +1227,7 @@ pl: {
   eps_loading: 'Wczytywanie odcinków…', eps_error: 'Nie udało się wczytać odcinków — sprawdź połączenie',
   search_ph: 'Wpisz nazwę kanału, filmu lub serialu…',
   search_here: 'Szukaj tutaj…',
+  orient_label: 'Orientacja ekranu', orient_auto: 'Auto', orient_landscape: 'Pozioma', orient_portrait: 'Pionowa',
   search_prompt: 'Wpisz słowo, aby przeszukać kanały, filmy i seriale',
   search_loading: 'Wczytywanie list…', search_partial: 'Przeszukiwane są tylko wczytane sekcje — otwórz „Wszystkie”, aby wczytać resztę', no_results: 'Brak wyników',
   no_saved_yet: 'Brak zapisanych kont',
@@ -1277,6 +1295,7 @@ nl: {
   eps_loading: 'Afleveringen laden…', eps_error: 'Kon de afleveringen niet laden — controleer de verbinding',
   search_ph: 'Typ de naam van een kanaal, film of serie…',
   search_here: 'Zoek hier…',
+  orient_label: 'Schermoriëntatie', orient_auto: 'Auto', orient_landscape: 'Liggend', orient_portrait: 'Staand',
   search_prompt: 'Typ een woord om kanalen, films en series te doorzoeken',
   search_loading: 'Lijsten laden…', search_partial: 'Er wordt alleen in geladen secties gezocht — open „Alles” om de rest te laden', no_results: 'Geen resultaten',
   no_saved_yet: 'Nog geen accounts opgeslagen',
@@ -1344,6 +1363,7 @@ sv: {
   eps_loading: 'Laddar avsnitt…', eps_error: 'Kunde inte ladda avsnitten — kontrollera anslutningen',
   search_ph: 'Skriv namnet på en kanal, film eller serie…',
   search_here: 'Sök här…',
+  orient_label: 'Skärmorientering', orient_auto: 'Auto', orient_landscape: 'Liggande', orient_portrait: 'Stående',
   search_prompt: 'Skriv ett ord för att söka bland kanaler, filmer och serier',
   search_loading: 'Laddar listor…', search_partial: 'Söker bara i laddade avsnitt — öppna ”Alla” för att ladda resten', no_results: 'Inga träffar',
   no_saved_yet: 'Inga sparade konton ännu',
@@ -1412,6 +1432,7 @@ uk: {
   eps_loading: 'Завантаження серій…', eps_error: 'Не вдалося завантажити серії — перевірте з’єднання',
   search_ph: 'Введіть назву каналу, фільму або серіалу…',
   search_here: 'Шукати тут…',
+  orient_label: 'Орієнтація екрана', orient_auto: 'Авто', orient_landscape: 'Альбомна', orient_portrait: 'Книжкова',
   search_prompt: 'Введіть слово для пошуку каналів, фільмів і серіалів',
   search_loading: 'Завантаження списків…', search_partial: 'Пошук лише в завантажених розділах — відкрийте «Усе», щоб завантажити решту', no_results: 'Немає збігів',
   no_saved_yet: 'Ще немає збережених записів',
@@ -1479,6 +1500,7 @@ el: {
   eps_loading: 'Φόρτωση επεισοδίων…', eps_error: 'Δεν ήταν δυνατή η φόρτωση επεισοδίων — ελέγξτε τη σύνδεση',
   search_ph: 'Πληκτρολογήστε όνομα καναλιού, ταινίας ή σειράς…',
   search_here: 'Αναζήτηση εδώ…',
+  orient_label: 'Προσανατολισμός οθόνης', orient_auto: 'Αυτόματο', orient_landscape: 'Οριζόντιο', orient_portrait: 'Κατακόρυφο',
   search_prompt: 'Πληκτρολογήστε μια λέξη για αναζήτηση σε κανάλια, ταινίες και σειρές',
   search_loading: 'Φόρτωση λιστών…', search_partial: 'Η αναζήτηση καλύπτει μόνο τις φορτωμένες ενότητες — ανοίξτε «Όλα» για να φορτώσετε τις υπόλοιπες', no_results: 'Δεν υπάρχουν αποτελέσματα',
   no_saved_yet: 'Δεν υπάρχουν ακόμη αποθηκευμένοι λογαριασμοί',
@@ -1546,6 +1568,7 @@ ro: {
   eps_loading: 'Se încarcă episoadele…', eps_error: 'Episoadele nu au putut fi încărcate — verificați conexiunea',
   search_ph: 'Scrieți numele unui canal, film sau serial…',
   search_here: 'Caută aici…',
+  orient_label: 'Orientarea ecranului', orient_auto: 'Auto', orient_landscape: 'Peisaj', orient_portrait: 'Portret',
   search_prompt: 'Scrieți un cuvânt pentru a căuta în canale, filme și seriale',
   search_loading: 'Se încarcă listele…', search_partial: 'Căutarea acoperă doar secțiunile încărcate — deschideți „Toate” pentru restul', no_results: 'Niciun rezultat',
   no_saved_yet: 'Niciun cont salvat încă',
@@ -1613,6 +1636,7 @@ hu: {
   eps_loading: 'Epizódok betöltése…', eps_error: 'Az epizódok nem tölthetők be — ellenőrizze a kapcsolatot',
   search_ph: 'Írja be egy csatorna, film vagy sorozat nevét…',
   search_here: 'Keresés itt…',
+  orient_label: 'Képernyő tájolása', orient_auto: 'Auto', orient_landscape: 'Fekvő', orient_portrait: 'Álló',
   search_prompt: 'Írjon be egy szót a csatornák, filmek és sorozatok kereséséhez',
   search_loading: 'Listák betöltése…', search_partial: 'A keresés csak a betöltött részekre terjed ki — a többihez nyissa meg az „Összes” részt', no_results: 'Nincs találat',
   no_saved_yet: 'Még nincsenek mentett fiókok',
@@ -1680,6 +1704,7 @@ cs: {
   eps_loading: 'Načítání epizod…', eps_error: 'Epizody se nepodařilo načíst — zkontrolujte připojení',
   search_ph: 'Zadejte název kanálu, filmu nebo seriálu…',
   search_here: 'Hledat zde…',
+  orient_label: 'Orientace obrazovky', orient_auto: 'Auto', orient_landscape: 'Na šířku', orient_portrait: 'Na výšku',
   search_prompt: 'Zadejte slovo pro hledání v kanálech, filmech a seriálech',
   search_loading: 'Načítání seznamů…', search_partial: 'Hledá se jen v načtených částech — otevřete „Vše” pro načtení zbytku', no_results: 'Žádné výsledky',
   no_saved_yet: 'Zatím žádné uložené účty',
@@ -1748,6 +1773,7 @@ da: {
   eps_loading: 'Indlæser afsnit…', eps_error: 'Kunne ikke indlæse afsnittene — tjek forbindelsen',
   search_ph: 'Skriv navnet på en kanal, film eller serie…',
   search_here: 'Søg her…',
+  orient_label: 'Skærmretning', orient_auto: 'Auto', orient_landscape: 'Liggende', orient_portrait: 'Stående',
   search_prompt: 'Skriv et ord for at søge i kanaler, film og serier',
   search_loading: 'Indlæser lister…', search_partial: 'Der søges kun i de indlæste afsnit — åbn „Alle” for at indlæse resten', no_results: 'Ingen resultater',
   no_saved_yet: 'Ingen gemte konti endnu',
@@ -1815,6 +1841,7 @@ fi: {
   eps_loading: 'Ladataan jaksoja…', eps_error: 'Jaksoja ei voitu ladata — tarkista yhteys',
   search_ph: 'Kirjoita kanavan, elokuvan tai sarjan nimi…',
   search_here: 'Hae täältä…',
+  orient_label: 'Näytön suunta', orient_auto: 'Auto', orient_landscape: 'Vaaka', orient_portrait: 'Pysty',
   search_prompt: 'Kirjoita sana hakeaksesi kanavista, elokuvista ja sarjoista',
   search_loading: 'Ladataan listoja…', search_partial: 'Haku kattaa vain ladatut osiot — avaa ”Kaikki” ladataksesi loput', no_results: 'Ei tuloksia',
   no_saved_yet: 'Ei vielä tallennettuja tilejä',
@@ -1882,6 +1909,7 @@ he: {
   eps_loading: 'טוען פרקים…', eps_error: 'לא ניתן לטעון פרקים — בדקו את החיבור',
   search_ph: 'הקלידו שם של ערוץ, סרט או סדרה…',
   search_here: 'חפש כאן…',
+  orient_label: 'כיוון המסך', orient_auto: 'אוטומטי', orient_landscape: 'לרוחב', orient_portrait: 'לאורך',
   search_prompt: 'הקלידו מילה כדי לחפש בערוצים, בסרטים ובסדרות',
   search_loading: 'טוען רשימות…', search_partial: 'החיפוש מכסה רק את החלקים שנטענו — פתחו «הכול» כדי לטעון את השאר', no_results: 'אין תוצאות תואמות',
   no_saved_yet: 'אין עדיין חשבונות שמורים',
@@ -1949,6 +1977,7 @@ fa: {
   eps_loading: 'در حال بارگذاری قسمت‌ها…', eps_error: 'بارگذاری قسمت‌ها ممکن نشد — اتصال را بررسی کنید',
   search_ph: 'نام شبکه، فیلم یا سریال را بنویسید…',
   search_here: 'اینجا جستجو کنید…',
+  orient_label: 'جهت صفحه', orient_auto: 'خودکار', orient_landscape: 'افقی', orient_portrait: 'عمودی',
   search_prompt: 'واژه‌ای بنویسید تا در شبکه‌ها، فیلم‌ها و سریال‌ها جستجو شود',
   search_loading: 'در حال بارگذاری فهرست‌ها…', search_partial: 'جستجو فقط بخش‌های بارگذاری‌شده را پوشش می‌دهد — برای بقیه «همه» را باز کنید', no_results: 'نتیجه‌ای نیست',
   no_saved_yet: 'هنوز حسابی ذخیره نشده است',
@@ -2016,6 +2045,7 @@ bn: {
   eps_loading: 'পর্ব লোড হচ্ছে…', eps_error: 'পর্ব লোড করা যায়নি — সংযোগ যাচাই করুন',
   search_ph: 'চ্যানেল, সিনেমা বা সিরিজের নাম লিখুন…',
   search_here: 'এখানে খুঁজুন…',
+  orient_label: 'স্ক্রিনের দিক', orient_auto: 'অটো', orient_landscape: 'ল্যান্ডস্কেপ', orient_portrait: 'পোর্ট্রেট',
   search_prompt: 'চ্যানেল, সিনেমা ও সিরিজে খুঁজতে একটি শব্দ লিখুন',
   search_loading: 'তালিকা লোড হচ্ছে…', search_partial: 'খোঁজ শুধু লোড হওয়া অংশে হচ্ছে — বাকিটা লোড করতে «সব» খুলুন', no_results: 'কোনো ফলাফল নেই',
   no_saved_yet: 'এখনও কোনো অ্যাকাউন্ট সংরক্ষিত নেই',
@@ -2167,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.22';
+var APP_VERSION = '1.3.23';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -3009,15 +3039,33 @@ function detectTouchMode() {
    PORTRAIT -> width=device-width (the app lays out at the real
    device width under the html.touch portrait rules in style.css);
    LANDSCAPE -> width=1920 (the fitted TV canvas, exactly the
-   1.3.17/1.3.18 behavior). The orientation test uses the layout
-   viewport's own shape, which is invariant under the swap in
-   both orientations (portrait stays taller under either meta;
-   landscape stays wider), so the resize events the swap itself
-   fires settle immediately — no oscillation. Touch mode only:
-   on the TV/desktop this never runs and the meta is untouched. */
+   1.3.17/1.3.18 behavior).
+   v1.3.23 (item 1) ROOT-CAUSE FIX: the orientation test used to
+   read the LAYOUT viewport's own shape (innerWidth/innerHeight)
+   on the theory that it is invariant under the meta swap. In
+   the Android WebView that invariant does NOT hold: under a
+   width=1920 meta the layout height is the window's height, not
+   the aspect-preserved 4272px a standards engine computes, so
+   innerHeight < innerWidth in a portrait phone and every
+   re-check "confirmed" the landscape canvas — the meta stayed
+   stuck at width=1920 for the whole session and the accounts
+   screen painted as a slice of the TV canvas, crammed at the
+   top of the phone (the owner's portrait photo). The decision
+   now reads the PHYSICAL screen shape (window.screen), which
+   the meta can never contaminate — the same source the <head>
+   rewrite uses — and falls back to the layout shape only when
+   screen metrics are unavailable. Touch mode only: on the
+   TV/desktop this never runs and the meta is untouched. */
 function touchViewportContent() {
-  var portrait = false;
-  try { portrait = window.innerHeight >= window.innerWidth; } catch (e) {}
+  var portrait = null;
+  try {
+    if (window.screen && window.screen.width > 0 && window.screen.height > 0) {
+      portrait = window.screen.height >= window.screen.width;
+    }
+  } catch (e) {}
+  if (portrait === null) {
+    try { portrait = window.innerHeight >= window.innerWidth; } catch (e) { portrait = false; }
+  }
   return portrait ? 'width=device-width, initial-scale=1' : 'width=1920';
 }
 function applyTouchViewport() {
@@ -3028,6 +3076,34 @@ function applyTouchViewport() {
     var c = touchViewportContent();
     if (m.getAttribute('content') !== c) m.setAttribute('content', c);
   } catch (e) {}
+}
+/* v1.3.23 (item 2): SCREEN ORIENTATION LOCK — the owner's ask:
+   a Settings choice (touch mode only) that pins the Android
+   wrapper to auto / landscape / portrait instead of following
+   the phone. The web side only persists the choice and hands it
+   to the native bridge (window.WesalAndroid.setOrientation,
+   added by MainActivity); the wrapper persists it natively too
+   and applies it in onCreate, so the lock survives restarts
+   before the page even loads. Absent bridge (browser build,
+   webOS) every call is a silent no-op. */
+var ORIENT_KEY = 'wesaltv_orient';
+var ORIENTS = ['auto', 'landscape', 'portrait'];
+function getOrient() {
+  var v = 'auto';
+  try { v = localStorage.getItem(ORIENT_KEY) || 'auto'; } catch (e) {}
+  return ORIENTS.indexOf(v) >= 0 ? v : 'auto';
+}
+function applyOrientation() {
+  try {
+    if (window.WesalAndroid && typeof window.WesalAndroid.setOrientation === 'function') {
+      window.WesalAndroid.setOrientation(getOrient());
+    }
+  } catch (e) {}
+}
+function setOrient(v) {
+  if (ORIENTS.indexOf(v) < 0) return;
+  try { localStorage.setItem(ORIENT_KEY, v); } catch (e) {}
+  applyOrientation();
 }
 /* v1.3.17: touch-mode LIGHT focus for text fields — swap the
    visual focus only: no ensureVisible scroll, no pager/scrollbar
@@ -6124,6 +6200,10 @@ function renderSettingsMain() {
   var html = '';
   if (settingsSection === 'general') {
     html += setOptHtml('lang', t('language'), t('lang_value'));
+    /* v1.3.23 (item 2): the orientation lock exists only where a
+       phone can rotate — touch mode only, never rendered on the
+       TV (the row would do nothing there) */
+    if (touchMode) html += setOptHtml('orient', t('orient_label'), t('orient_' + getOrient()));
     html += '<div class="set-group">' + esc(t('sections_visibility')) + '</div>';
     html += setOptHtml('sec-sport', t('home_sport'), settings.sport ? t('vis_on') : t('vis_off'));
     html += setOptHtml('sec-movies', t('home_movies'), settings.movies ? t('vis_on') : t('vis_off'));
@@ -6180,6 +6260,12 @@ function onSettingsOptClick() {
   }
   switch (act) {
     case 'lang': openLangMenu(); break;
+    case 'orient': {
+      var oi = ORIENTS.indexOf(getOrient());
+      setOrient(ORIENTS[(oi + 1) % ORIENTS.length]);
+      renderSettingsMain(); refocusSettingsOpt(act);
+      break;
+    }
     case 'sec-sport': settings.sport = !settings.sport; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); refocusSettingsOpt(act); break;
     case 'sec-movies': settings.movies = !settings.movies; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); refocusSettingsOpt(act); break;
     case 'sec-series': settings.series = !settings.series; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); refocusSettingsOpt(act); break;
@@ -7855,7 +7941,17 @@ function init() {
     applyTouchViewport();
     window.addEventListener('orientationchange', applyTouchViewport, false);
     window.addEventListener('resize', applyTouchViewport, false);
+    /* v1.3.23 (item 1): the WebView does not guarantee a resize
+       after a cold start, and its first layout can land before
+       the window reaches its final size — re-check on pageshow
+       and once shortly after boot so a wrong first meta heals
+       itself instead of persisting for the whole session */
+    window.addEventListener('pageshow', applyTouchViewport, false);
+    setTimeout(applyTouchViewport, 600);
   }
+  /* v1.3.23 (item 2): hand the persisted orientation lock to the
+     Android wrapper (no-op everywhere else) */
+  applyOrientation();
   document.addEventListener('touchstart', function () {
     if (!touchMode && !isWebOS()) {
       touchMode = true;
@@ -7863,6 +7959,7 @@ function init() {
       applyTouchViewport();
       window.addEventListener('orientationchange', applyTouchViewport, false);
       window.addEventListener('resize', applyTouchViewport, false);
+      window.addEventListener('pageshow', applyTouchViewport, false);
     }
   }, false);
   video = $('video');
