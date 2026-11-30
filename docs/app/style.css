@@ -76,7 +76,6 @@ html[dir="ltr"] .pass-row .eye-btn { order: -1; }
 .brand span { color: #8b5cf6; }
 .brand-sm { font-size: 40px; font-weight: 800; white-space: nowrap; }
 .expiry { font-size: 24px; color: #9fb2d0; margin-inline-start: auto; white-space: nowrap; }
-.browse-status { font-size: 24px; color: #9fb2d0; margin-inline-start: auto; white-space: nowrap; }
 
 /* ---------- back button (visible, on every screen) ---------- */
 .back-btn {
@@ -288,7 +287,6 @@ html[dir="ltr"] .topbar .back-btn { left: 0; }
    «الشاشه ناصقه» photo. No fixed height here; #search-grid keeps its
    own height rule below. */
 .browse-grid { flex: 1 1 auto; height: auto; min-height: 0; min-width: 0; }
-.browse-hint { flex: 0 0 auto; text-align: center; padding-top: 8px; font-size: 20px; color: #7e90b5; }
 /* ---------- visible overlay scrollbars (v1.3.2) ----------
    The owner's standing demand: a scroll indicator he can actually
    SEE («فين شريط السحب بتاع التمرير»). Each scroll pane sits in a
@@ -300,7 +298,13 @@ html[dir="ltr"] .topbar .back-btn { left: 0; }
    or a click. Thumb top/height are set in % by refreshSb(). */
 .pane { position: relative; display: flex; min-height: 0; }
 .side-pane { flex: 0 0 300px; min-width: 0; }
-.grid-pane { flex: 1 1 auto; min-width: 0; }
+.grid-pane { flex: 1 1 auto; min-width: 0; flex-direction: column; }
+/* v1.3.8 (item 5): section tabs above the Favorites / Recently
+   Watched grids (الكل / مباشر / أفلام / مسلسلات) */
+.browse-tabs { display: none; }
+.browse-tabs.open { display: flex; flex: 0 0 auto; gap: 10px; flex-wrap: wrap; padding: 2px 4px 12px; }
+.btab { padding: 9px 26px; font-size: 23px; color: #cdd9ee; cursor: pointer; background: #141d31; border: 2px solid #2b3a5c; border-radius: 999px; }
+.btab.selected { background: #2563eb; color: #fff; border-color: transparent; }
 .ep-pane { flex: 1 1 auto; }
 /* v1.3.3 (addendum A): the bar is INTERACTIVE — a 22px hit strip
    (pointer-events:auto, grabbable with the magic-remote pointer)
@@ -390,7 +394,6 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
 }
 .tile.poster .thumb img { object-fit: cover; }
 .tile.chan .thumb img { object-fit: contain; }
-.tile .imgph { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #0d1526; }
 /* v1.3.3 (addendum K): the name tile — shown when an item has no
    poster, a placeholder-detected poster, or a poster that failed to
    load (.nt-on is set by the img onerror swap): the item's own name

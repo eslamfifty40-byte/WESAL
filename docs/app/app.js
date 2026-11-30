@@ -1676,7 +1676,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.7';
+var APP_VERSION = '1.3.8';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -1776,7 +1776,7 @@ function resetCatalog() {
   allLoaded: { live: false, movies: false, series: false } };
   seriesInfoCache = {};
 }
-var browse = { kind: 'live', catId: 'all', view: 'cat', pendingSport: false };
+var browse = { kind: 'live', catId: 'all', view: 'cat', pendingSport: false, secTab: null };
 var browseRestoreKey = null;     // focus identity saved when browse DOM is torn down
 /* v1.3.0: sorting was removed entirely at the owner's request — items
    always stay in the server's default order. */
@@ -1967,6 +1967,10 @@ function showScreen(id) {
       (SCREENS[i] === id ? ' active' : '');
   }
   activeScreen = id;
+  /* audit fix: dropping the tracked element without removing its
+     .focused class leaked a stale focus ring onto the hidden screen
+     at EVERY switch (two rings could show on return) */
+  if (focusedEl) focusedEl.classList.remove('focused');
   focusedEl = null;
   var target = lastFocus[id];
   /* a remembered element may have become invisible since (e.g. a home
@@ -3003,13 +3007,310 @@ function localizeCatNameEn(raw) {
   }
   return any ? out.join(' ') : raw;
 }
-function localizeCatName(name) {
+/* v1.3.8 (item 7): distributor branding is stripped from category
+   names BEFORE translation/display, in every UI language — on the
+   owner's Show Plus account categories arrive as «القرآن الكريم |
+   Show Plus» and the brand is not part of the category's name.
+   Split on the brand token, drop the empty/brand parts, and re-join
+   what remains with a single separator; dangling separators and
+   double spaces are cleaned. A name that is ONLY the brand falls
+   back to the original (never render an empty row). */
+function stripBrand(name) {
   var raw = String(name == null ? '' : name);
+  if (!/(show\s*plus|شاو بلاس)/i.test(raw)) return raw;
+  var parts = raw.split(/show\s*plus|شاو بلاس/i);
+  var kept = [];
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i].replace(/^[\s|\-–—:·•\/]+|[\s|\-–—:·•\/]+$/g, '').replace(/\s{2,}/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (p) kept.push(p);
+  }
+  if (!kept.length) return raw;
+  return kept.join(' | ');
+}
+function localizeCatName(name) {
+  var raw = stripBrand(String(name == null ? '' : name));
   if (lang === 'ar') return localizeCatNameAr(raw);
   if (lang === 'en') return localizeCatNameEn(raw);
   return raw;   /* fr/it/hi: category names stay as the server sent them */
 }
 /* === CAT-LOCALIZE END === */
+
+/* ---------------- known names (v1.3.8, items 8 + 12) ----------------
+   The owner's complaint: in the Arabic UI, Quran tiles show reciter
+   names in Latin («الشيوخ بالانجليزي ليه مع ان انا النسخة العربي»)
+   and Music tiles do the same for singers. A curated dictionary now
+   maps the famous names to Arabic — applied to ITEM names only,
+   only when the UI language is Arabic, and scoped: reciters inside
+   Quran categories, singers inside Music categories, stations
+   inside Radio categories, and famous channel names on Live items
+   whose names are predominantly Latin. Matching is normalized
+   (case, dots, extra spaces) and works on the whole title or on the
+   name contained in a longer title («Alafasy - Al Fatiha» keeps its
+   suffix). Stored snapshots keep the RAW server name — this is a
+   render-time transform, so favorites/history identity never moves. */
+function normName(s) {
+  return String(s == null ? '' : s).toLowerCase()
+    .replace(/[ً-ٰٟ]/g, '')
+    .replace(/\./g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+}
+function R(k, ar, v) { return [k, ar, v ? v.split('|') : []]; }
+function buildNameDict(list) {
+  var out = [];
+  for (var i = 0; i < list.length; i++) {
+    var k = list[i][0], ar = list[i][1];
+    var variants = [k].concat(list[i][2]);
+    var nks = [], alt = [];
+    for (var j = 0; j < variants.length; j++) {
+      nks.push(normName(variants[j]));
+      alt.push(variants[j]);
+    }
+    alt.sort(function (a, b) { return b.length - a.length; });
+    var pat = alt.map(function (v) {
+      return v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\s\-]+/g, '[\\s\\-\\.·\']+');
+    }).join('|');
+    out.push({
+      pk: normName(k), ar: ar, nks: nks,
+      exactOnly: normName(k).replace(/ /g, '').length <= 3,
+      maxLen: alt[0].length,
+      re: new RegExp('(^|[\\s\\-\\|–—:\\(\\[])(' + pat + ')(?=$|[\\s\\-\\|–—:\\)\\]])', 'i')
+    });
+  }
+  out.sort(function (a, b) { return b.maxLen - a.maxLen; });
+  return out;
+}
+function findNameEntry(name, dict) {
+  if (!name || !dict) return null;
+  var nn = normName(name), i, j;
+  for (i = 0; i < dict.length; i++)
+    for (j = 0; j < dict[i].nks.length; j++)
+      if (nn === dict[i].nks[j]) return dict[i];
+  for (i = 0; i < dict.length; i++) {
+    if (dict[i].exactOnly) continue;
+    if (dict[i].re.test(name)) return dict[i];
+  }
+  return null;
+}
+function applyNameDict(name, dict) {
+  var e = findNameEntry(name, dict);
+  if (!e) return null;
+  var nn = normName(name);
+  for (var j = 0; j < e.nks.length; j++) if (nn === e.nks[j]) return e.ar;
+  var m = e.re.exec(name);
+  if (!m) return e.ar;
+  var out = name.slice(0, m.index + m[1].length) + e.ar + name.slice(m.index + m[0].length);
+  out = out.replace(/\s*\|\s*\|/g, ' | ').replace(/\s{2,}/g, ' ')
+           .replace(/^[\s|\-–—:]+|[\s|\-–—:]+$/g, '');
+  return out || e.ar;
+}
+var DICT_RECITERS = buildNameDict([
+  R('Mishary Rashid Alafasy', 'مشاري راشد العفاسي', 'Mishary Alafasy|Mishary Rashid Al Afasy|Mishary Al Afasi|Alafasy|Al Afasi|Afasi'),
+  R('Abdul Basit Abdul Samad', 'عبد الباسط عبد الصمد', 'Abdul Basit Abdus Samad|Abdul Basit Abd El Samed|Abdel Baset Abdel Samad|Abdul Basit|Abdel Baset'),
+  R('Mohamed Siddiq El Minshawi', 'محمد صديق المنشاوي', 'Muhammad Siddiq Al Minshawi|Mohamed Siddiq Al Minshawi|Siddiq Al Minshawi|Siddiq El Minshawi|Al Minshawi|El Minshawi|Minshawi'),
+  R('Mahmoud Khalil Al Husary', 'محمود خليل الحصري', 'Mahmoud Khalil Al Hussary|Mahmoud Khalil Al Husari|Al Husary|Al Hussary|Husary|Hussary'),
+  R('Saad Al Ghamdi', 'سعد الغامدي', 'Saad El Ghamdi|Saad Al Ghamidi|Al Ghamdi'),
+  R('Abdul Rahman Al Sudais', 'عبد الرحمن السديس', 'Abdurrahman Al Sudais|Abdulrahman Al Sudais|Al Sudais|Sudais'),
+  R('Saud Al Shuraim', 'سعود الشريم', 'Saud Ash Shuraim|Saud Al Shuraym|Al Shuraim|Shuraim'),
+  R('Maher Al Muaiqly', 'ماهر المعيقلي', 'Maher Al Mueaqly|Maher Al Muayqali|Maher Al Meaqli|Al Muaiqly'),
+  R('Yasser Al Dosari', 'ياسر الدوسري', 'Yasir Al Dosari|Yasser Al Dossari|Yaser Al Dosari|Al Dosari'),
+  R('Abdullah Al Juhani', 'عبد الله الجهني', 'Abdullah Awad Al Juhani|Abdullah Al Juhany|Abdullah Awad Al Juhany|Al Juhani'),
+  R('Ali Al Hudhaify', 'علي الحذيفي', 'Ali Al Huthaify|Ali Al Hudhaifi|Al Hudhaify|Al Huthaify'),
+  R('Ibrahim Al Akhdar', 'إبراهيم الأخضر', 'Ibrahim Al Akhdhar|Ibrahim Al Akdar|Al Akhdar'),
+  R('Ahmed Al Ajmi', 'أحمد بن علي العجمي', 'Ahmad Al Ajmi|Ahmed Bin Ali Al Ajmi|Ahmad Bin Ali Al Ajmi|Al Ajmi'),
+  R('Abu Bakr Al Shatri', 'أبو بكر الشاطري', 'Abu Bakr Al Shatry|Al Shatri|Al Shatry'),
+  R('Hani Ar Rifai', 'هاني الرفاعي', 'Hani Al Rifai|Hany El Rifai|Hani El Rifai|Al Rifai'),
+  R('Mohammad Al Luhaidan', 'محمد اللحيدان', 'Mohammed Al Luhaidan|Muhammad Al Luhaidan|Mohamed Al Luhaidan|Al Luhaidan'),
+  R('Khalid Al Qahtani', 'خالد القحطاني', 'Khaled Al Qahtani|Khalid Al Qahtany|Al Qahtani'),
+  R('Nasser Al Qatami', 'ناصر القطامي', 'Nasser Al Qattami|Naser Al Qatami|Al Qatami'),
+  R('Mahmoud Ali Al Banna', 'محمود علي البنا', 'Mahmoud Ali El Banna|Mahmoud Ali Al Bana|Al Banna'),
+  R('Mustafa Ismail', 'مصطفى إسماعيل', 'Mostafa Ismail|Mustafa Ismael|Mostafa Ismael'),
+  R('Abdul Rahman Al Ossi', 'عبد الرحمن العوسي', 'Abdulrahman Al Ossi|Abdul Rahman Al Osay|Al Ossi'),
+  R('Bandar Baleela', 'بندر بليلة', 'Bandar Balila|Bandar Baleelah|Bandar Balilah'),
+  R('Raad Al Kurdi', 'رعد الكردي', 'Raad Muhammad Al Kurdi|Raad Mohammed Al Kurdi|Raad Kurdi|Al Kurdi'),
+  R('Fatih Seferagic', 'فاتح سفرجيك', ''),
+  R('Hazza Al Balushi', 'هزاع البلوشي', 'Hazza Al Baloushi|Hazzaa Al Balushi|Al Balushi'),
+  R('Omar Hisham', 'عمر هشام', 'Omar Hisham Al Arabi|Omar Hesham'),
+  R('Islam Sobhi', 'إسلام صبحي', 'Islam Sobhy|Islam Subhi'),
+  R('Sherif Mostafa', 'شريف مصطفى', 'Sharif Mostafa|Sherif Mustafa'),
+  R('Al Zain Mohammed', 'الزين محمد أحمد', 'Al Zain Mohammed Ahmed|Alzain Mohammed|Al Zain Mohamed|Al Zain'),
+  R('Abdul Aziz Al Zahrani', 'عبد العزيز الزهراني', 'Abdulaziz Al Zahrani|Abdul Aziz Al Zahrany|Al Zahrani'),
+  R('Mohammed Taha Al Junaid', 'محمد طه الجنيد', 'Mohamed Taha Al Junaid|Mohammed Taha|Mohamed Taha|Taha Al Junaid'),
+  R('Abdullah Basfar', 'عبد الله بصفر', 'Abdullah Basfar'),
+  R('Muhammad Jibreel', 'محمد جبريل', 'Mohammed Jibreel|Muhammad Jibril|Mohamed Jibreel'),
+  R('Abdul Muhsin Al Qasim', 'عبد المحسن القاسم', 'Abdulmohsen Al Qasim|Abdul Mohsen Al Qasim|Al Qasim'),
+  R('Salah Al Budair', 'صلاح البدير', 'Salah Budair|Salaah Al Budair'),
+  R('Tawfiq Al Sayegh', 'توفيق الصائغ', 'Tawfiq As Sayegh|Toufic Al Sayegh'),
+  R('Ziyad Patel', 'زياد باتيل', 'Ziyaad Patel'),
+  R('Salman Al Utaybi', 'سلمان العتيبي', 'Salman Al Otaibi|Salman Al Utaybi'),
+  R('Ahmed Naina', 'أحمد نعينع', 'Ahmed Nuaina|Ahmad Naina|Ahmed Neinaa'),
+  R('Mahmoud El Shahat', 'محمود الشحات', 'Mahmoud El Shahat Anwar|Mahmoud Al Shahat'),
+  R('Hassan Saleh', 'حسن صالح', 'Hassan Saleh')
+]);
+var DICT_SINGERS = buildNameDict([
+  R('Umm Kulthum', 'أم كلثوم', 'Umm Kulthoum|Om Kalthoum|Um Kulthum|Oum Kalthoum'),
+  R('Abdel Halim Hafez', 'عبد الحليم حافظ', 'Abdelhalim Hafez|Abdul Halim Hafez|Abdel Halim'),
+  R('Fairuz', 'فيروز', 'Fairouz|Fayrouz'),
+  R('Mohammed Abdel Wahab', 'محمد عبد الوهاب', 'Mohamed Abdel Wahab|Mohammed Abdelwahab|Mohamed Abdelwahab|Abdel Wahab'),
+  R('Warda Al Jazairia', 'وردة الجزائرية', 'Warda Al Jazaeria|Warda Al Jazairiya|Warda'),
+  R('Sabah', 'صباح', ''),
+  R('Abdel Aziz Mahmoud', 'عبد العزيز محمود', 'Abdelaziz Mahmoud|Abdul Aziz Mahmoud'),
+  R('Layla Mourad', 'ليلى مراد', 'Laila Mourad|Leila Mourad|Layla Morad'),
+  R('Asmahan', 'أسمهان', ''),
+  R('Farid Al Atrash', 'فريد الأطرش', 'Farid El Atrash'),
+  R('Najat Al Saghira', 'نجاة الصغيرة', 'Najat Al Saghirah|Nagat Al Saghira|Najat El Saghira'),
+  R('Shadia', 'شادية', 'Shadya'),
+  R('Fayza Ahmed', 'فايزة أحمد', 'Faiza Ahmed|Fayza Ahmad'),
+  R('Amr Diab', 'عمرو دياب', ''),
+  R('Tamer Hosny', 'تامر حسني', 'Tamer Hosni'),
+  R('Sherine', 'شيرين عبد الوهاب', 'Sherine Abdel Wahab|Sherine Abdelwahab'),
+  R('Angham', 'أنغام', ''),
+  R('Assala', 'أصالة', 'Asala Nasri|Assala Nasri|Asala'),
+  R('Nancy Ajram', 'نانسي عجرم', ''),
+  R('Elissa', 'إليسا', 'Elisa'),
+  R('Wael Kfoury', 'وائل كفوري', 'Wael Kfouri'),
+  R('George Wassouf', 'جورج وسوف', 'Georges Wassouf|George Wassof'),
+  R('Kazem Al Saher', 'كاظم الساهر', 'Kadim Al Sahir|Kazem El Saher|Kadim Al Saher'),
+  R('Majida El Roumi', 'ماجدة الرومي', 'Majida Al Roumi|Majida El Roumy'),
+  R('Melhem Zein', 'ملحم زين', 'Melhem Zain'),
+  R('Mohamed Hamaki', 'محمد حماقي', 'Mohammed Hamaki|Hamaki'),
+  R('Hussain Al Jassmi', 'حسين الجسمي', 'Hussein Al Jasmi|Hussain Al Jasmi')
+]);
+var DICT_RADIO = buildNameDict([
+  R('Nogoum FM', 'نجوم إف إم', 'Nogoum'),
+  R('Nile FM', 'نايل إف إم', ''),
+  R('Radio Masr', 'راديو مصر', ''),
+  R('Mega FM', 'ميجا إف إم', ''),
+  R('El Radio 9090', 'الراديو ٩٠٩٠', 'Radio 9090|9090 FM'),
+  R('On Sport FM', 'أون سبورت إف إم', 'ON Sport FM'),
+  R('DRN', 'دي آر إن', ''),
+  R('Radio Hits', 'راديو هيتس', 'Radio Hits 88.2'),
+  R('Mix FM', 'ميكس إف إم', ''),
+  R('Nagham FM', 'نغم إف إم', ''),
+  R('Shaabi FM', 'شعبي إف إم', 'Sh3by FM|Chaabi FM'),
+  R('Quran Radio', 'إذاعة القرآن الكريم', 'Quran Kareem Radio|Holy Quran Radio'),
+  R('BBC Arabic', 'بي بي سي عربي', 'BBC'),
+  R('Monte Carlo Doualiya', 'مونت كارلو الدولية', 'Monte Carlo'),
+  R('Sawt El Arab', 'صوت العرب', 'Sawt Al Arab')
+]);
+var DICT_CHANNELS = buildNameDict([
+  R('Al Fajr TV', 'تلفزيون الفجر', 'Al Fajr'),
+  R('Al Majd TV', 'تلفزيون المجد', 'Al Majd'),
+  R('Al Jazeera', 'الجزيرة', 'Aljazeera'),
+  R('Al Arabiya', 'العربية', 'Alarabiya'),
+  R('Al Hadath', 'الحدث', 'Alhadath'),
+  R('Al Nahar', 'النهار', 'Alnahar TV'),
+  R('CBC', 'سي بي سي', 'CBC Egypt'),
+  R('DMC', 'دي إم سي', 'DMC TV'),
+  R('ON TV', 'أون', 'ON E|On TV|ON'),
+  R('Sada El Balad', 'صدى البلد', 'Sada Al Balad'),
+  R('Al Kahera Wal Nas', 'القاهرة والناس', 'Al Qahera Wal Nas|Kahera Wal Nas'),
+  R('Extra News', 'إكسترا نيوز', 'CBC Extra News'),
+  R('Al Aoula', 'الأولى', 'Al Oula|Al Oula TV'),
+  R('Arryadia', 'الرياضية', 'Arriyadia'),
+  R('Al Magharibia', 'المغاربية', 'Al Maghribia'),
+  R('Al Nahar Laki', 'النهار لكي', ''),
+  R('Al Nahar Drama', 'النهار دراما', ''),
+  R('CBC Drama', 'سي بي سي دراما', ''),
+  R('DMC Drama', 'دي إم سي دراما', ''),
+  R('ON Drama', 'أون دراما', 'On Drama'),
+  R('Al Nahar Cinema', 'النهار سينما', ''),
+  R('Rotana Khalijiah', 'روتانا خليجية', 'Rotana Khalijia|Rotana Khalijiya'),
+  R('Rotana Masriya', 'روتانا مصرية', 'Rotana Masriya|Rotana Masria'),
+  R('Rotana Cinema', 'روتانا سينما', ''),
+  R('Rotana Classic', 'روتانا كلاسيك', 'Rotana Klassic'),
+  R('Spacetoon', 'سبيستون', 'Space Toon'),
+  R('Jeem TV', 'تلفزيون ج', 'Jeem'),
+  R('Baraem', 'براعم', 'Baraem TV'),
+  R('Al Erth Al Nabawi', 'الإرث النبوي', 'Al Irth Al Nabawi'),
+  R('Al Resalah', 'الرسالة', 'Al Resala|Al Risala'),
+  R('Iqraa', 'اقرأ', 'Iqra|Iqraa TV|Iqra TV'),
+  R('Al Majd Quran', 'المجد للقرآن', 'Al Majd Holy Quran'),
+  R('Al Majd Kids', 'المجد للأطفال', ''),
+  R('Mazzika', 'مزيكا', 'Mazika'),
+  R('Melody', 'ميلودي', 'Melody Hits'),
+  R('Mazzika Zoom', 'مزيكا زوم', 'Mazika Zoom'),
+  R('Al Mehwar', 'المحور', 'Al Mehwar TV|El Mehwar'),
+  R('Al Shams', 'الشمس', 'Al Shams TV'),
+  R('Al Hadath Al Youm', 'الحدث اليوم', 'Al Hadath Al Yom'),
+  R('Ten TV', 'تن', 'TeN|Ten'),
+  R('Al Ahram', 'الأهرام', 'Al Ahram TV'),
+  R('Nile Drama', 'نايل دراما', ''),
+  R('Nile Cinema', 'نايل سينما', ''),
+  R('Nile Comedy', 'نايل كوميدي', ''),
+  R('Nile Life', 'نايل لايف', ''),
+  R('Nile News', 'نايل أخبار', ''),
+  R('Nile Sport', 'نايل سبورت', 'Nile Sports'),
+  R('Maspero Zaman', 'ماسبيرو زمان', 'Maspiro Zaman'),
+  R('Al Kahera', 'القاهرة', 'Al Qahera|Al Kahira'),
+  R('Al Iskandariya', 'الإسكندرية', 'Al Eskandariya|Al Iskandaria')
+  /* Al Hayat deliberately absent (owner order). */
+]);
+function rawCatName(kind, catId) {
+  if (catId == null) return '';
+  var cats = kindCats(kind);
+  for (var i = 0; i < cats.length; i++)
+    if (String(cats[i].category_id) === String(catId)) return String(cats[i].category_name || '');
+  return '';
+}
+/* which name-group a category belongs to, from its RAW server name
+   (brand-stripped): Quran recitation, radio stations, or music */
+function catGroupOf(kind, catId) {
+  var nm = stripBrand(rawCatName(kind, catId)).toLowerCase();
+  if (!nm) return null;
+  if (/قرآن|قران|quran|koran|مصحف|مصاحف|تلاو/.test(nm)) return 'quran';
+  if (/راديو|اذاعة|إذاعة|radio|\bfm\b/.test(nm)) return 'radio';
+  if (/موسيق|أغان|اغان|طرب|music|songs|غناء/.test(nm)) return 'music';
+  return null;
+}
+function isMostlyLatin(s) {
+  var lat = 0, ar = 0;
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i);
+    if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) lat++;
+    else if (c >= 0x600 && c <= 0x6FF) ar++;
+  }
+  return lat >= 3 && lat > ar;
+}
+function localizeItemName(name, kind, catId) {
+  if (!name || lang !== 'ar') return name;
+  var grp = catGroupOf(kind, catId);
+  var out = null;
+  if (grp === 'quran') out = applyNameDict(name, DICT_RECITERS);
+  else if (grp === 'music') out = applyNameDict(name, DICT_SINGERS);
+  else if (grp === 'radio') out = applyNameDict(name, DICT_RADIO);
+  if (out) return out;
+  if (kind === 'live' && isMostlyLatin(name)) {
+    out = applyNameDict(name, DICT_CHANNELS);
+    if (out) return out;
+  }
+  return name;
+}
+/* v1.3.8 (item 11): bundled portrait for a dictionary person (Quran
+   reciters / Music singers) — used when the server tile image is
+   missing, broken, or a known-generic placeholder. The map is
+   portraits.js (window.WESAL_PORTRAITS), keyed by the SAME
+   normalized canonical name as the dictionary entries (entry.pk). */
+function portraitUrlFor(name, kind, catId) {
+  var grp = catGroupOf(kind, catId);
+  if (grp !== 'quran' && grp !== 'music') return '';
+  var e = findNameEntry(name, grp === 'quran' ? DICT_RECITERS : DICT_SINGERS);
+  if (!e) return '';
+  var map = window.WESAL_PORTRAITS;
+  return (map && map[e.pk]) ? map[e.pk] : '';
+}
+var GENERIC_ICON_RE = /(placeholder|no[-_]?image|noimage|no[-_]?poster|default[-_]?(img|image|logo|icon)|coming[-_]?soon|dummy)/i;
+/* tile image error chain (v1.3.8, items 9+11): server icon failed ->
+   bundled portrait if the tile carries one -> name tile */
+window.tileImgErr = function (el) {
+  var p = el.getAttribute('data-portrait');
+  if (p) {
+    el.removeAttribute('data-portrait');
+    el.onerror = function () { this.parentNode.classList.add('nt-on'); this.remove(); };
+    el.src = p;
+    return;
+  }
+  el.parentNode.classList.add('nt-on');
+  el.remove();
+};
 
 /* ---------------- browse (live / movies / series) — two-pane ----------------
    Colored top bar (chevron back + title + sort), a sidebar of views and
@@ -3037,16 +3338,19 @@ function itemIdOf(it, kind) { return kind === 'series' ? it.series_id : it.strea
 function focusKeyOf(el) {
   if (!el || !el.getAttribute) return null;
   if (el.classList.contains('side-row')) return 'side|' + el.getAttribute('data-view') + '|' + (el.getAttribute('data-cat') || '');
+  if (el.classList.contains('btab')) return 'tab|' + el.getAttribute('data-tab');
   if (el.classList.contains('tile')) return 'tile|' + el.getAttribute('data-kind') + '|' + el.getAttribute('data-id');
   return null;
 }
 function findByFocusKey(key) {
   if (!key) return null;
   var p = key.split('|');
-  var nodes = $('screen-browse').querySelectorAll('.side-row, .tile');
+  var nodes = $('screen-browse').querySelectorAll('.side-row, .tile, .btab');
   for (var i = 0; i < nodes.length; i++) {
     if (p[0] === 'side' && nodes[i].classList.contains('side-row') &&
         nodes[i].getAttribute('data-view') === p[1] && (nodes[i].getAttribute('data-cat') || '') === p[2]) return nodes[i];
+    if (p[0] === 'tab' && nodes[i].classList.contains('btab') &&
+        nodes[i].getAttribute('data-tab') === p[1]) return nodes[i];
     if (p[0] === 'tile' && nodes[i].classList.contains('tile') &&
         nodes[i].getAttribute('data-kind') === p[1] && nodes[i].getAttribute('data-id') === p[2]) return nodes[i];
   }
@@ -3063,15 +3367,50 @@ function sideRowHtml(view, catId, label, selected) {
   return '<div class="side-row focusable' + (selected ? ' selected' : '') + nameSizeClass(label) + '" data-view="' + view + '"' +
     (catId != null ? ' data-cat="' + esc(catId) + '"' : '') + '>' + esc(label) + '</div>';
 }
+/* v1.3.8 (item 5): which SECTION a stored favorite/history entry
+   belongs to. Entries recorded by playMedia carry their kind;
+   episodes count as Series. Pre-1.3.8 entries whose kind is missing
+   are inferred from the stored playback URL shape, defaulting to
+   Movies (the most common VOD case). */
+function classifySnap(sn) {
+  if (!sn) return 'movies';
+  if (sn.kind === 'live' || sn.kind === 'movies' || sn.kind === 'series') return sn.kind;
+  if (sn.kind === 'episode') return 'series';
+  var u = String(sn.url || '');
+  if (/\/series\//.test(u)) return 'series';
+  if (/\/movie\//.test(u)) return 'movies';
+  if (/\/live\//.test(u) || sn.type === 'hls') return 'live';
+  return 'movies';
+}
+function filterSnapsByTab(snaps) {
+  if (!browse.secTab || browse.secTab === 'all') return snaps;
+  return snaps.filter(function (sn) { return classifySnap(sn) === browse.secTab; });
+}
+function secTabHtml(tab, label) {
+  return '<div class="btab focusable' + (browse.secTab === tab ? ' selected' : '') +
+    '" data-tab="' + tab + '">' + esc(label) + '</div>';
+}
+function onSecTabClick() {
+  var tab = this.getAttribute('data-tab');
+  if (!tab) return;
+  if (tab === browse.secTab) { setFocus(this); return; }
+  browse.secTab = tab;
+  renderBrowse();
+  var tb = $('browse-tabs').querySelector('.btab[data-tab="' + tab + '"]');
+  if (tb) setFocus(tb);
+}
+
 function renderBrowse() {
   domGen++;
   var data = browseData();
   var sideEl = $('browse-side');
   var gridEl = $('browse-grid');
+  var tabsEl = $('browse-tabs');
   var prevFocus = focusedEl;
   if (!cache.loaded) {
     delete pagers['browse-grid'];
     sideEl.innerHTML = ''; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('loading')) + '</div>';
+    if (tabsEl) { tabsEl.className = 'browse-tabs'; tabsEl.innerHTML = ''; }
     return;
   }
   var fk = browseRestoreKey || ((activeScreen === 'screen-browse') ? focusKeyOf(prevFocus) : null);
@@ -3124,6 +3463,25 @@ function renderBrowse() {
   var rows = sideEl.querySelectorAll('.side-row');
   for (var j = 0; j < rows.length; j++) rows[j].addEventListener('click', onSideRowClick);
 
+  /* v1.3.8 (item 5): Favorites / Recently Watched are separated BY
+     SECTION — section tabs (الكل / مباشر / أفلام / مسلسلات) above
+     the grid, so a live channel never surfaces inside Movies again
+     (the owner's exact complaint). Entering either view lands on
+     the CURRENT section's tab; «الكل» is one click away. This
+     supersedes both the 1.3.2 hard section filter on Favorites and
+     the 1.3.3 show-everything history. */
+  if (v === 'favs' || v === 'history') {
+    if (!browse.secTab) browse.secTab = browse.kind;
+    tabsEl.className = 'browse-tabs open';
+    tabsEl.innerHTML = secTabHtml('all', t('side_all')) + secTabHtml('live', t('home_live')) +
+      secTabHtml('movies', t('home_movies')) + secTabHtml('series', t('home_series'));
+    var tbs = tabsEl.querySelectorAll('.btab');
+    for (var tbi = 0; tbi < tbs.length; tbi++) tbs[tbi].addEventListener('click', onSecTabClick);
+  } else {
+    tabsEl.className = 'browse-tabs';
+    tabsEl.innerHTML = '';
+  }
+
   if (cache.loadError && v !== 'favs' && v !== 'history' && !data.items.length) {
     /* the catalog fetch failed: a VISIBLE error + retry, never a
        silent empty grid (v1.3.1 hardening) */
@@ -3131,16 +3489,16 @@ function renderBrowse() {
     gridEl.innerHTML = gridErrorHtml();
     wireGridRetry(gridEl);
   } else if (v === 'favs') {
-    var favs = storeList(FAVS_KEY).filter(function (sn) { return sn.kind === browse.kind; });
+    /* v1.3.8 (item 5): filtered by the section tab above — default
+       tab is the current section, «الكل» shows everything */
+    var favs = filterSnapsByTab(storeList(FAVS_KEY));
     renderSnapTiles(gridEl, favs, 'favs');
     restoreGridState(gridEl, favs);
   } else if (v === 'history') {
-    /* v1.3.3 (addendum #7): Recently Watched renders EVERYTHING the
-       account watched lately, newest first — the old per-section
-       kind filter (live section -> live only, series section ->
-       episodes only) made the view look empty whenever the recent
-       plays were of another type, which is what the owner reported */
-    var histItems = storeList(HIST_KEY);
+    /* v1.3.8 (item 5): same tab rule for Recently Watched — the
+       owner's «المشاهدة الاخيرة في مباشر جايب لي فيلم»: Live
+       history lives under the Live tab only, never inside Movies */
+    var histItems = filterSnapsByTab(storeList(HIST_KEY));
     renderSnapTiles(gridEl, histItems, 'history');
     restoreGridState(gridEl, histItems);
   } else if (v === 'latest') {
@@ -3194,6 +3552,9 @@ function onSideRowClick() {
   if (view === 'search') { openSearch(); return; }
   saveGridState($('browse-grid'));   /* remember where this grid was left */
   browse.view = view;
+  /* v1.3.8 (item 5): entering Favorites / Recently Watched lands on
+     the CURRENT section's tab every time */
+  if (view === 'favs' || view === 'history') browse.secTab = browse.kind;
   if (view === 'cat') browse.catId = this.getAttribute('data-cat');
   renderBrowse();
 }
@@ -3208,24 +3569,43 @@ var X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7 L17 17 M1
 function heartHtml(kind, id) {
   return '<div class="fav-heart focusable' + (isFav(kind, id) ? ' on' : '') + '" data-heart="1">' + HEART_SVG + '</div>';
 }
+/* v1.3.8 (items 9+11): ONE thumb renderer for every tile surface —
+   the fallback chain is: the server's image (unless its URL is a
+   known-generic placeholder) -> the bundled portrait when the item
+   is a dictionary person in a Quran/Music category -> the name
+   tile. A server image that FAILS mid-load walks the same chain via
+   window.tileImgErr. v1.3.5's rule stands: a real server icon is
+   always attempted first, shared URL or not. */
+function tileThumbHtml(rawImg, rawName, dispName, kind, catId) {
+  var pUrl = kind === 'episode' ? '' : portraitUrlFor(rawName, kind, catId);
+  var img = rawImg || '';
+  if (img && GENERIC_ICON_RE.test(img)) img = '';
+  if (img) {
+    return '<img src="' + esc(img) + '" alt=""' +
+      (pUrl ? ' data-portrait="' + esc(pUrl) + '" onerror="tileImgErr(this)"'
+            : ' onerror="this.parentNode.classList.add(\'nt-on\');this.remove();"') + '>';
+  }
+  if (pUrl) {
+    return '<img src="' + esc(pUrl) + '" alt="" onerror="this.parentNode.classList.add(\'nt-on\');this.remove();">';
+  }
+  return '<div class="nt-name' + nameSizeClass(dispName) + '">' + esc(dispName) + '</div>';
+}
 function tileHtml(it, kind) {
   var isSeries = kind === 'series';
   var rawImg = isSeries ? it.cover : it.stream_icon;
-  /* v1.3.5: ALWAYS render the icon the server sent (no shared-URL
-     suppression); the name tile is only the fallback for a missing
-     icon or one that fails to load (see the img onerror below) */
-  var img = rawImg ? rawImg : '';
   var id = isSeries ? it.series_id : it.stream_id;
+  /* v1.3.8 (items 8+12): the DISPLAYED name is localized (reciters /
+     singers / stations / famous channels in the Arabic UI); the
+     stored identity (snapshots, hearts) keeps the raw server name */
+  var dispName = localizeItemName(it.name, kind, it.category_id);
   var poster = kind !== 'live';
   var badge = kind === 'live' ? '' : '<div class="type-badge">' + (isSeries ? t('type_series') : t('type_movie')) + '</div>';
-  var thumb = img
-    ? '<img src="' + esc(img) + '" alt="" onerror="this.parentNode.classList.add(\'nt-on\');this.remove();">'
-    : '<div class="nt-name' + nameSizeClass(it.name) + '">' + esc(it.name) + '</div>';
   return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') +
     '" data-kind="' + kind + '" data-id="' + esc(id) + '">' + badge +
-    '<div class="thumb" data-nm="' + esc(it.name) + '">' + thumb + '</div>' +
+    '<div class="thumb" data-nm="' + esc(dispName) + '">' +
+    tileThumbHtml(rawImg, it.name, dispName, kind, it.category_id) + '</div>' +
     heartHtml(kind, id) +
-    '<div class="tname' + nameSizeClass(it.name) + '">' + esc(it.name) + '</div></div>';
+    '<div class="tname' + nameSizeClass(dispName) + '">' + esc(dispName) + '</div></div>';
 }
 /* tiles rendered from favorite/history snapshots (item may be an episode,
    which is not part of the catalog arrays — it carries its own play URL) */
@@ -3237,15 +3617,18 @@ function tileSnapHtml(snap, mode) {
   var badge = (snap.kind === 'live' || mode === 'history') ? '' :
     '<div class="type-badge">' + (snap.kind === 'series' ? t('type_series') : (snap.kind === 'episode' ? t('type_episode') : t('type_movie'))) + '</div>';
   var xHtml = mode === 'history' ? '<div class="tile-x focusable" data-x="1">' + X_SVG + '</div>' : '';
+  /* v1.3.8: same display localization + thumb chain as catalog
+     tiles (episode snapshots keep their composite series—episode
+     name untouched); snap.cat (recorded since 1.3.8) supplies the
+     category context, older snapshots simply skip the group rules */
+  var dispName = snap.kind === 'episode' ? snap.name : localizeItemName(snap.name, snap.kind, snap.cat);
   return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') +
     '" data-kind="' + snap.kind + '" data-id="' + esc(snap.id) + '" data-title="' + esc(snap.name) + '"' +
     (snap.url ? ' data-url="' + esc(snap.url) + '" data-type="' + esc(snap.type || 'mp4') + '"' : '') + '>' + badge +
-    '<div class="thumb" data-nm="' + esc(snap.name) + '">' +
-    (snap.logo
-      ? '<img src="' + esc(snap.logo) + '" alt="" onerror="this.parentNode.classList.add(\'nt-on\');this.remove();">'
-      : '<div class="nt-name' + nameSizeClass(snap.name) + '">' + esc(snap.name) + '</div>') + '</div>' +
+    '<div class="thumb" data-nm="' + esc(dispName) + '">' +
+    tileThumbHtml(snap.logo, snap.name, dispName, snap.kind, snap.cat) + '</div>' +
     heartHtml(snap.kind, snap.id) + xHtml +
-    '<div class="tname' + nameSizeClass(snap.name) + '">' + esc(snap.name) + '</div></div>';
+    '<div class="tname' + nameSizeClass(dispName) + '">' + esc(dispName) + '</div></div>';
 }
 /* ---------------- batched tile rendering (the v1.2.4 core fix) ----------------
    A section on the owner's test server holds THOUSANDS of items; v1.2.3
@@ -3628,7 +4011,11 @@ function snapshotFromTile(el) {
   var it = findItem(kind, id);
   if (it) {
     return { kind: kind, id: String(id), name: it.name,
-             logo: (kind === 'series' ? it.cover : it.stream_icon) || '' };
+             logo: (kind === 'series' ? it.cover : it.stream_icon) || '',
+             /* v1.3.8: the item's category id rides along so the
+                name dictionary + portrait pack can apply their
+                category-scoped rules on fav/history tiles too */
+             cat: it.category_id != null ? it.category_id : null };
   }
   var url = el.getAttribute('data-url');
   if (url) {
@@ -3651,6 +4038,7 @@ function epSnapFromRow(row) {
   return { kind: 'episode', id: String(row.getAttribute('data-epid')),
     name: (currentSeries ? currentSeries.name + ' — ' : '') + (row.getAttribute('data-title') || ''),
     logo: currentSeries ? (currentSeries.cover || '') : '',
+    cat: currentSeries && currentSeries.category_id != null ? currentSeries.category_id : null,
     url: seriesUrl(row.getAttribute('data-epid'), row.getAttribute('data-ext')), type: 'mp4' };
 }
 /* every visible heart for one item flips together, instantly */
@@ -3945,6 +4333,7 @@ function onEpisodeClick() {
     hist: { kind: 'episode', id: String(epid),
             name: (currentSeries ? currentSeries.name + ' — ' : '') + title,
             logo: currentSeries ? (currentSeries.cover || '') : '',
+            cat: currentSeries && currentSeries.category_id != null ? currentSeries.category_id : null,
             url: url, type: 'mp4' }
   });
 }
@@ -4041,7 +4430,11 @@ function onSettingsSectionClick() {
   settingsSection = this.getAttribute('data-sec');
   if (settingsSection !== 'account') settingsShown = false;   /* leaving the section re-masks */
   renderSettings();
-  setFocus(this);
+  /* audit fix: `this` was destroyed by the re-render — focus the
+     replacement selected row (the onSecTabClick pattern); focusing
+     the detached row stripped the ring from its replacement */
+  var selRow = $('set-side').querySelector('.side-row.selected');
+  if (selRow) setFocus(selRow);
 }
 function setOptHtml(act, label, val, danger) {
   return '<div class="set-opt focusable' + (danger ? ' danger-row' : '') + '" data-act="' + act + '">' +
@@ -4053,6 +4446,9 @@ function setInfoHtml(key, val, ltr) {
     '<span class="set-val"' + (ltr ? ' dir="ltr"' : '') + '>' + esc(val) + '</span></div>';
 }
 function renderSettingsMain() {
+  domGen++;   /* audit fix: this rebuilds focusables — the geometry
+                 cache must not serve the destroyed rows (the toggle
+                 paths call this directly, without renderSettings) */
   var main = $('set-main');
   var html = '';
   if (settingsSection === 'general') {
@@ -4097,6 +4493,13 @@ function renderSettingsValues() {
   p.textContent = settingsShown ? session.password : '••••••••';
   if (tg) tg.textContent = settingsShown ? t('hide_data') : t('show_data');
 }
+/* audit fix: a settings toggle re-renders #set-main, destroying the
+   clicked row — focus its replacement (same data-act), never the
+   detached node (the onSecTabClick pattern) */
+function refocusSettingsOpt(act) {
+  var row = $('set-main').querySelector('.set-opt[data-act="' + act + '"]');
+  if (row) setFocus(row);
+}
 function onSettingsOptClick() {
   var act = this.getAttribute('data-act');
   if (this.id === 'toggle-creds' || act === 'toggle-creds') {
@@ -4106,15 +4509,15 @@ function onSettingsOptClick() {
   }
   switch (act) {
     case 'lang': openLangMenu(); break;
-    case 'sec-sport': settings.sport = !settings.sport; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); setFocus(this); break;
-    case 'sec-movies': settings.movies = !settings.movies; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); setFocus(this); break;
-    case 'sec-series': settings.series = !settings.series; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); setFocus(this); break;
+    case 'sec-sport': settings.sport = !settings.sport; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); refocusSettingsOpt(act); break;
+    case 'sec-movies': settings.movies = !settings.movies; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); refocusSettingsOpt(act); break;
+    case 'sec-series': settings.series = !settings.series; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); refocusSettingsOpt(act); break;
     case 'skip':
       settings.skip = settings.skip === 10 ? 30 : (settings.skip === 30 ? 60 : 10);
-      saveSettingsObj(); renderSettingsMain(); setFocus(this);
+      saveSettingsObj(); renderSettingsMain(); refocusSettingsOpt(act);
       break;
-    case 'resume': settings.resume = !settings.resume; saveSettingsObj(); renderSettingsMain(); setFocus(this); break;
-    case 'history': settings.history = !settings.history; saveSettingsObj(); renderSettingsMain(); setFocus(this); break;
+    case 'resume': settings.resume = !settings.resume; saveSettingsObj(); renderSettingsMain(); refocusSettingsOpt(act); break;
+    case 'history': settings.history = !settings.history; saveSettingsObj(); renderSettingsMain(); refocusSettingsOpt(act); break;
     case 'clear-history':
       openConfirm(t('confirm_clear_history'), function () {
         try { localStorage.removeItem(HIST_KEY); } catch (e) {}
@@ -4313,6 +4716,16 @@ var resumeTarget = 0, resumeDone = true, lastResumeSave = 0, resumeNoted = false
    native->hls.js pipeline switch; the switch is attempted at most
    once per item, and a delayed re-check re-asserts rate+audio */
 var pendingSpeedSeek = 0, speedHlsSwitchDone = false, speedRecheckTimer = null;
+/* v1.3.8 (item 2): the same one-shot pipeline switch, engaged from
+   the brightness control instead of the speed control */
+var brightHlsSwitchDone = false;
+/* v1.3.8 (items 1+2): an in-flight native->hls.js TRIAL — for .ts
+   streams playerCtx.url is swapped to .m3u8 for the trial and the
+   original is restored if the trial is rejected or fails */
+var hlsTrial = null, speedTrialTimer = null;
+/* v1.3.8 (item 10): USER-initiated pause state — while set, every
+   watchdog and overlay defers to the frozen frame */
+var userPaused = false, pauseStartedAt = 0, liveResumeTimer = null;
 function isLiveCtx() { return playerCtx && (playerCtx.type === 'hls' || playerCtx.live === true); }
 function showPlayerBar() {
   var bar = $('player-bar');
@@ -4413,14 +4826,35 @@ function updateProgress() {
 function togglePlay() {
   if (!playerCtx) return;
   if (video.paused) {
+    userPaused = false;
+    if (liveResumeTimer) { clearTimeout(liveResumeTimer); liveResumeTimer = null; }
     if (isLiveCtx()) {
-      /* rejoin the live edge: restart the stream instead of resuming
-         a stale buffer */
-      startPlayback(playerMode);
+      /* v1.3.8 (item 10): LIVE resume semantics — a SHORT pause
+         (<=10s, buffer still valid) resumes IN PLACE; a longer one
+         reloads at the live edge. 1.3.7 reloaded on EVERY resume,
+         and the stall watchdog fired DURING the pause (see
+         watchdogTick) and corrupted the state the resume landed
+         in — the owner's «تعذر التشغيل» after pressing play on a
+         paused live channel. The safety timer below catches an
+         in-place resume that silently fails to restart. */
+      var pausedFor = pauseStartedAt ? (Date.now() - pauseStartedAt) : 999999;
+      if (pausedFor <= 10000 && video.readyState >= 2 && video.videoWidth > 0) {
+        var p = video.play(); if (p && p.catch) p.catch(function () {});
+        liveResumeTimer = setTimeout(function () {
+          liveResumeTimer = null;
+          if (playerCtx && !userPaused && video.paused) startPlayback(playerMode);
+        }, 3500);
+      } else {
+        startPlayback(playerMode);      /* fresh live edge */
+      }
     } else {
-      var p = video.play(); if (p && p.catch) p.catch(function () {});
+      var p2 = video.play(); if (p2 && p2.catch) p2.catch(function () {});
     }
   } else {
+    /* v1.3.8 (item 10): mark the USER pause — from here the
+       watchdog and every overlay stand down (watchdogTick) */
+    userPaused = true;
+    pauseStartedAt = Date.now();
     saveResumeNow();
     video.pause();
   }
@@ -4472,32 +4906,92 @@ function seekFromTrackEvent(ev) {
 }
 function cycleSpeed() {
   speedIdx = (speedIdx + 1) % SPEEDS.length;
-  /* v1.3.7 (item 3): the PRIMARY fix for speed-kills-audio — when
-     the current playback fell back to the NATIVE pipeline on an
-     .m3u8 stream (the watchdog switch, or no hls.js at first try),
-     a speed != 1x moves playback onto the hls.js/MSE pipeline,
-     where the rate applies to audio+video together and the sound
-     survives sped up. Raw .ts streams cannot switch (hls.js has
-     nothing to demux there) — they keep the rate + the unmute /
-     volume re-asserts in applySpeed. Once per item, so a stream
-     hls.js genuinely cannot play is not bounced back and forth. */
-  if (SPEEDS[speedIdx] !== 1 && playerMode === 'native' && playerCtx &&
-      !speedHlsSwitchDone && window.Hls && Hls.isSupported() &&
-      /\.m3u8($|\?)/i.test(playerCtx.url || '') && !/\.ts($|\?)/i.test(playerCtx.url || '')) {
-    speedHlsSwitchDone = true;
-    var v = activeVideo();
-    pendingSpeedSeek = (!isLiveCtx() && v) ? (v.currentTime || 0) : 0;
-    startPlayback('hls');      /* startPlayback re-applies the speed */
-    showPlayerBar();
-    return;
+  /* v1.3.7 (item 3) + v1.3.8 (item 1): a rate != 1x on the NATIVE
+     pipeline moves playback onto hls.js/MSE, where the rate applies
+     to audio+video together — the webOS native pipeline drops the
+     audio at ANY rate != 1 (the owner's «السرعة بتجري كويس بس مفيش
+     صوت خالص»). 1.3.7 covered native .m3u8 only; his TV still lost
+     ALL sound on the remaining native paths, above all LIVE .ts
+     streams — 1.3.8 routes those through the .m3u8 trial in
+     tryHlsSwitch. Direct media files (.mp4/.mkv) have no hls.js
+     route: they keep the rate plus the unmute/volume re-asserts in
+     applySpeed. */
+  if (SPEEDS[speedIdx] !== 1 && playerMode === 'native' && playerCtx) {
+    if (tryHlsSwitch('speed')) { showPlayerBar(); return; }
   }
   applySpeed();
   showPlayerBar();
+}
+/* v1.3.8 (items 1+2): ONE pipeline-switch mechanism, two triggers —
+   'speed' (rate != 1 must keep its audio) and 'brightness' (the CSS
+   filter only reaches composited hls.js/MSE video, never the webOS
+   hardware plane the native pipeline renders on). Native .m3u8
+   switches directly; a native .ts URL is TRIALED as .m3u8 (Xtream
+   servers answer the same path in both forms) with the original
+   kept in hlsTrial for restore. One attempt per trigger per item. */
+function tryHlsSwitch(reason) {
+  if (!playerCtx || playerMode !== 'native') return false;
+  if (!window.Hls || !Hls.isSupported()) return false;
+  if (reason === 'speed' && speedHlsSwitchDone) return false;
+  if (reason === 'brightness' && brightHlsSwitchDone) return false;
+  var url = playerCtx.url || '';
+  var isTs = /\.ts($|\?)/i.test(url);
+  var isM3u8 = !isTs && /\.m3u8($|\?)/i.test(url);
+  if (!isTs && !isM3u8) return false;
+  if (reason === 'speed') speedHlsSwitchDone = true; else brightHlsSwitchDone = true;
+  var v = activeVideo();
+  pendingSpeedSeek = (!isLiveCtx() && v) ? (v.currentTime || 0) : 0;
+  hlsTrial = { origUrl: url, reason: reason, ts: isTs, deferrals: 0 };
+  if (isTs) playerCtx.url = url.replace(/\.ts($|\?)/i, '.m3u8$1');
+  startPlayback('hls');
+  if (reason === 'speed' && isTs) {
+    if (speedTrialTimer) clearTimeout(speedTrialTimer);
+    speedTrialTimer = setTimeout(evalSpeedTrial, 6000);
+  }
+  return true;
+}
+/* v1.3.8 (item 1): a SPEED trial on a swapped .ts URL is kept ONLY
+   if the hls.js pipeline is actually playing WITH an audio track
+   (hls.audioTracks, or audio bytes decoded as the fallback probe).
+   Otherwise: back to the original native stream at 1x, position
+   preserved — a fast SILENT stream is exactly what the owner
+   hates; normal speed with sound beats it. Also re-checked early
+   from the 'playing' handler so a good swap settles fast. */
+function evalSpeedTrial() {
+  if (speedTrialTimer) { clearTimeout(speedTrialTimer); speedTrialTimer = null; }
+  if (!hlsTrial || hlsTrial.reason !== 'speed' || !hlsTrial.ts || !playerCtx) return;
+  if (SPEEDS[speedIdx] === 1) { hlsTrial = null; return; }  /* he cycled back to 1x */
+  if (userPaused) {   /* judge nothing while frozen; defer once, then accept as-is */
+    if ((hlsTrial.deferrals || 0) < 1) {
+      hlsTrial.deferrals = (hlsTrial.deferrals || 0) + 1;
+      speedTrialTimer = setTimeout(evalSpeedTrial, 5000);
+    } else hlsTrial = null;
+    return;
+  }
+  var v = activeVideo();
+  var hasAudio = false;
+  try { if (hls && hls.audioTracks && hls.audioTracks.length > 0) hasAudio = true; } catch (e) {}
+  if (!hasAudio && v) { try { if (v.webkitAudioDecodedByteCount > 0) hasAudio = true; } catch (e) {} }
+  var playing = !!(v && !v.paused && v.readyState >= 2 && playerMode === 'hls');
+  if (playing && hasAudio) { hlsTrial = null; applySpeed(); return; }
+  var pos = (!isLiveCtx() && v) ? (v.currentTime || 0) : 0;
+  playerCtx.url = hlsTrial.origUrl;
+  hlsTrial = null;
+  speedIdx = 2;
+  pendingSpeedSeek = pos;
+  startPlayback('native');
+  updateSpeedLabel();
 }
 /* ---------- slider popup (volume / brightness) ---------- */
 var popupMode = null;                   /* null | 'vol' | 'bright' */
 var popupReturnFocus = null;
 function openPopup(mode, opener) {
+  /* v1.3.8 (item 2): ENGAGING the brightness control on the native
+     pipeline first moves playback to hls.js — the CSS brightness
+     filter can only reach composited (MSE) video, never the webOS
+     hardware plane; the luna attempt in applyFilters stays as a
+     second layer. Position is preserved by the switch. */
+  if (mode === 'bright') tryHlsSwitch('brightness');
   /* v1.3.5: the return focus is the bar button that opened the popup
      (the click handlers pass it explicitly), so closing always lands
      back on that button — never on a stale element */
@@ -4589,6 +5083,10 @@ function showValueBubble(mode) {
    the value (owner: «ما بتزودش وما بيتعليش»). OK still opens the
    popup; the popup remains the fine-control surface. */
 function adjustBarValue(mode, delta) {
+  /* v1.3.8 (item 2): adjusting brightness directly on the bar (the
+     1.3.6 Left/Right path) engages the same pipeline switch as
+     opening the popup */
+  if (mode === 'bright') tryHlsSwitch('brightness');
   adjustValue(mode, delta);
   showValueBubble(mode);
   showPlayerBar();
@@ -4622,7 +5120,22 @@ function playMedia(ctx) {
       var um = /\/(\d+)\.(m3u8|ts)(\?|$)/.exec(ctx.url || '');
       if (um) { hk = 'live'; hid = um[1]; }
     }
-    if (hk && hid) ctx.hist = { kind: hk, id: String(hid), name: ctx.title, logo: '' };
+    if (hk && hid) {
+      ctx.hist = { kind: hk, id: String(hid), name: ctx.title, logo: '' };
+      /* v1.3.8 (item 9): this defensive fallback used to hard-code an
+         EMPTY logo, so any play that reached it produced a Recently
+         Watched name tile even though the server had sent an icon.
+         Fill the logo (and category) from the catalog item when the
+         item is known — the choke-point path above already does. */
+      var fit = hk === 'episode' ? null : findItem(hk, hid);
+      if (fit) {
+        ctx.hist.logo = (hk === 'series' ? fit.cover : fit.stream_icon) || '';
+        if (fit.category_id != null) ctx.hist.cat = fit.category_id;
+      } else if (hk === 'episode' && currentSeries) {
+        ctx.hist.logo = currentSeries.cover || '';
+        if (currentSeries.category_id != null) ctx.hist.cat = currentSeries.category_id;
+      }
+    }
   }
   recordHistory(ctx.hist);            /* المشاهدة الأخيرة — most recent first */
   playerCtx = ctx;
@@ -4634,6 +5147,11 @@ function playMedia(ctx) {
      and a position inside the last ~5% counts as finished */
   resumeTarget = 0; resumeDone = true; resumeNoted = false; lastResumeSave = 0;
   pendingSpeedSeek = 0; speedHlsSwitchDone = false;
+  /* v1.3.8: per-item reset of the trial/pause machinery */
+  brightHlsSwitchDone = false; hlsTrial = null;
+  if (speedTrialTimer) { clearTimeout(speedTrialTimer); speedTrialTimer = null; }
+  userPaused = false; pauseStartedAt = 0;
+  if (liveResumeTimer) { clearTimeout(liveResumeTimer); liveResumeTimer = null; }
   if (speedRecheckTimer) { clearTimeout(speedRecheckTimer); speedRecheckTimer = null; }
   if (ctx.resumeKey && settings.resume) {
     var e = resumeEntry(ctx.resumeKey);
@@ -4698,7 +5216,8 @@ function startPlayback(mode) {
     hls.loadSource(playerCtx.url);
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, function () {
-      var p = video.play(); if (p && p.catch) p.catch(function () {});
+      /* v1.3.8 (item 10): never auto-play over a user pause */
+      if (!userPaused) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
     });
     hls.on(Hls.Events.ERROR, function (event, data) {
       if (!data || !data.fatal) return;
@@ -4713,22 +5232,37 @@ function startPlayback(mode) {
   } else {
     playerMode = 'native';
     video.src = playerCtx.url;
-    var p2 = video.play(); if (p2 && p2.catch) p2.catch(function () {});
+    /* v1.3.8 (item 10): never auto-play over a user pause */
+    if (!userPaused) { var p2 = video.play(); if (p2 && p2.catch) p2.catch(function () {}); }
   }
   watchdogTimer = setInterval(watchdogTick, 1000);
 }
 function switchToNative() {
   if (playerMode === 'native' || stallSwitchDone) { showPlayError(); return; }
   stallSwitchDone = true;
+  /* v1.3.8: a failed hls.js TRIAL (a .ts URL swapped to .m3u8 by
+     tryHlsSwitch) returns to the ORIGINAL .ts URL — and a failed
+     SPEED trial also returns the rate to 1x, never leaving him on
+     a fast silent native stream */
+  if (hlsTrial) {
+    playerCtx.url = hlsTrial.origUrl;
+    if (hlsTrial.reason === 'speed') { speedIdx = 2; updateSpeedLabel(); }
+    hlsTrial = null;
+    if (speedTrialTimer) { clearTimeout(speedTrialTimer); speedTrialTimer = null; }
+  }
   startPlayback('native');
 }
 function showPlayError() {
+  /* v1.3.8 (item 10): the error/retry overlay may only exist when
+     the player intends to be PLAYING — never over a user pause */
+  if (userPaused) { setPlayerStatus(''); return; }
   setPlayerStatus(t('play_error'));
   showPlayerRetry();
 }
 /* v1.3.3 (addendum J): a terminal playback failure offers a visible
    «إعادة المحاولة» — never an endless Loading spinner */
 function showPlayerRetry() {
+  if (userPaused) return;   /* v1.3.8 (item 10): never over a user pause */
   var r = $('player-retry');
   if (!r) return;
   r.className = 'player-retry focusable';
@@ -4739,6 +5273,7 @@ function hidePlayerRetry() {
   if (r) r.className = 'player-retry focusable hidden';
 }
 function retryPlayback() {
+  userPaused = false;   /* v1.3.8 (item 10): retry = intent to play */
   hidePlayerRetry();
   stallSwitchDone = false;
   liveRetried = false;
@@ -4747,6 +5282,15 @@ function retryPlayback() {
 }
 function watchdogTick() {
   if (!playerCtx) return;
+  /* v1.3.8 (item 10): a USER pause is a quiet frozen frame, period.
+     In 1.3.7 the watchdog kept counting while paused: currentTime
+     froze, «no progress» grew past the hard-stall window, and the
+     branch below either restarted the pipeline under the paused
+     frame or raised the retry overlay OVER it (the owner's photos:
+     «إعادة المحاولة» over a healthy paused live channel, then
+     «تعذر التشغيل» on resume). While userPaused the watchdog
+     stands down and any overlay is cleared. */
+  if (userPaused) { setPlayerStatus(''); hidePlayerRetry(); return; }
   var now = Date.now();
   if (video.videoWidth > 0 && video.readyState >= 2) {
     setPlayerStatus('');
@@ -4807,6 +5351,10 @@ function exitPlayer() {
   if (barTick) { clearInterval(barTick); barTick = null; }
   hidePlayerRetry();
   $('player-bar').className = 'player-bar';
+  /* v1.3.8: pause/trial state never leaks into the next item */
+  userPaused = false; pauseStartedAt = 0; hlsTrial = null;
+  if (liveResumeTimer) { clearTimeout(liveResumeTimer); liveResumeTimer = null; }
+  if (speedTrialTimer) { clearTimeout(speedTrialTimer); speedTrialTimer = null; }
   stopPlaybackInternal();
   playerCtx = null;
   setPlayerStatus('');
@@ -5340,6 +5888,13 @@ function settleDragFocus(container) {
 function init() {
   video = $('video');
   video.addEventListener('playing', function () {
+    /* v1.3.8 (item 10): the paused state wins over every async
+       pipeline path — if a restart/recovery lands while the user
+       is paused, re-pause immediately and touch nothing else */
+    if (userPaused) { try { video.pause(); } catch (e) {} return; }
+    /* v1.3.8 (item 1): a speed trial that reaches 'playing' is
+       judged early instead of waiting out the 6s timer */
+    if (hlsTrial && hlsTrial.reason === 'speed' && hlsTrial.ts) setTimeout(evalSpeedTrial, 1200);
     /* v1.3.4: the loading overlay clears on the 'playing' event
        itself — the first frame (or first sound, for audio-first
        channels). v1.3.3 waited for videoWidth > 0, so live channels
@@ -5362,10 +5917,12 @@ function init() {
   video.addEventListener('seeked', function () { applySpeed(); });
   video.addEventListener('pause', function () { updateToggleLabel(); });
   video.addEventListener('waiting', function () {
-    if (playerCtx) setPlayerStatus(t('loading'));
+    /* v1.3.8 (item 10): a paused buffer draining fires 'waiting' —
+       it is NOT a stall; the loading pill stays off while paused */
+    if (playerCtx && !userPaused) setPlayerStatus(t('loading'));
   });
   video.addEventListener('error', function () {
-    if (!playerCtx) return;
+    if (!playerCtx || userPaused) return;
     if (playerMode === 'hls' && hls) return; /* hls.js owns error handling */
     if (video.videoWidth === 0 && video.currentTime === 0) showPlayError();
   }, true);
