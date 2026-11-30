@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=1920, initial-scale=1.0">
 <title>WESAL TV</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,20 +32,28 @@
 <!-- ===== Add account ===== -->
 <div id="screen-add-account" class="screen">
   <div class="back-btn focusable">‹ رجوع</div>
+  <div class="form-side"><img class="form-side-logo" src="icon.png" alt=""></div>
   <div class="login-box">
     <div class="logo-text">WESAL <span>TV</span></div>
     <div class="login-sub">إضافة حساب جديد</div>
     <label class="field-label">اسم الحساب</label>
-    <input id="add-name" class="field focusable" type="text" placeholder="مثال: Show Plus" autocomplete="off">
+    <div class="combo">
+      <input id="add-name" class="field focusable" type="text" placeholder="مثال: Xtream" autocomplete="off">
+      <div id="name-arrow" class="combo-arrow focusable self-focus">▾</div>
+      <div id="name-panel" class="combo-panel"></div>
+    </div>
     <label class="field-label">السيرفر</label>
-    <div id="server-presets" class="cats-rail presets-rail"></div>
-    <input id="add-server" class="field focusable" type="text" dir="ltr">
+    <div class="combo">
+      <input id="add-server" class="field focusable" type="text" dir="ltr">
+      <div id="server-arrow" class="combo-arrow focusable self-focus">▾</div>
+      <div id="server-panel" class="combo-panel"></div>
+    </div>
     <label class="field-label">اسم المستخدم</label>
     <input id="add-user" class="field focusable" type="text" dir="ltr" autocomplete="off">
     <label class="field-label">كلمة المرور</label>
     <div class="pass-row">
       <input id="add-pass" class="field focusable" type="password" dir="ltr" autocomplete="off">
-      <div id="toggle-pass" class="eye-btn focusable">👁</div>
+      <div id="toggle-pass" class="eye-btn focusable">إظهار</div>
     </div>
     <div id="add-error" class="error-text"></div>
     <div id="add-save-btn" class="big-btn focusable">حفظ ودخول</div>
@@ -52,37 +62,64 @@
 
 <!-- ===== Home ===== -->
 <div id="screen-home" class="screen">
-  <div class="topbar">
-    <div class="back-btn focusable">الحسابات</div>
+  <div class="home-topbar">
+    <img class="home-logo" src="icon.png" alt="">
     <div class="brand">WESAL <span>TV</span></div>
-    <div id="home-expiry" class="expiry"></div>
+    <div id="home-clock" class="home-clock"></div>
   </div>
-  <div class="home-tiles">
-    <div class="home-tile focusable" data-nav="live"><div class="tile-ico">📺</div><div class="tile-name">مباشر</div></div>
-    <div class="home-tile focusable" data-nav="movies"><div class="tile-ico">🎬</div><div class="tile-name">أفلام</div></div>
-    <div class="home-tile focusable" data-nav="series"><div class="tile-ico">🎞️</div><div class="tile-name">مسلسلات</div></div>
-    <div class="home-tile focusable" data-nav="search"><div class="tile-ico">🔍</div><div class="tile-name">بحث</div></div>
-    <div class="home-tile focusable" data-nav="settings"><div class="tile-ico">⚙️</div><div class="tile-name">إعدادات</div></div>
+  <div class="home-main">
+    <div class="home-tile focusable ht-live" data-nav="live">
+      <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 L32 18 L44 6"/><rect x="8" y="18" width="48" height="34" rx="5"/><path d="M27 28 L41 35 L27 42 Z" fill="#fff" stroke="none"/></svg>
+      <div class="tile-label">مباشر</div>
+    </div>
+    <div class="home-side">
+      <div class="home-row3">
+        <div class="home-tile focusable ht-movies" data-nav="movies">
+          <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M26 22 L44 32 L26 42 Z" fill="#fff" stroke="none"/></svg>
+          <div class="tile-label">أفلام</div>
+        </div>
+        <div class="home-tile focusable ht-series" data-nav="series">
+          <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="26" width="44" height="26" rx="4"/><path d="M11 26 L14 12 L52 15 L53 26"/><path d="M23 13 L26 25 M35 14 L38 25 M47 15 L49 25"/></svg>
+          <div class="tile-label">مسلسلات</div>
+        </div>
+        <div class="home-tile focusable ht-sport" data-nav="sport">
+          <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M32 20 L43 28 L39 41 L25 41 L21 28 Z"/><path d="M32 20 V8 M43 28 L55 24 M39 41 L46 52 M25 41 L18 52 M21 28 L9 24"/></svg>
+          <div class="tile-label">رياضة</div>
+        </div>
+      </div>
+      <div class="home-rowbtns">
+        <div class="home-btn focusable" data-nav="search">بحث</div>
+        <div class="home-btn focusable" data-nav="accounts">الحسابات</div>
+        <div class="home-btn focusable" data-nav="settings">الإعدادات</div>
+      </div>
+    </div>
+  </div>
+  <div class="home-footer">
+    <div id="home-account"></div>
+    <div id="home-expire"></div>
   </div>
 </div>
 
-<!-- ===== Browse (live / movies / series share this layout) ===== -->
+<!-- ===== Browse (live / movies / series share this two-pane layout) ===== -->
 <div id="screen-browse" class="screen">
-  <div class="topbar">
-    <div class="back-btn focusable">‹ رجوع</div>
-    <div id="browse-title" class="brand-sm">مباشر</div>
-    <div id="browse-status" class="browse-status"></div>
+  <div id="browse-bar" class="section-bar bar-live">
+    <div id="browse-back" class="chev-btn focusable">‹</div>
+    <div id="browse-title" class="bar-title">مباشر</div>
+    <div id="browse-sort" class="sort-btn focusable">فرز: الافتراضي</div>
   </div>
-  <div id="browse-cats" class="cats-rail"></div>
-  <div id="browse-grid" class="grid-wrap"></div>
+  <div class="browse-body">
+    <div id="browse-side" class="sidebar"></div>
+    <div id="browse-grid" class="grid-wrap browse-grid"></div>
+  </div>
+  <div class="browse-hint">الزرار الأصفر أو الضغط المطوّل على OK: إضافة للمفضلة</div>
 </div>
 
 <!-- ===== Episodes ===== -->
 <div id="screen-episodes" class="screen">
-  <div class="topbar">
-    <div class="back-btn focusable">‹ رجوع</div>
-    <div id="ep-title" class="brand-sm">الحلقات</div>
-    <div id="ep-status" class="browse-status"></div>
+  <div class="section-bar bar-series">
+    <div id="ep-back" class="chev-btn focusable">‹</div>
+    <div id="ep-title" class="bar-title">الحلقات</div>
+    <div id="ep-status" class="bar-status"></div>
   </div>
   <div id="ep-list" class="ep-list"></div>
 </div>
@@ -109,9 +146,37 @@
   <div class="settings-box">
     <div class="set-row"><span class="set-key">الحساب</span><span id="set-account" class="set-val"></span></div>
     <div class="set-row"><span class="set-key">اسم المستخدم</span><span id="set-user" class="set-val" dir="ltr"></span></div>
+    <div class="set-row"><span class="set-key">كلمة المرور</span><span id="set-pass" class="set-val" dir="ltr"></span></div>
     <div class="set-row"><span class="set-key">انتهاء الاشتراك</span><span id="set-expiry" class="set-val"></span></div>
     <div class="set-row"><span class="set-key">السيرفر</span><span id="set-server" class="set-val" dir="ltr"></span></div>
+    <div id="set-note" class="ok-text"></div>
+    <div class="set-actions">
+      <div id="toggle-creds" class="small-btn focusable">إظهار البيانات</div>
+      <div id="edit-account-btn" class="small-btn focusable">تعديل اسم المستخدم وكلمة المرور</div>
+      <div id="exit-btn" class="small-btn focusable">خروج من التطبيق</div>
+    </div>
     <div id="logout-btn" class="big-btn danger focusable">تسجيل الخروج</div>
+  </div>
+</div>
+
+<!-- ===== Edit account ===== -->
+<div id="screen-edit-account" class="screen">
+  <div class="back-btn focusable">‹ رجوع</div>
+  <div class="form-side"><img class="form-side-logo" src="icon.png" alt=""></div>
+  <div class="login-box">
+    <div class="logo-text">WESAL <span>TV</span></div>
+    <div class="login-sub">تعديل بيانات الدخول</div>
+    <label class="field-label">اسم المستخدم</label>
+    <input id="edit-user" class="field focusable" type="text" dir="ltr" autocomplete="off">
+    <label class="field-label">كلمة المرور</label>
+    <div class="pass-row">
+      <input id="edit-pass" class="field focusable" type="password" dir="ltr" autocomplete="off">
+      <div id="toggle-edit-pass" class="eye-btn focusable">إظهار</div>
+    </div>
+    <label class="field-label">السيرفر</label>
+    <div id="edit-server" class="field readonly" dir="ltr"></div>
+    <div id="edit-error" class="error-text"></div>
+    <div id="edit-save-btn" class="big-btn focusable">حفظ</div>
   </div>
 </div>
 
@@ -121,7 +186,18 @@
   <div id="player-back" class="back-btn player-back focusable">‹ رجوع</div>
   <div id="player-status" class="player-status">جاري التحميل…</div>
   <div id="player-title" class="player-title"></div>
-  <div id="player-hint" class="player-hint">⏎ رجوع للخروج من المشغل</div>
+  <div id="player-hint" class="player-hint">رجوع للخروج من المشغل</div>
+</div>
+
+<!-- ===== Exit confirmation ===== -->
+<div id="exit-dialog" class="dialog-overlay">
+  <div class="dialog-box">
+    <div class="dialog-text">هل تريد الخروج من WESAL TV؟</div>
+    <div class="dialog-btns">
+      <div id="exit-yes" class="dialog-btn focusable">نعم</div>
+      <div id="exit-no" class="dialog-btn focusable">لا</div>
+    </div>
+  </div>
 </div>
 
 <script src="hls.min.js"></script>

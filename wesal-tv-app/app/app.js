@@ -10,10 +10,69 @@ var LS_KEY = 'wesaltv_session_v1';
 var session = null;              // {server, username, password, exp, name}
 var cache = { loaded: false, loading: false,
   liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
-var browse = { kind: 'live', catId: 'all' };
+var browse = { kind: 'live', catId: 'all', view: 'cat', pendingSport: false };
+var sortModes = { live: 0, movies: 0, series: 0 };   // 0 default, 1 name A-Z, 2 name Z-A (per section, in-memory)
+var SORT_LABELS = ['فرز: الافتراضي', 'فرز: أبجدي (أ-ي)', 'فرز: أبجدي (ي-أ)'];
 var currentSeries = null;
 var screenStack = [];            // for Back navigation between content screens
 var lastFocus = {};              // screenId -> element
+
+/* ---------------- favorites + history ----------------
+   wesaltv_favs_v1 / wesaltv_history_v1: objects keyed by account
+   (server|username) -> array of item snapshots
+   {kind:'live'|'movies'|'series'|'episode', id, name, logo, url?, type?}. */
+var FAVS_KEY = 'wesaltv_favs_v1';
+var HIST_KEY = 'wesaltv_history_v1';
+var favIndex = {};               // "kind|id" -> true, for the live account
+function accountKey() { return session ? (session.server + '|' + session.username) : ''; }
+function loadStore(key) {
+  try {
+    var raw = localStorage.getItem(key);
+    var o = raw ? JSON.parse(raw) : {};
+    return (o && typeof o === 'object') ? o : {};
+  } catch (e) { return {}; }
+}
+function saveStore(key, o) {
+  try { localStorage.setItem(key, JSON.stringify(o)); } catch (e) {}
+}
+function storeList(key) {
+  var all = loadStore(key);
+  var arr = all[accountKey()];
+  return Object.prototype.toString.call(arr) === '[object Array]' ? arr : [];
+}
+function loadFavIndex() {
+  favIndex = {};
+  var arr = storeList(FAVS_KEY);
+  for (var i = 0; i < arr.length; i++) favIndex[arr[i].kind + '|' + arr[i].id] = true;
+}
+function isFav(kind, id) { return !!favIndex[kind + '|' + id]; }
+function toggleFav(snap) {
+  var all = loadStore(FAVS_KEY);
+  var k = accountKey();
+  var arr = Object.prototype.toString.call(all[k]) === '[object Array]' ? all[k] : [];
+  var found = -1;
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i].kind === snap.kind && String(arr[i].id) === String(snap.id)) { found = i; break; }
+  }
+  var nowFav;
+  if (found >= 0) { arr.splice(found, 1); nowFav = false; }
+  else { arr.unshift(snap); nowFav = true; }
+  all[k] = arr;
+  saveStore(FAVS_KEY, all);
+  loadFavIndex();
+  return nowFav;
+}
+function recordHistory(snap) {
+  if (!snap) return;
+  var all = loadStore(HIST_KEY);
+  var k = accountKey();
+  var arr = Object.prototype.toString.call(all[k]) === '[object Array]' ? all[k] : [];
+  arr = arr.filter(function (s) { return !(s.kind === snap.kind && String(s.id) === String(snap.id)); });
+  arr.unshift(snap);
+  if (arr.length > 30) arr.length = 30;
+  all[k] = arr;
+  saveStore(HIST_KEY, all);
+}
 
 /* ---------------- tiny utils ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -61,11 +120,14 @@ function seriesUrl(id, ext) { return apiBase() + '/series/' + encodeURIComponent
 
 /* ---------------- screens & focus ---------------- */
 var SCREENS = ['screen-splash', 'screen-accounts', 'screen-add-account', 'screen-home', 'screen-browse',
-               'screen-episodes', 'screen-search', 'screen-settings', 'screen-player'];
+               'screen-episodes', 'screen-search', 'screen-settings', 'screen-edit-account', 'screen-player'];
 var activeScreen = 'screen-splash';
 var focusedEl = null;
 
 function showScreen(id) {
+  /* leaving Settings always re-masks the credentials */
+  if (activeScreen === 'screen-settings' && id !== 'screen-settings') settingsShown = false;
+  hidePanels();
   for (var i = 0; i < SCREENS.length; i++) {
     $(SCREENS[i]).className = 'screen' + (SCREENS[i] === 'screen-player' ? ' player-screen' : '') +
       (SCREENS[i] === id ? ' active' : '');
@@ -94,7 +156,7 @@ function firstFocusable(screenId) {
 function firstContentFocusable(screenId) {
   var list = focusablesIn(screenId);
   for (var i = 0; i < list.length; i++) {
-    if (!list[i].classList.contains('back-btn')) return list[i];
+    if (!list[i].classList.contains('back-btn') && !list[i].classList.contains('chev-btn')) return list[i];
   }
   return list.length ? list[0] : null;
 }
@@ -167,9 +229,23 @@ function doAuth(server, user, pass) {
   }, function () { return { ok: false, reason: 'network' }; });
 }
 function enterApp() {
-  $('home-expiry').textContent = 'الاشتراك حتى: ' + fmtExpiry(session.exp);
+  $('home-account').textContent = 'الحساب: ' + (session.name || session.username);
+  var ex = fmtExpiry(session.exp);
+  $('home-expire').textContent = 'ينتهي: ' + (ex === 'اشتراك مدى الحياة' ? 'مدى الحياة' : ex);
+  loadFavIndex();
   showScreen('screen-home');
   loadCatalog();
+}
+/* home top-bar clock (Arabic locale, plain-number fallback) */
+function updateClock() {
+  var el = $('home-clock');
+  if (!el) return;
+  var now = new Date();
+  var t, d;
+  try { t = now.toLocaleTimeString('ar-EG'); } catch (e) { t = pad2(now.getHours()) + ':' + pad2(now.getMinutes()); }
+  try { d = now.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  catch (e) { d = pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1) + '/' + now.getFullYear(); }
+  el.textContent = d + ' • ' + t;
 }
 /* ---------------- saved accounts ----------------
    localStorage "wesal_accounts": [{name, server, user, pass}] (ibocast-style).
@@ -279,7 +355,7 @@ var SERVER_PRESETS = [
   { label: 'ibb-pic.uk', url: 'https://pic.ibb-pic.uk' },
   { label: 'cdnplus-ott.tv', url: 'https://cdnplus-ott.tv' }
 ];
-function renderServerPresets() {
+function buildServerPresets() {
   var presets = [];
   var seen = {};
   var i, p;
@@ -294,23 +370,85 @@ function renderServerPresets() {
       seen[list[i].server] = true;
     }
   }
-  var html = '';
-  for (i = 0; i < presets.length; i++) {
-    html += '<div class="cat-chip focusable" data-server="' + esc(presets[i].url) + '">' +
-      esc(presets[i].label) + '</div>';
-  }
-  var box = $('server-presets');
-  box.innerHTML = html;
-  var chips = box.querySelectorAll('.cat-chip');
-  for (i = 0; i < chips.length; i++) chips[i].addEventListener('click', onPresetClick);
+  return presets;
 }
-function onPresetClick() {
+
+/* ---------------- combobox dropdowns (add-account form) ----------------
+   Each of the name/server fields carries an in-field «▾» arrow that opens
+   a panel under the field. While a panel is open, Back closes ONLY the
+   panel; choosing a row fills the field(s) and returns focus to the field. */
+var openPanel = null;            /* null | 'name' | 'server' */
+function hidePanels() {
+  var np = $('name-panel'), sp = $('server-panel');
+  if (np) np.className = 'combo-panel';
+  if (sp) sp.className = 'combo-panel';
+  openPanel = null;
+}
+function closePanel(refocusEl) {
+  hidePanels();
+  if (refocusEl) setFocus(refocusEl);
+}
+function togglePanel(which) {
+  if (openPanel === which) {
+    closePanel(which === 'server' ? $('add-server') : $('add-name'));
+    return;
+  }
+  if (which === 'server') openServerPanel();
+  else openNamePanel();
+}
+function openServerPanel() {
+  var presets = buildServerPresets();
+  var html = '';
+  for (var i = 0; i < presets.length; i++) {
+    html += '<div class="combo-opt focusable" data-server="' + esc(presets[i].url) + '">' +
+      '<span class="opt-label">' + esc(presets[i].label) + '</span>' +
+      '<span class="opt-url" dir="ltr">' + esc(presets[i].url) + '</span></div>';
+  }
+  var panel = $('server-panel');
+  panel.innerHTML = html;
+  var rows = panel.querySelectorAll('.combo-opt');
+  for (var j = 0; j < rows.length; j++) rows[j].addEventListener('click', onServerOptClick);
+  hidePanels();
+  panel.className = 'combo-panel open';
+  openPanel = 'server';
+  if (rows.length) setFocus(rows[0]);
+}
+function onServerOptClick() {
   $('add-server').value = this.getAttribute('data-server');
+  closePanel($('add-server'));
+}
+function openNamePanel() {
+  var list = loadAccounts();
+  var html = '';
+  if (!list.length) {
+    html = '<div class="combo-hint">لا توجد حسابات محفوظة بعد</div>';
+  } else {
+    for (var i = 0; i < list.length; i++) {
+      html += '<div class="combo-opt focusable" data-acc="' + i + '">' +
+        '<span class="opt-label">' + esc(list[i].name) + '</span></div>';
+    }
+  }
+  var panel = $('name-panel');
+  panel.innerHTML = html;
+  var rows = panel.querySelectorAll('.combo-opt');
+  for (var j = 0; j < rows.length; j++) rows[j].addEventListener('click', onNameOptClick);
+  hidePanels();
+  panel.className = 'combo-panel open';
+  openPanel = 'name';
+  if (rows.length) setFocus(rows[0]);
+}
+function onNameOptClick() {
+  var acc = loadAccounts()[Number(this.getAttribute('data-acc'))];
+  if (acc) {
+    $('add-name').value = acc.name;
+    $('add-server').value = acc.server;
+  }
+  closePanel($('add-name'));
 }
 function openAddAccount() {
   $('add-error').textContent = '';
   if (!$('add-server').value) $('add-server').value = DEFAULT_SERVER;
-  renderServerPresets();
+  hidePanels();
   showScreen('screen-add-account');
   setFocus($('add-name'));
 }
@@ -358,10 +496,18 @@ function loadCatalog() {
   });
 }
 
-/* ---------------- browse (live / movies / series) ---------------- */
-function openBrowse(kind) {
-  browse.kind = kind; browse.catId = 'all';
-  $('browse-title').textContent = kind === 'live' ? 'مباشر' : (kind === 'movies' ? 'أفلام' : 'مسلسلات');
+/* ---------------- browse (live / movies / series) — two-pane ----------------
+   Colored top bar (chevron back + title + sort), a sidebar of views and
+   categories on the inline-start side, and the items grid as main pane.
+   Selecting a sidebar row swaps the grid in place. */
+function sectionTitle(kind) { return kind === 'live' ? 'مباشر' : (kind === 'movies' ? 'أفلام' : 'مسلسلات'); }
+function openBrowse(kind, sport) {
+  browse.kind = kind; browse.catId = 'all'; browse.view = 'cat';
+  browse.pendingSport = !!sport;
+  $('browse-title').textContent = sectionTitle(kind);
+  $('browse-bar').className = 'section-bar ' +
+    (kind === 'live' ? 'bar-live' : (kind === 'movies' ? 'bar-movies' : 'bar-series'));
+  $('browse-sort').textContent = SORT_LABELS[sortModes[kind]];
   screenStack = ['screen-home'];
   showScreen('screen-browse');
   renderBrowse();
@@ -371,47 +517,172 @@ function browseData() {
   if (browse.kind === 'movies') return { cats: cache.vodCats, items: cache.vod };
   return { cats: cache.serCats, items: cache.series };
 }
+function itemIdOf(it, kind) { return kind === 'series' ? it.series_id : it.stream_id; }
+function sortedItems(items, kind) {
+  var mode = sortModes[kind];
+  var out = items.slice();
+  if (mode === 1 || mode === 2) {
+    out.sort(function (a, b) {
+      var r = String(a.name || '').localeCompare(String(b.name || ''));
+      return mode === 1 ? r : -r;
+    });
+  }
+  return out;
+}
+/* focus identity across re-renders (sidebar rows and tiles are rebuilt) */
+function focusKeyOf(el) {
+  if (!el || !el.getAttribute) return null;
+  if (el.classList.contains('side-row')) return 'side|' + el.getAttribute('data-view') + '|' + (el.getAttribute('data-cat') || '');
+  if (el.classList.contains('tile')) return 'tile|' + el.getAttribute('data-kind') + '|' + el.getAttribute('data-id');
+  return null;
+}
+function findByFocusKey(key) {
+  if (!key) return null;
+  var p = key.split('|');
+  var nodes = $('screen-browse').querySelectorAll('.side-row, .tile');
+  for (var i = 0; i < nodes.length; i++) {
+    if (p[0] === 'side' && nodes[i].classList.contains('side-row') &&
+        nodes[i].getAttribute('data-view') === p[1] && (nodes[i].getAttribute('data-cat') || '') === p[2]) return nodes[i];
+    if (p[0] === 'tile' && nodes[i].classList.contains('tile') &&
+        nodes[i].getAttribute('data-kind') === p[1] && nodes[i].getAttribute('data-id') === p[2]) return nodes[i];
+  }
+  return null;
+}
+function sideRowHtml(view, catId, label, selected) {
+  return '<div class="side-row focusable' + (selected ? ' selected' : '') + '" data-view="' + view + '"' +
+    (catId != null ? ' data-cat="' + esc(catId) + '"' : '') + '>' + esc(label) + '</div>';
+}
 function renderBrowse() {
   var data = browseData();
-  var catsEl = $('browse-cats');
+  var sideEl = $('browse-side');
   var gridEl = $('browse-grid');
+  var prevFocus = focusedEl;
+  var fk = (activeScreen === 'screen-browse') ? focusKeyOf(prevFocus) : null;
   if (!cache.loaded) {
-    $('browse-status').textContent = 'جاري تحميل القوائم…';
-    catsEl.innerHTML = ''; gridEl.innerHTML = '<div class="grid-msg">جاري التحميل…</div>';
+    sideEl.innerHTML = ''; gridEl.innerHTML = '<div class="grid-msg">جاري التحميل…</div>';
     return;
   }
-  $('browse-status').textContent = '';
-  var html = '<div class="cat-chip focusable' + (browse.catId === 'all' ? ' selected' : '') + '" data-cat="all">الكل</div>';
+  /* «رياضة» shortcut: once categories exist, jump to the first sports one */
+  if (browse.pendingSport) {
+    browse.pendingSport = false;
+    for (var s = 0; s < data.cats.length; s++) {
+      var nm = String(data.cats[s].category_name || '');
+      if (nm.indexOf('رياض') >= 0 || /sport/i.test(nm)) {
+        browse.catId = String(data.cats[s].category_id);
+        browse.view = 'cat';
+        break;
+      }
+    }
+  }
+  var v = browse.view;
+  var html = sideRowHtml('search', null, 'بحث في ' + sectionTitle(browse.kind), false);
+  html += sideRowHtml('favs', null, 'المفضلة', v === 'favs');
+  html += sideRowHtml('history', null, 'المشاهدة الأخيرة', v === 'history');
+  html += sideRowHtml('latest', null, 'الأحدث', v === 'latest');
+  html += sideRowHtml('cat', 'all', 'الكل', v === 'cat' && String(browse.catId) === 'all');
+  html += '<div class="side-divider"></div>';
   for (var i = 0; i < data.cats.length; i++) {
     var c = data.cats[i];
-    html += '<div class="cat-chip focusable' + (String(browse.catId) === String(c.category_id) ? ' selected' : '') +
-      '" data-cat="' + esc(c.category_id) + '">' + esc(c.category_name) + '</div>';
+    html += sideRowHtml('cat', c.category_id, c.category_name,
+      v === 'cat' && String(browse.catId) === String(c.category_id));
   }
-  catsEl.innerHTML = html;
-  var chips = catsEl.querySelectorAll('.cat-chip');
-  for (var j = 0; j < chips.length; j++) {
-    chips[j].addEventListener('click', onChipClick);
+  sideEl.innerHTML = html;
+  var rows = sideEl.querySelectorAll('.side-row');
+  for (var j = 0; j < rows.length; j++) rows[j].addEventListener('click', onSideRowClick);
+
+  if (v === 'favs') {
+    var favs = storeList(FAVS_KEY).filter(function (sn) { return sn.kind === browse.kind; });
+    renderSnapTiles(gridEl, favs);
+  } else if (v === 'history') {
+    var hkind = browse.kind === 'live' ? 'live' : (browse.kind === 'movies' ? 'movies' : 'episode');
+    var hist = storeList(HIST_KEY).filter(function (sn) { return sn.kind === hkind; });
+    renderSnapTiles(gridEl, hist);
+  } else if (v === 'latest') {
+    var latest = data.items.slice().sort(function (a, b) {
+      return (Number(itemIdOf(b, browse.kind)) || 0) - (Number(itemIdOf(a, browse.kind)) || 0);
+    });
+    renderTiles(gridEl, latest, browse.kind);
+  } else {
+    var items = data.items.filter(function (it) {
+      return browse.catId === 'all' || String(it.category_id) === String(browse.catId);
+    });
+    renderTiles(gridEl, sortedItems(items, browse.kind), browse.kind);
   }
-  var items = data.items.filter(function (it) {
-    return browse.catId === 'all' || String(it.category_id) === String(browse.catId);
-  });
-  renderTiles(gridEl, items, browse.kind);
-  var keep = lastFocus['screen-browse'];
-  setFocus((keep && keep.parentElement) ? keep : firstContentFocusable('screen-browse'));
+  /* focus: keep elements that survived the rebuild (top bar); otherwise
+     restore by identity; otherwise the selected sidebar row («الكل» first time) */
+  if (prevFocus && $('screen-browse').contains(prevFocus)) return;
+  var t = findByFocusKey(fk) || sideEl.querySelector('.side-row.selected') || firstContentFocusable('screen-browse');
+  if (t) setFocus(t);
 }
-function onChipClick() {
-  browse.catId = this.getAttribute('data-cat');
+function onSideRowClick() {
+  var view = this.getAttribute('data-view');
+  if (view === 'search') { openSearch(); return; }
+  browse.view = view;
+  if (view === 'cat') browse.catId = this.getAttribute('data-cat');
+  renderBrowse();
+}
+function onSortClick() {
+  sortModes[browse.kind] = (sortModes[browse.kind] + 1) % SORT_LABELS.length;
+  $('browse-sort').textContent = SORT_LABELS[sortModes[browse.kind]];
   renderBrowse();
 }
 function tileHtml(it, kind) {
   var isSeries = kind === 'series';
   var img = isSeries ? it.cover : it.stream_icon;
+  var id = isSeries ? it.series_id : it.stream_id;
   var poster = kind !== 'live';
   var badge = kind === 'live' ? '' : '<div class="type-badge">' + (isSeries ? 'مسلسل' : 'فيلم') + '</div>';
-  return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') + '" data-kind="' + kind +
-    '" data-id="' + esc(isSeries ? it.series_id : it.stream_id) + '">' + badge +
+  return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') + (isFav(kind, id) ? ' fav' : '') +
+    '" data-kind="' + kind + '" data-id="' + esc(id) + '">' + badge +
     (img ? '<img src="' + esc(img) + '" alt="">' : '') +
     '<div class="tname">' + esc(it.name) + '</div></div>';
+}
+/* tiles rendered from favorite/history snapshots (item may be an episode,
+   which is not part of the catalog arrays — it carries its own play URL) */
+function tileSnapHtml(snap) {
+  var poster = snap.kind !== 'live';
+  var badge = snap.kind === 'live' ? '' :
+    '<div class="type-badge">' + (snap.kind === 'series' ? 'مسلسل' : (snap.kind === 'episode' ? 'حلقة' : 'فيلم')) + '</div>';
+  return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') + (isFav(snap.kind, snap.id) ? ' fav' : '') +
+    '" data-kind="' + snap.kind + '" data-id="' + esc(snap.id) + '" data-title="' + esc(snap.name) + '"' +
+    (snap.url ? ' data-url="' + esc(snap.url) + '" data-type="' + esc(snap.type || 'mp4') + '"' : '') + '>' + badge +
+    (snap.logo ? '<img src="' + esc(snap.logo) + '" alt="">' : '') +
+    '<div class="tname">' + esc(snap.name) + '</div></div>';
+}
+function renderSnapTiles(container, snaps) {
+  if (!snaps.length) {
+    container.innerHTML = '<div class="grid-msg">لا توجد عناصر</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < snaps.length; i++) html += tileSnapHtml(snaps[i]);
+  container.innerHTML = html;
+  var tiles = container.querySelectorAll('.tile');
+  for (var j = 0; j < tiles.length; j++) tiles[j].addEventListener('click', onTileClick);
+}
+function snapshotFromTile(el) {
+  var kind = el.getAttribute('data-kind');
+  var id = el.getAttribute('data-id');
+  var it = findItem(kind, id);
+  if (it) {
+    return { kind: kind, id: String(id), name: it.name,
+             logo: (kind === 'series' ? it.cover : it.stream_icon) || '' };
+  }
+  var url = el.getAttribute('data-url');
+  if (url) {
+    var img = el.querySelector('img');
+    return { kind: kind, id: String(id), name: el.getAttribute('data-title') || '',
+             logo: img ? img.getAttribute('src') : '', url: url,
+             type: el.getAttribute('data-type') || 'mp4' };
+  }
+  return null;
+}
+function toggleFavForTile(el) {
+  var snap = snapshotFromTile(el);
+  if (!snap) return;
+  var nowFav = toggleFav(snap);
+  if (browse.view === 'favs' && !nowFav) { renderBrowse(); return; }
+  if (nowFav) el.classList.add('fav'); else el.classList.remove('fav');
 }
 function renderTiles(container, items, kind) {
   if (!items.length) {
@@ -425,7 +696,8 @@ function renderTiles(container, items, kind) {
   for (var j = 0; j < tiles.length; j++) tiles[j].addEventListener('click', onTileClick);
 }
 function findItem(kind, id) {
-  var arr = kind === 'live' ? cache.live : (kind === 'movies' ? cache.vod : cache.series);
+  var arr = kind === 'live' ? cache.live : (kind === 'movies' ? cache.vod : (kind === 'series' ? cache.series : null));
+  if (!arr) return null;
   for (var i = 0; i < arr.length; i++) {
     var key = kind === 'series' ? arr[i].series_id : arr[i].stream_id;
     if (String(key) === String(id)) return arr[i];
@@ -436,12 +708,17 @@ function onTileClick() { activateTile(this); }
 function activateTile(el) {
   var kind = el.getAttribute('data-kind');
   var id = el.getAttribute('data-id');
+  if (kind === 'episode') {           /* snapshot tile: plays from its stored URL */
+    playMedia({ title: el.getAttribute('data-title') || '', url: el.getAttribute('data-url'),
+                type: el.getAttribute('data-type') || 'mp4', hist: snapshotFromTile(el) });
+    return;
+  }
   var it = findItem(kind, id);
   if (!it) return;
   if (kind === 'live') {
-    playMedia({ title: it.name, url: liveUrl(it.stream_id), type: 'hls' });
+    playMedia({ title: it.name, url: liveUrl(it.stream_id), type: 'hls', hist: snapshotFromTile(el) });
   } else if (kind === 'movies') {
-    playMedia({ title: it.name, url: movieUrl(it.stream_id, it.container_extension), type: 'mp4' });
+    playMedia({ title: it.name, url: movieUrl(it.stream_id, it.container_extension), type: 'mp4', hist: snapshotFromTile(el) });
   } else {
     openEpisodes(it);
   }
@@ -489,10 +766,17 @@ function openEpisodes(series) {
     });
 }
 function onEpisodeClick() {
+  var epid = this.getAttribute('data-epid');
+  var title = this.getAttribute('data-title');
+  var url = seriesUrl(epid, this.getAttribute('data-ext'));
   playMedia({
-    title: this.getAttribute('data-title'),
-    url: seriesUrl(this.getAttribute('data-epid'), this.getAttribute('data-ext')),
-    type: 'mp4'
+    title: title,
+    url: url,
+    type: 'mp4',
+    hist: { kind: 'episode', id: String(epid),
+            name: (currentSeries ? currentSeries.name + ' — ' : '') + title,
+            logo: currentSeries ? (currentSeries.cover || '') : '',
+            url: url, type: 'mp4' }
   });
 }
 
@@ -521,20 +805,115 @@ function renderSearch() {
   for (i = 0; i < tiles.length; i++) tiles[i].addEventListener('click', onTileClick);
 }
 
-/* ---------------- settings ---------------- */
+/* ---------------- settings ----------------
+   Username/password are MASKED by default on this screen; the eye
+   toggle reveals both, and leaving the screen re-masks them. */
+var settingsShown = false;
+function maskUser(u) {
+  u = String(u == null ? '' : u);
+  if (u.length < 3) return '••••••';
+  return u.substring(0, 2) + '••••••';
+}
+function renderSettingsValues() {
+  $('set-user').textContent = settingsShown ? session.username : maskUser(session.username);
+  $('set-pass').textContent = settingsShown ? session.password : '••••••••';
+  $('toggle-creds').textContent = settingsShown ? 'إخفاء البيانات' : 'إظهار البيانات';
+}
 function openSettings() {
+  settingsShown = false;               /* always open masked */
   $('set-account').textContent = session.name || '—';
-  $('set-user').textContent = session.username;
   $('set-expiry').textContent = fmtExpiry(session.exp);
   $('set-server').textContent = session.server;
+  $('set-note').textContent = '';
+  renderSettingsValues();
   screenStack = ['screen-home'];
   showScreen('screen-settings');
+}
+function onToggleCreds() {
+  settingsShown = !settingsShown;
+  renderSettingsValues();
+}
+
+/* ---------------- edit account ----------------
+   Edits the credentials THIS app has saved (session + matching saved
+   account). New values are validated against the server first and are
+   only stored after a successful auth. */
+function openEditAccount() {
+  $('edit-user').value = session.username;
+  var p = $('edit-pass');
+  p.type = 'password';
+  $('toggle-edit-pass').textContent = 'إظهار';
+  p.value = session.password;
+  $('edit-server').textContent = session.server;
+  $('edit-error').textContent = '';
+  showScreen('screen-edit-account');
+  setFocus($('edit-user'));
+}
+function doSaveEditAccount() {
+  var user = $('edit-user').value.replace(/\s+/g, '');
+  var pass = $('edit-pass').value;
+  if (!user || !pass) {
+    $('edit-error').textContent = 'من فضلك املأ كل الخانات';
+    return;
+  }
+  var oldUser = session.username, server = session.server;
+  $('edit-error').textContent = 'جاري التحقق…';
+  doAuth(server, user, pass).then(function (r) {
+    if (r.ok) {
+      session.username = user;
+      session.password = pass;
+      session.exp = r.exp;
+      saveSession();
+      /* keep the matching saved account in sync (matched by old server+user) */
+      var list = loadAccounts();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].server === server && list[i].user === oldUser) {
+          list[i].user = user;
+          list[i].pass = pass;
+          break;
+        }
+      }
+      saveAccounts(list);
+      openSettings();
+      $('set-note').textContent = 'تم الحفظ';
+    } else {
+      /* stay on the form, fields intact, nothing saved */
+      $('edit-error').textContent = r.reason === 'network'
+        ? 'تعذر الاتصال بالسيرفر — تحقق من الإنترنت وحاول مرة أخرى'
+        : 'بيانات الدخول غير صحيحة أو الاشتراك منتهي';
+    }
+  });
 }
 function doLogout() {
   session = null;
   cache = { loaded: false, loading: false, liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
   clearSaved();
   openAccounts();
+}
+
+/* ---------------- exit confirmation dialog ----------------
+   Modal over the root screens: while open, the key handler traps all
+   input to its two buttons (initial focus «لا»). */
+var exitDialogOpen = false;
+var dialogReturnFocus = null;
+function openExitDialog() {
+  if (exitDialogOpen) return;
+  exitDialogOpen = true;
+  dialogReturnFocus = focusedEl;
+  $('exit-dialog').className = 'dialog-overlay open';
+  setFocus($('exit-no'));
+}
+function closeExitDialog() {
+  if (!exitDialogOpen) return;
+  exitDialogOpen = false;
+  $('exit-dialog').className = 'dialog-overlay';
+  var t = (dialogReturnFocus && document.contains(dialogReturnFocus) && dialogReturnFocus.offsetParent !== null)
+    ? dialogReturnFocus : firstContentFocusable(activeScreen);
+  dialogReturnFocus = null;
+  if (t) setFocus(t);
+}
+function doExitApp() {
+  try { window.close(); } catch (e) {}
 }
 
 /* ---------------- player ---------------- */
@@ -562,6 +941,7 @@ function hidePlayerHint() {
   $('player-hint').style.display = 'none';
 }
 function playMedia(ctx) {
+  recordHistory(ctx.hist);            /* المشاهدة الأخيرة — most recent first */
   playerCtx = ctx;
   playerReturn = activeScreen;
   lastFocus['screen-player'] = null;
@@ -678,21 +1058,30 @@ function activate(el) {
 function onHomeTileClick() {
   var nav = this.getAttribute('data-nav');
   if (nav === 'live' || nav === 'movies' || nav === 'series') openBrowse(nav);
+  else if (nav === 'sport') openBrowse('live', true);
   else if (nav === 'search') openSearch();
+  else if (nav === 'accounts') openAccounts();
   else if (nav === 'settings') openSettings();
 }
 
 /* ---------------- back ---------------- */
 function goBack() {
+  if (exitDialogOpen) { closeExitDialog(); return; }
+  /* an open combobox panel swallows Back: close it, stay on the screen */
+  if (openPanel) {
+    closePanel(openPanel === 'server' ? $('add-server') : $('add-name'));
+    return;
+  }
   if (activeScreen === 'screen-player') { exitPlayer(); return; }
+  if (activeScreen === 'screen-edit-account') { openSettings(); return; }
   if (activeScreen === 'screen-add-account') { openAccounts(); return; }
   if (activeScreen === 'screen-episodes') { showScreen('screen-browse'); return; }
   if (activeScreen === 'screen-browse' || activeScreen === 'screen-search' ||
       activeScreen === 'screen-settings') { showScreen('screen-home'); return; }
-  /* home -> accounts list (switch account; the session itself is kept
-     unless another account is chosen or logout is pressed there) */
-  if (activeScreen === 'screen-home') { openAccounts(); return; }
-  /* accounts / splash: root — nothing (webOS exits the app itself if it wants to) */
+  /* root screens (home / accounts): Back asks before leaving the app.
+     Account switching lives on the home «الحسابات» button instead. */
+  if (activeScreen === 'screen-home' || activeScreen === 'screen-accounts') { openExitDialog(); return; }
+  /* splash: nothing */
 }
 
 /* ---------------- keyboard ----------------
@@ -700,13 +1089,27 @@ function goBack() {
    (and the <video> pipeline can swallow keys in the player), so a
    bubble-phase document listener may never see 461. Intercept first,
    before any element or typing state can consume the event. */
+var okPress = null;   // pending long-press OK on a browse tile {el, fired, timer}
 window.addEventListener('keydown', function (ev) {
   var code = ev.keyCode || ev.which;
+  /* exit dialog open: trap ALL input to its two buttons */
+  if (exitDialogOpen) {
+    ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    if (code === 461 || code === 10009 || code === 27) closeExitDialog();
+    else if (code === 37 || code === 39) setFocus(focusedEl === $('exit-yes') ? $('exit-no') : $('exit-yes'));
+    else if (code === 13) activate(focusedEl);
+    return;
+  }
   var ae = document.activeElement;
   var typing = ae && ae.tagName === 'INPUT' && activeScreen !== 'screen-player';
   if (code === 461 || code === 10009) {
     ev.preventDefault();
     if (ev.stopPropagation) ev.stopPropagation();
+    if (openPanel) {          /* Back closes ONLY the dropdown panel */
+      closePanel(openPanel === 'server' ? $('add-server') : $('add-name'));
+      return;
+    }
     if (typing) { ae.blur(); }
     goBack();
     return;
@@ -720,6 +1123,8 @@ window.addEventListener('keydown', function (ev) {
       else if (field.id === 'add-name') setFocus($('add-server'));
       else if (field.id === 'add-server') setFocus($('add-user'));
       else if (field.id === 'add-user') setFocus($('add-pass'));
+      else if (field.id === 'edit-user') setFocus($('edit-pass'));
+      else if (field.id === 'edit-pass') doSaveEditAccount();
       else if (field.id === 'search-input') { renderSearch(); setFocus($('search-btn')); }
       else setFocus(field);
       return;
@@ -733,6 +1138,12 @@ window.addEventListener('keydown', function (ev) {
     }
     return; /* let all other keys go to the input / on-screen keyboard */
   }
+  /* YELLOW button (405): toggle favorite for the focused browse tile */
+  if (code === 405 && activeScreen === 'screen-browse' && focusedEl && focusedEl.classList.contains('tile')) {
+    ev.preventDefault();
+    toggleFavForTile(focusedEl);
+    return;
+  }
   switch (code) {
     case 37: ev.preventDefault(); moveFocus('left'); break;
     case 39: ev.preventDefault(); moveFocus('right'); break;
@@ -740,11 +1151,33 @@ window.addEventListener('keydown', function (ev) {
     case 40: ev.preventDefault(); moveFocus('down'); break;
     case 13:
       ev.preventDefault();
+      /* on a browse tile, OK is deferred to keyup: a ≥800ms hold toggles
+         the favorite instead of playing (long-press) */
+      if (activeScreen === 'screen-browse' && focusedEl && focusedEl.classList.contains('tile')) {
+        if (!okPress && !ev.repeat) {
+          var tileEl = focusedEl;
+          okPress = { el: tileEl, fired: false, timer: setTimeout(function () {
+            if (okPress && okPress.el === tileEl) { okPress.fired = true; toggleFavForTile(tileEl); }
+          }, 800) };
+        }
+        break;
+      }
       activate(focusedEl);
       break;
     case 27: /* Escape on desktop = Back */
-      if (activeScreen === 'screen-player' || activeScreen !== 'screen-accounts') { ev.preventDefault(); goBack(); }
+      if (activeScreen !== 'screen-splash') { ev.preventDefault(); goBack(); }
       break;
+  }
+}, true);
+
+/* completes the long-press OK gesture: a short press plays the tile */
+window.addEventListener('keyup', function (ev) {
+  var code = ev.keyCode || ev.which;
+  if (code === 13 && okPress) {
+    var p = okPress;
+    okPress = null;
+    clearTimeout(p.timer);
+    if (!p.fired) activate(p.el);
   }
 }, true);
 
@@ -755,7 +1188,11 @@ document.addEventListener('click', function (ev) {
   while (el && el !== document.body) {
     if (el.classList && (el.classList.contains('focusable') || el.classList.contains('home-tile') ||
         el.classList.contains('cat-chip') || el.classList.contains('tile') || el.classList.contains('ep-row'))) {
-      setFocus(el);
+      /* This runs AFTER the element's own click handler. Skip elements
+         that manage their own focus (combobox arrows), and elements the
+         handler just hid (screen changed / panel closed) — refocusing
+         them would strand focus on an invisible element. */
+      if (!el.classList.contains('self-focus') && el.offsetParent !== null) setFocus(el);
       return;
     }
     el = el.parentElement;
@@ -777,17 +1214,37 @@ function init() {
     if (video.videoWidth === 0 && video.currentTime === 0) showPlayError();
   }, true);
 
-  var homeTiles = document.querySelectorAll('.home-tile');
+  updateClock();
+  setInterval(updateClock, 30000);
+
+  var homeTiles = document.querySelectorAll('.home-tile, .home-btn');
   for (var i = 0; i < homeTiles.length; i++) homeTiles[i].addEventListener('click', onHomeTileClick);
+  $('browse-back').addEventListener('click', function () { goBack(); });
+  $('ep-back').addEventListener('click', function () { goBack(); });
+  $('browse-sort').addEventListener('click', function () { onSortClick(); });
+  $('exit-btn').addEventListener('click', function () { openExitDialog(); });
+  $('exit-yes').addEventListener('click', function () { doExitApp(); });
+  $('exit-no').addEventListener('click', function () { closeExitDialog(); });
   $('add-account-btn').addEventListener('click', function () { openAddAccount(); });
   $('add-save-btn').addEventListener('click', function () { doSaveAccount(); });
   $('toggle-pass').addEventListener('click', function () {
     var p = $('add-pass');
     var show = p.type === 'password';
     p.type = show ? 'text' : 'password';
-    $('toggle-pass').textContent = show ? '🙈' : '👁';
+    $('toggle-pass').textContent = show ? 'إخفاء' : 'إظهار';
   });
+  $('server-arrow').addEventListener('click', function () { togglePanel('server'); });
+  $('name-arrow').addEventListener('click', function () { togglePanel('name'); });
   $('logout-btn').addEventListener('click', function () { doLogout(); });
+  $('toggle-creds').addEventListener('click', function () { onToggleCreds(); });
+  $('edit-account-btn').addEventListener('click', function () { openEditAccount(); });
+  $('edit-save-btn').addEventListener('click', function () { doSaveEditAccount(); });
+  $('toggle-edit-pass').addEventListener('click', function () {
+    var p = $('edit-pass');
+    var show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    $('toggle-edit-pass').textContent = show ? 'إخفاء' : 'إظهار';
+  });
   /* every visible back button routes through goBack() — same path as the remote key */
   var backBtns = document.querySelectorAll('.back-btn');
   for (var b = 0; b < backBtns.length; b++) backBtns[b].addEventListener('click', function () { goBack(); });
