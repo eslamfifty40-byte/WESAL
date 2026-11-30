@@ -144,8 +144,8 @@ img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !i
   transition: transform 0.12s ease;
 }
 .home-tile svg { width: 104px; height: 104px; }
-.ht-live { flex: 0 0 430px; background: linear-gradient(180deg, #14b8a6, #1d4ed8); }
-.ht-live svg { width: 150px; height: 150px; }
+.ht-live { flex: 0 0 344px; height: 80%; align-self: center; background: linear-gradient(180deg, #14b8a6, #1d4ed8); }
+.ht-live svg { width: 118px; height: 118px; }
 .home-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 30px; }
 .home-row3 { flex: 1; display: flex; gap: 30px; min-height: 0; }
 .home-row3 .home-tile { flex: 1; }
@@ -153,7 +153,7 @@ img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !i
 .ht-series { background: linear-gradient(135deg, #8b5cf6, #2563eb); }
 .ht-sport { background: linear-gradient(135deg, #06b6d4, #22c55e); }
 .tile-label { font-size: 44px; font-weight: 800; }
-.ht-live .tile-label { font-size: 56px; }
+.ht-live .tile-label { font-size: 47px; }
 .home-rowbtns { display: flex; gap: 30px; height: 84px; flex: 0 0 auto; }
 .home-btn {
   flex: 1; display: flex; align-items: center; justify-content: center;
@@ -269,15 +269,22 @@ html[dir="ltr"] .topbar .back-btn { left: 0; }
 .side-pane { flex: 0 0 300px; min-width: 0; }
 .grid-pane { flex: 1 1 auto; min-width: 0; }
 .ep-pane { flex: 1 1 auto; }
+/* v1.3.3 (addendum A): the bar is INTERACTIVE — a 22px hit strip
+   (pointer-events:auto, grabbable with the magic-remote pointer)
+   around the same visible 10px track + thumb as 1.3.2. */
 .vsbar {
-  position: absolute; top: 8px; bottom: 8px; width: 10px; z-index: 6;
+  position: absolute; top: 8px; bottom: 8px; width: 22px; z-index: 6;
+  inset-inline-end: 0; display: none; pointer-events: auto; cursor: pointer;
+}
+.vsbar::before {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 10px;
   inset-inline-end: 3px; border-radius: 999px;
-  background: rgba(4, 8, 18, 0.55); display: none; pointer-events: none;
+  background: rgba(4, 8, 18, 0.55);
 }
 .vsbar.on { display: block; }
 .vsbar-thumb {
-  position: absolute; left: 0; top: 0; width: 100%; min-height: 30px;
-  border-radius: 999px;
+  position: absolute; top: 0; width: 10px; min-height: 30px;
+  inset-inline-end: 3px; border-radius: 999px;
   background: linear-gradient(180deg, #3b82f6, #7c3aed);
   box-shadow: 0 0 10px rgba(124, 58, 237, 0.55);
 }
@@ -351,25 +358,61 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
 .tile.poster .thumb img { object-fit: cover; }
 .tile.chan .thumb img { object-fit: contain; }
 .tile .imgph { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #0d1526; }
+/* v1.3.3 (addendum K): the name tile — shown when an item has no
+   poster, a placeholder-detected poster, or a poster that failed to
+   load (.nt-on is set by the img onerror swap): the item's own name
+   in clear text on the styled tile background, up to 2 lines */
+.tile .nt-name, .tile .thumb.nt-on::after {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 10px; font-size: 21px; font-weight: 700; line-height: 1.3; color: #dbe6f7;
+  background: linear-gradient(160deg, #22335c, #131f38);
+  overflow: hidden;
+}
+.tile .thumb.nt-on::after { content: attr(data-nm); }
+/* v1.3.3 (addenda O+T): tile titles WRAP to two lines under the
+   poster and shrink moderately when long (floor ~14px, still
+   clear); the two-line area is reserved for EVERY tile so rows
+   never jump; ellipsis appears only after two full lines */
 .tile .tname {
   padding: 7px 6px 8px; width: 100%;
-  font-size: 20px; line-height: 1.2; text-align: center; color: #e7edf8;
-  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 20px; line-height: 1.25; text-align: center; color: #e7edf8;
+  overflow: hidden; white-space: normal; word-wrap: break-word;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  height: 65px;
 }
+.tile .tname.nm-lg { font-size: 17px; }
+.tile .tname.nm-xl { font-size: 14px; }
+.tile .nt-name.nm-lg { font-size: 18px; }
+.tile .nt-name.nm-xl { font-size: 15px; }
+.side-row.nm-lg { font-size: 20px; }
+.side-row.nm-xl { font-size: 17px; }
+.ep-name.nm-lg { font-size: 24px; }
+.ep-name.nm-xl { font-size: 20px; }
 .type-badge {
   position: absolute; top: 10px; inset-inline-start: 10px; z-index: 2;
   padding: 3px 12px; font-size: 19px; border-radius: 999px; color: #fff;
   background: rgba(37, 99, 235, 0.92);
 }
-/* gold corner dot marking a favorite tile — flat fill only (v1.2.4:
-   no gradient/shadow on per-tile elements, they render thousands of
-   times on a weak GPU). At the inline-END so it never collides with
-   the type badge (inline-start) in either direction (v1.3.0). */
-.tile.fav::after {
-  content: ''; position: absolute; top: 10px; inset-inline-end: 10px; width: 20px; height: 20px; z-index: 2;
-  border-radius: 50%; background: #f5b301;
-  border: 2px solid #fff3c4;
+/* v1.3.3 (addenda M/Q): the favorite HEART badge (top inline-end
+   corner of every tile) and the history ✕ badge (opposite corner).
+   Inline SVG, not font glyphs — the TV font turns ♥/✕ into tofu
+   boxes. Flat fills only (weak GPU). Both are real focus stops. */
+.fav-heart {
+  position: absolute; top: 8px; inset-inline-end: 8px; z-index: 3;
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 12, 22, 0.55); cursor: pointer;
 }
+.fav-heart svg { width: 24px; height: 24px; fill: none; stroke: #ffffff; stroke-width: 1.8; }
+.fav-heart.on svg { fill: #fb7185; stroke: #fb7185; }
+.tile-x {
+  position: absolute; top: 8px; inset-inline-start: 8px; z-index: 3;
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 12, 22, 0.55); cursor: pointer;
+}
+.tile-x svg { width: 22px; height: 22px; fill: none; stroke: #ffffff; stroke-width: 2.2; }
 .grid-msg { width: 100%; text-align: center; margin-top: 90px; font-size: 30px; color: #9fb2d0; }
 /* v1.3.1: retry affordance under a load-error message — a real focusable
    pill (OK re-runs the catalog fetch), so a failed load is never a
@@ -390,6 +433,7 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
 .ep-list { flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; padding: 12px 16px 30px 4px; scrollbar-width: none; }
 .ep-list::-webkit-scrollbar { display: none; }
 .ep-row {
+  position: relative;
   display: flex; align-items: center; margin-bottom: 18px; padding: 20px 26px;
   background: #141d31; border: 2px solid #2b3a5c; border-radius: 14px; cursor: pointer;
 }
@@ -427,8 +471,8 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
   padding: 20px 26px; margin-bottom: 14px; cursor: pointer;
   background: #141d31; border: 2px solid #2b3a5c; border-radius: 14px;
 }
-.set-opt .opt-label { font-size: 26px; color: #e7edf8; }
-.set-opt .opt-val { font-size: 25px; font-weight: 700; color: #a78bfa; white-space: nowrap; margin-inline-start: 20px; }
+.set-opt .opt-label { font-size: 26px; color: #e7edf8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-opt .opt-val { font-size: 25px; font-weight: 700; color: #a78bfa; white-space: nowrap; margin-inline-start: 20px; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
 .set-opt.danger-row .opt-label { color: #ff9a9a; }
 .set-row {
   display: flex; justify-content: space-between; align-items: center;
@@ -506,9 +550,13 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
   padding: 16px 42px; font-size: 30px; color: #fff; white-space: nowrap;
   background: rgba(8, 12, 22, 0.82); border-radius: 14px; display: none; z-index: 6;
 }
+/* v1.3.3 (addenda C/L): symmetric 200px side insets — the title can
+   never run under the «رجوع» chip (top corner at the inline-start,
+   ~150px wide) in RTL or LTR; it ellipsizes inside its own box and
+   is centered like the section titles */
 .player-title {
-  position: absolute; top: 44px; inset-inline-end: 64px; max-width: 70%;
-  padding: 12px 30px; font-size: 30px; font-weight: 700; color: #fff;
+  position: absolute; top: 44px; left: 200px; right: 200px;
+  padding: 12px 30px; font-size: 30px; font-weight: 700; color: #fff; text-align: center;
   background: rgba(8, 12, 22, 0.66); border-radius: 12px; display: none;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
@@ -521,21 +569,36 @@ html[dir="ltr"] .combo-arrow { border-radius: 10px 0 0 10px; }
   padding: 12px 34px; font-size: 25px; color: #dbe6f7; white-space: nowrap;
   background: rgba(8, 12, 22, 0.72); border-radius: 999px; display: none; z-index: 5;
 }
+/* v1.3.3 (addendum J): terminal-failure retry pill, centered above
+   the bar zone; shown only by showPlayerRetry() */
+.player-retry {
+  position: absolute; left: 50%; top: 56%; transform: translateX(-50%); z-index: 7;
+  padding: 16px 40px; font-size: 26px; font-weight: 700; color: #fff; text-align: center;
+  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; cursor: pointer;
+}
+.player-retry.hidden { display: none; }
+.player-retry.focused { transform: translateX(-50%) scale(1.045); }
 /* ---------- player bottom bar (v1.3.0) ---------- */
+/* v1.3.3 (addendum C): the bar spans the FULL screen width — the old
+   centered max-width:94% bar overflowed at 1280 with every control
+   present and clipped the outermost buttons. The progress track is
+   now the flexible element (flex:1, min-width:0): it shrinks first,
+   buttons keep their size, nothing can overflow. */
 .player-bar {
-  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
-  display: none; align-items: center; gap: 14px; z-index: 7;
-  max-width: 94%; padding: 14px 20px;
-  background: rgba(8, 12, 22, 0.86); border: 2px solid rgba(255, 255, 255, 0.14); border-radius: 16px;
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: none; align-items: center; gap: 10px; z-index: 7;
+  padding: 12px 18px;
+  background: rgba(8, 12, 22, 0.88); border-top: 2px solid rgba(255, 255, 255, 0.14);
 }
 .player-bar.open { display: flex; }
 .pb-btn {
-  flex: 0 0 auto; padding: 12px 22px; white-space: nowrap;
+  flex: 0 0 auto; padding: 10px 16px; white-space: nowrap;
   font-size: 24px; font-weight: 700; color: #fff; text-align: center;
   background: #1a2745; border: 2px solid #2b3a5c; border-radius: 12px; cursor: pointer;
 }
 .pb-track {
-  position: relative; flex: 0 0 340px; height: 16px; border-radius: 999px;
+  position: relative; flex: 1 1 auto; min-width: 60px; height: 16px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.16); border: 2px solid transparent; cursor: pointer; overflow: hidden;
 }
 .pb-buffered { position: absolute; left: 0; top: 0; height: 100%; width: 0; background: rgba(255, 255, 255, 0.38); }

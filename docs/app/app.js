@@ -3,7 +3,12 @@
 (function () {
 'use strict';
 
-var DEFAULT_SERVER = 'https://wqfoeyxwofkabcpdvzzb.supabase.co/functions/v1/xtream';
+/* v1.3.3 (addendum #10): our gateway answers at the short
+   Cloudflare Worker URL; the long Supabase URL is the SAME gateway
+   and stays recognized (name lock, fast path) and is silently
+   migrated to the short one on load */
+var DEFAULT_SERVER = 'https://tv.wesaltv.workers.dev';
+var GATEWAY_URL_OLD = 'https://wqfoeyxwofkabcpdvzzb.supabase.co/functions/v1/xtream';
 var LS_KEY = 'wesaltv_session_v1';
 
 /* ---------------- i18n (v1.3.0) ----------------
@@ -18,7 +23,10 @@ var LS_KEY = 'wesaltv_session_v1';
    dynamic strings go through t(). */
 var LANG_KEY = 'wesaltv_lang';
 var lang = 'ar';
-try { if (localStorage.getItem(LANG_KEY) === 'en') lang = 'en'; } catch (e) {}
+try {
+  var savedLang = localStorage.getItem(LANG_KEY);
+  if (savedLang === 'en' || savedLang === 'fr' || savedLang === 'it' || savedLang === 'hi') lang = savedLang;
+} catch (e) {}
 var STRINGS = {
 ar: {
   loading: 'جاري التحميل…', verifying: 'جاري التحقق من الاشتراك…', checking: 'جاري التحقق…',
@@ -38,7 +46,6 @@ ar: {
   search: 'بحث', accounts: 'الحسابات', settings: 'الإعدادات',
   account_colon: 'الحساب: ', expires_colon: 'ينتهي: ',
   lifetime: 'اشتراك مدى الحياة', lifetime_short: 'مدى الحياة',
-  fav_hint: 'الزرار الأصفر أو الضغط المطوّل على OK: إضافة للمفضلة',
   side_search_in: 'بحث في ', side_favs: 'المفضلة', side_history: 'المشاهدة الأخيرة',
   side_latest: 'الأحدث', side_all: 'الكل',
   no_items: 'لا توجد عناصر', no_items_here: 'لا توجد عناصر هنا',
@@ -49,7 +56,7 @@ ar: {
   eps_loading: 'جاري تحميل الحلقات…', eps_error: 'تعذر تحميل الحلقات — تحقق من الاتصال',
   search_ph: 'اكتب اسم قناة أو فيلم أو مسلسل…',
   search_prompt: 'اكتب كلمة للبحث في القنوات والأفلام والمسلسلات',
-  search_loading: 'جاري تحميل القوائم…', no_results: 'لا توجد نتائج مطابقة',
+  search_loading: 'جاري تحميل القوائم…', search_partial: 'البحث شغال في الأقسام المحمّلة بس — افتح «الكل» عشان يتحمّل الباقي', no_results: 'لا توجد نتائج مطابقة',
   no_saved_yet: 'لا توجد حسابات محفوظة بعد',
   exit_q: 'هل تريد الخروج من Wesal TV؟', yes: 'نعم', no: 'لا', confirm: 'تأكيد',
   player_hint: 'رجوع للخروج من المشغل',
@@ -90,7 +97,6 @@ en: {
   search: 'Search', accounts: 'Accounts', settings: 'Settings',
   account_colon: 'Account: ', expires_colon: 'Expires: ',
   lifetime: 'Lifetime subscription', lifetime_short: 'Lifetime',
-  fav_hint: 'Yellow button or long-press OK: add to favorites',
   side_search_in: 'Search in ', side_favs: 'Favorites', side_history: 'Recently watched',
   side_latest: 'Latest', side_all: 'All',
   no_items: 'No items', no_items_here: 'Nothing here',
@@ -101,7 +107,7 @@ en: {
   eps_loading: 'Loading episodes…', eps_error: 'Could not load episodes — check your connection',
   search_ph: 'Type a channel, movie or series name…',
   search_prompt: 'Type to search channels, movies and series',
-  search_loading: 'Loading lists…', no_results: 'No matching results',
+  search_loading: 'Loading lists…', search_partial: 'Searching loaded sections only — open “All” to load the rest', no_results: 'No matching results',
   no_saved_yet: 'No saved accounts yet',
   exit_q: 'Do you want to exit Wesal TV?', yes: 'Yes', no: 'No', confirm: 'Confirm',
   player_hint: 'Back to exit the player',
@@ -123,6 +129,158 @@ en: {
   done: 'Done', show_data: 'Show details', hide_data: 'Hide details', saved_note: 'Saved',
   edit_creds: 'Edit username & password', exit_app: 'Exit the app',
   logout: 'Sign out', expiry_label: 'Subscription expiry', account_label: 'Account'
+},
+fr: {
+  loading: 'Chargement…', verifying: 'Vérification de l’abonnement…', checking: 'Vérification…',
+  accounts_sub: 'Choisissez un compte pour vous connecter, ou ajoutez-en un',
+  add_account: '+ Ajouter un compte', no_accounts: 'Aucun compte enregistré — ajoutez votre premier compte avec le bouton ci-dessous',
+  qr_caption: 'Scannez pour télécharger l’application', add_account_title: 'Ajouter un compte',
+  edit_account_title: 'Modifier les identifiants', acc_name: 'Nom du compte', server: 'Serveur',
+  username: 'Nom d’utilisateur', password: 'Mot de passe', name_ph: 'Ex. : Xtream',
+  show: 'Afficher', hide: 'Masquer', save_enter: 'Enregistrer et se connecter', save: 'Enregistrer',
+  fill_all: 'Veuillez remplir tous les champs',
+  name_lock_error: 'Le nom du compte doit être exactement « Wesal TV » pour ouvrir notre serveur',
+  net_error: 'Impossible de joindre le serveur — vérifiez votre connexion et réessayez',
+  auth_error: 'Identifiants incorrects ou abonnement expiré',
+  net_error_short: 'Impossible de joindre le serveur — vérifiez votre connexion',
+  del: 'Supprimer', back: '‹ Retour',
+  home_live: 'Direct', home_movies: 'Films', home_series: 'Séries', home_sport: 'Sport',
+  search: 'Recherche', accounts: 'Comptes', settings: 'Réglages',
+  account_colon: 'Compte : ', expires_colon: 'Expire : ',
+  lifetime: 'Abonnement à vie', lifetime_short: 'À vie',
+  side_search_in: 'Rechercher dans ', side_favs: 'Favoris', side_history: 'Récemment regardé',
+  side_latest: 'Récents', side_all: 'Tout',
+  no_items: 'Aucun élément', no_items_here: 'Rien ici',
+  load_error: 'Impossible de charger les listes — vérifiez la connexion', retry: 'Réessayer',
+  type_movie: 'Film', type_series: 'Série', type_episode: 'Épisode',
+  episodes: 'Épisodes', episode_n: 'Épisode ', no_episodes: 'Aucun épisode disponible',
+  season: 'Saison ', ep_count_suffix: ' épisodes',
+  eps_loading: 'Chargement des épisodes…', eps_error: 'Impossible de charger les épisodes — vérifiez la connexion',
+  search_ph: 'Tapez le nom d’une chaîne, d’un film ou d’une série…',
+  search_prompt: 'Tapez un mot pour rechercher parmi les chaînes, films et séries',
+  search_loading: 'Chargement des listes…', search_partial: 'Recherche dans les sections déjà chargées — ouvrez « Tout » pour charger le reste',
+  no_results: 'Aucun résultat', no_saved_yet: 'Aucun compte enregistré pour le moment',
+  exit_q: 'Voulez-vous quitter Wesal TV ?', yes: 'Oui', no: 'Non', confirm: 'Confirmer',
+  player_hint: 'Retour pour quitter le lecteur',
+  play_error: 'Impossible de lire ce contenu — appuyez sur Retour et réessayez',
+  audio_only: 'Chaîne audio — le son sans l’image',
+  live: 'DIRECT', play: 'Lecture', pause: 'Pause',
+  volume: 'Volume', brightness: 'Luminosité', speed: 'Vitesse', reset: 'Réinit.',
+  resumed_from: 'Reprise à ',
+  set_general: 'Général', set_player: 'Lecteur', set_playlist: 'Listes', set_account: 'Compte',
+  language: 'Langue', lang_value: 'Français',
+  sections_visibility: 'Afficher / masquer les sections de l’accueil',
+  vis_on: 'Affichée', vis_off: 'Masquée', on: 'Activé', off: 'Désactivé',
+  skip_interval: 'Intervalle d’avance / retour', seconds_word: 'secondes',
+  resume_watch: 'Reprendre la lecture', history_enable: 'Historique de visionnage',
+  clear_history: 'Effacer l’historique', clear_favs: 'Effacer les favoris', reset_app: 'Réinitialiser l’application',
+  confirm_clear_history: 'Effacer tout l’historique de visionnage ?',
+  confirm_clear_favs: 'Retirer tous les éléments des favoris ?',
+  confirm_reset: 'Réinitialiser l’application ? Tous les comptes et données enregistrés sur cet appareil seront supprimés',
+  done: 'Terminé', show_data: 'Afficher les données', hide_data: 'Masquer les données', saved_note: 'Enregistré',
+  edit_creds: 'Modifier le nom d’utilisateur et le mot de passe', exit_app: 'Quitter l’application',
+  logout: 'Se déconnecter', expiry_label: 'Fin de l’abonnement', account_label: 'Compte'
+},
+it: {
+  loading: 'Caricamento…', verifying: 'Verifica dell’abbonamento…', checking: 'Verifica…',
+  accounts_sub: 'Scegli un account per accedere, oppure aggiungine uno nuovo',
+  add_account: '+ Aggiungi account', no_accounts: 'Nessun account salvato — aggiungi il primo con il pulsante qui sotto',
+  qr_caption: 'Scansiona per scaricare l’app', add_account_title: 'Aggiungi un account',
+  edit_account_title: 'Modifica le credenziali', acc_name: 'Nome account', server: 'Server',
+  username: 'Nome utente', password: 'Password', name_ph: 'Es.: Xtream',
+  show: 'Mostra', hide: 'Nascondi', save_enter: 'Salva e accedi', save: 'Salva',
+  fill_all: 'Compila tutti i campi',
+  name_lock_error: 'Il nome account deve essere esattamente «Wesal TV» per aprire il nostro server',
+  net_error: 'Impossibile raggiungere il server — controlla la connessione e riprova',
+  auth_error: 'Credenziali errate o abbonamento scaduto',
+  net_error_short: 'Impossibile raggiungere il server — controlla la connessione',
+  del: 'Elimina', back: '‹ Indietro',
+  home_live: 'Diretta', home_movies: 'Film', home_series: 'Serie TV', home_sport: 'Sport',
+  search: 'Cerca', accounts: 'Account', settings: 'Impostazioni',
+  account_colon: 'Account: ', expires_colon: 'Scade: ',
+  lifetime: 'Abbonamento a vita', lifetime_short: 'A vita',
+  side_search_in: 'Cerca in ', side_favs: 'Preferiti', side_history: 'Visti di recente',
+  side_latest: 'Recenti', side_all: 'Tutto',
+  no_items: 'Nessun elemento', no_items_here: 'Niente qui',
+  load_error: 'Impossibile caricare gli elenchi — controlla la connessione', retry: 'Riprova',
+  type_movie: 'Film', type_series: 'Serie', type_episode: 'Episodio',
+  episodes: 'Episodi', episode_n: 'Episodio ', no_episodes: 'Nessun episodio disponibile',
+  season: 'Stagione ', ep_count_suffix: ' episodi',
+  eps_loading: 'Caricamento episodi…', eps_error: 'Impossibile caricare gli episodi — controlla la connessione',
+  search_ph: 'Scrivi il nome di un canale, film o serie…',
+  search_prompt: 'Scrivi una parola per cercare tra canali, film e serie',
+  search_loading: 'Caricamento elenchi…', search_partial: 'Ricerca solo nelle sezioni già caricate — apri «Tutto» per caricare il resto',
+  no_results: 'Nessun risultato', no_saved_yet: 'Nessun account salvato',
+  exit_q: 'Vuoi uscire da Wesal TV?', yes: 'Sì', no: 'No', confirm: 'Conferma',
+  player_hint: 'Indietro per uscire dal lettore',
+  play_error: 'Impossibile riprodurre questo contenuto — premi Indietro e riprova',
+  audio_only: 'Canale audio — solo suono, senza immagine',
+  live: 'DIRETTA', play: 'Play', pause: 'Pausa',
+  volume: 'Volume', brightness: 'Luminosità', speed: 'Velocità', reset: 'Reimposta',
+  resumed_from: 'Ripreso da ',
+  set_general: 'Generale', set_player: 'Lettore', set_playlist: 'Playlist', set_account: 'Account',
+  language: 'Lingua', lang_value: 'Italiano',
+  sections_visibility: 'Mostra / nascondi le sezioni della home',
+  vis_on: 'Visibile', vis_off: 'Nascosta', on: 'Attivo', off: 'Disattivo',
+  skip_interval: 'Intervallo avanti / indietro', seconds_word: 'secondi',
+  resume_watch: 'Riprendi la visione', history_enable: 'Cronologia di visione',
+  clear_history: 'Cancella cronologia', clear_favs: 'Cancella preferiti', reset_app: 'Reimposta l’app',
+  confirm_clear_history: 'Cancellare tutta la cronologia di visione?',
+  confirm_clear_favs: 'Rimuovere tutto dai preferiti?',
+  confirm_reset: 'Reimpostare l’app? Tutti gli account e i dati salvati su questo dispositivo verranno eliminati',
+  done: 'Fatto', show_data: 'Mostra i dati', hide_data: 'Nascondi i dati', saved_note: 'Salvato',
+  edit_creds: 'Modifica nome utente e password', exit_app: 'Esci dall’app',
+  logout: 'Disconnetti', expiry_label: 'Scadenza abbonamento', account_label: 'Account'
+},
+hi: {
+  loading: 'लोड हो रहा है…', verifying: 'सदस्यता जाँच हो रही है…', checking: 'जाँच हो रही है…',
+  accounts_sub: 'साइन इन करने के लिए अकाउंट चुनें, या नया जोड़ें',
+  add_account: '+ अकाउंट जोड़ें', no_accounts: 'कोई सेव अकाउंट नहीं — नीचे वाले बटन से अपना पहला अकाउंट जोड़ें',
+  qr_caption: 'ऐप डाउनलोड करने के लिए स्कैन करें', add_account_title: 'नया अकाउंट जोड़ें',
+  edit_account_title: 'साइन-इन जानकारी बदलें', acc_name: 'अकाउंट का नाम', server: 'सर्वर',
+  username: 'यूज़रनेम', password: 'पासवर्ड', name_ph: 'जैसे: Xtream',
+  show: 'दिखाएँ', hide: 'छिपाएँ', save_enter: 'सेव करें और साइन इन करें', save: 'सेव करें',
+  fill_all: 'कृपया सभी फ़ील्ड भरें',
+  name_lock_error: 'हमारे सर्वर के लिए अकाउंट का नाम बिल्कुल "Wesal TV" होना चाहिए',
+  net_error: 'सर्वर से कनेक्ट नहीं हो सका — इंटरनेट जाँचें और फिर कोशिश करें',
+  auth_error: 'साइन-इन जानकारी ग़लत है या सदस्यता ख़त्म हो गई है',
+  net_error_short: 'सर्वर से कनेक्ट नहीं हो सका — इंटरनेट जाँचें',
+  del: 'हटाएँ', back: '‹ वापस',
+  home_live: 'लाइव', home_movies: 'फ़िल्में', home_series: 'सीरीज़', home_sport: 'खेल',
+  search: 'खोजें', accounts: 'अकाउंट', settings: 'सेटिंग्स',
+  account_colon: 'अकाउंट: ', expires_colon: 'समाप्ति: ',
+  lifetime: 'लाइफ़टाइम सदस्यता', lifetime_short: 'लाइफ़टाइम',
+  side_search_in: 'यहाँ खोजें: ', side_favs: 'पसंदीदा', side_history: 'हाल ही में देखा',
+  side_latest: 'नवीनतम', side_all: 'सभी',
+  no_items: 'कोई आइटम नहीं', no_items_here: 'यहाँ कुछ नहीं है',
+  load_error: 'सूचियाँ लोड नहीं हो सकीं — कनेक्शन जाँचें', retry: 'फिर कोशिश करें',
+  type_movie: 'फ़िल्म', type_series: 'सीरीज़', type_episode: 'एपिसोड',
+  episodes: 'एपिसोड', episode_n: 'एपिसोड ', no_episodes: 'कोई एपिसोड उपलब्ध नहीं',
+  season: 'सीज़न ', ep_count_suffix: ' एपिसोड',
+  eps_loading: 'एपिसोड लोड हो रहे हैं…', eps_error: 'एपिसोड लोड नहीं हो सके — कनेक्शन जाँचें',
+  search_ph: 'चैनल, फ़िल्म या सीरीज़ का नाम लिखें…',
+  search_prompt: 'चैनल, फ़िल्में और सीरीज़ खोजने के लिए लिखें',
+  search_loading: 'सूचियाँ लोड हो रही हैं…', search_partial: 'सिर्फ़ लोड हुए हिस्सों में खोज हो रही है — बाक़ी के लिए "सभी" खोलें', no_results: 'कोई मेल खाता परिणाम नहीं',
+  no_saved_yet: 'अभी कोई अकाउंट सेव नहीं है',
+  exit_q: 'क्या आप Wesal TV से बाहर निकलना चाहते हैं?', yes: 'हाँ', no: 'नहीं', confirm: 'पुष्टि करें',
+  player_hint: 'प्लेयर से निकलने के लिए वापस दबाएँ',
+  play_error: 'यह कंटेंट चल नहीं सका — वापस दबाकर फिर कोशिश करें',
+  audio_only: 'ऑडियो चैनल — बिना तस्वीर के आवाज़',
+  live: 'लाइव', play: 'चलाएँ', pause: 'रोकें',
+  volume: 'आवाज़', brightness: 'रोशनी', speed: 'गति', reset: 'रीसेट',
+  resumed_from: 'यहाँ से जारी: ',
+  set_general: 'सामान्य', set_player: 'प्लेयर', set_playlist: 'प्लेलिस्ट', set_account: 'अकाउंट',
+  language: 'भाषा', lang_value: 'हिन्दी',
+  sections_visibility: 'होम सेक्शन दिखाएँ / छिपाएँ', vis_on: 'दिख रहा है', vis_off: 'छिपा है',
+  on: 'चालू', off: 'बंद', skip_interval: 'आगे/पीछे का अंतर', seconds_word: 'सेकंड',
+  resume_watch: 'प्लेबैक जारी रखें', history_enable: 'देखने का इतिहास',
+  clear_history: 'इतिहास साफ़ करें', clear_favs: 'पसंदीदा साफ़ करें', reset_app: 'ऐप रीसेट करें',
+  confirm_clear_history: 'पूरा देखने का इतिहास साफ़ करें?',
+  confirm_clear_favs: 'पसंदीदा से सब कुछ हटाएँ?',
+  confirm_reset: 'ऐप रीसेट करें? इस डिवाइस के सभी सेव अकाउंट और डेटा हट जाएँगे',
+  done: 'हो गया', show_data: 'जानकारी दिखाएँ', hide_data: 'जानकारी छिपाएँ', saved_note: 'सेव हो गया',
+  edit_creds: 'यूज़रनेम और पासवर्ड बदलें', exit_app: 'ऐप से बाहर निकलें',
+  logout: 'साइन आउट', expiry_label: 'सदस्यता समाप्ति', account_label: 'अकाउंट'
 }
 };
 function t(key) {
@@ -208,14 +366,24 @@ function applyBrightness() {
 /* ---------------- state ---------------- */
 var session = null;              // {server, username, password, exp, name}
 var cache = { loaded: false, loading: false, loadError: false, ownerKey: '',
-  liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
+  catsLoaded: false, gateway: false,
+  liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [],
+  byCat: { live: {}, movies: {}, series: {} },
+  catLoaded: { live: {}, movies: {}, series: {} },
+  allLoaded: { live: false, movies: false, series: false },
+  iconFreq: { live: {}, movies: {}, series: {} }, iconBad: {} };
 var seriesInfoCache = {};        // series_id -> get_series_info response (per account)
 /* Response cache reset: the catalog belongs to ONE account (ownerKey).
    Switching accounts without an explicit logout must never leak the
    previous account's catalog or series info into the new session. */
 function resetCatalog() {
   cache = { loaded: false, loading: false, loadError: false, ownerKey: '',
-    liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [] };
+    catsLoaded: false, gateway: false,
+  liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [],
+  byCat: { live: {}, movies: {}, series: {} },
+  catLoaded: { live: {}, movies: {}, series: {} },
+  allLoaded: { live: false, movies: false, series: false },
+  iconFreq: { live: {}, movies: {}, series: {} }, iconBad: {} };
   seriesInfoCache = {};
 }
 var browse = { kind: 'live', catId: 'all', view: 'cat', pendingSport: false };
@@ -338,6 +506,22 @@ function api(url) {
   });
 }
 function apiBase() { return session.server.replace(/\/+$/, ''); }
+/* === SERVER-NORM BEGIN === */
+/* v1.3.3 (addendum G): normalize whatever a customer pastes into the
+   server field — a full API link (…/player_api.php?username=…),
+   trailing slashes, a bare host:port — into a clean Xtream base URL.
+   An otherwise usable http/https base is never rejected. */
+function normalizeServerUrl(raw) {
+  var s = String(raw == null ? '' : raw).replace(/\s+/g, '');
+  if (!s) return s;
+  var q = s.indexOf('?');
+  if (q >= 0 && /\/(player_api\.php|get\.php)$/i.test(s.slice(0, q))) s = s.slice(0, q);
+  s = s.replace(/\/(player_api\.php|get\.php)\/?$/i, '');
+  s = s.replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(s)) s = 'http://' + s.replace(/^\/+/, '');
+  return s;
+}
+/* === SERVER-NORM END === */
 function authUrl(server, user, pass) {
   return server.replace(/\/+$/, '') + '/player_api.php?username=' +
     encodeURIComponent(user) + '&password=' + encodeURIComponent(pass);
@@ -346,7 +530,10 @@ function actionUrl(action, extra) {
   return authUrl(session.server, session.username, session.password) +
     '&action=' + action + (extra || '');
 }
-function liveUrl(id) { return apiBase() + '/live/' + encodeURIComponent(session.username) + '/' + encodeURIComponent(session.password) + '/' + id + '.m3u8'; }
+function liveUrl(id, ext) {
+  var e = ext ? String(ext).replace(/^\./, '') : 'm3u8';
+  return apiBase() + '/live/' + encodeURIComponent(session.username) + '/' + encodeURIComponent(session.password) + '/' + id + '.' + e;
+}
 function movieUrl(id, ext) { return apiBase() + '/movie/' + encodeURIComponent(session.username) + '/' + encodeURIComponent(session.password) + '/' + id + '.' + (ext || 'mp4'); }
 function seriesUrl(id, ext) { return apiBase() + '/series/' + encodeURIComponent(session.username) + '/' + encodeURIComponent(session.password) + '/' + id + '.' + (ext || 'mp4'); }
 
@@ -460,16 +647,64 @@ function ensureVisible(el) {
   if (er.left < cr.left) c.scrollLeft -= (cr.left - er.left) + 20;
   else if (er.right > cr.right) c.scrollLeft += (er.right - cr.right) + 20;
 }
+var domGen = 0;   /* bumped by every render that rebuilds focusables */
+var focusGeom = { key: '', els: null, rects: null };
+function focusCacheKey() {
+  var bar = $('player-bar'), rt = $('player-retry');
+  return activeScreen + '|' + domGen + '|' + (popupMode || '') + '|' + (openPanel || '') + '|' +
+    (bar && bar.className.indexOf('open') >= 0 ? '1' : '0') + '|' +
+    (rt && rt.className.indexOf('hidden') < 0 ? '1' : '0');
+}
+/* the scroll container a focusable lives in (geometry is cached
+   relative to it, so the cache survives focus-follow scrolling) */
+function scrollerOf(el) {
+  var n = el ? el.parentElement : null;
+  while (n) {
+    if (n.id === 'browse-grid' || n.id === 'browse-side' || n.id === 'ep-list' ||
+        n.id === 'search-grid' || n.id === 'set-main') return n;
+    n = n.parentElement;
+  }
+  return null;
+}
 function moveFocus(dir) {
   if (!focusedEl) { var f = firstFocusable(activeScreen); if (f) setFocus(f); return; }
-  var list = focusablesIn(activeScreen);
-  var r = focusedEl.getBoundingClientRect();
+  /* v1.3.3: the focusable list + geometry are CACHED per (screen,
+     render generation, popup/panel state), with rects stored
+     relative to their scroll container so focus-follow scrolling
+     does NOT invalidate the cache — v1.3.2 re-ran a full
+     querySelectorAll + an offsetParent layout read per node + one
+     getBoundingClientRect per candidate on EVERY keypress.
+     Steady-state keypresses now do zero DOM scans and zero layout
+     reads; only a re-render (domGen bump) rebuilds the cache. */
+  var key = focusCacheKey();
+  if (focusGeom.key !== key || !focusGeom.els) {
+    var els = focusablesIn(activeScreen);
+    var rects = [];
+    for (var i = 0; i < els.length; i++) {
+      var gr = els[i].getBoundingClientRect();
+      var gsc = scrollerOf(els[i]);
+      /* stored relative to the element's scroll container: adding
+         the container's scroll at build time and subtracting its
+         CURRENT scroll at use time keeps the geometry exact while
+         the pane scrolls — without re-reading any layout */
+      rects.push({ l: gr.left + (gsc ? gsc.scrollLeft : 0), t: gr.top + (gsc ? gsc.scrollTop : 0),
+                   w: gr.width, h: gr.height, sc: gsc });
+    }
+    focusGeom = { key: key, els: els, rects: rects };
+  }
+  var list = focusGeom.els, rects = focusGeom.rects;
+  var ci = list.indexOf(focusedEl);
+  if (ci < 0) { var f2 = firstFocusable(activeScreen); if (f2) setFocus(f2); return; }
+  function adj(rc) {
+    return { left: rc.l - (rc.sc ? rc.sc.scrollLeft : 0), top: rc.t - (rc.sc ? rc.sc.scrollTop : 0),
+             width: rc.w, height: rc.h };
+  }
+  var r = adj(rects[ci]);
   var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   var best = null, bestScore = Infinity;
   for (var i = 0; i < list.length; i++) {
-    var el = list[i];
-    if (el === focusedEl) continue;
-    var b = el.getBoundingClientRect();
+    if (i === ci) continue;
+    var b = adj(rects[i]);
     if (b.width === 0 && b.height === 0) continue;
     var bx = b.left + b.width / 2, by = b.top + b.height / 2;
     var dx = bx - cx, dy = by - cy;
@@ -479,7 +714,7 @@ function moveFocus(dir) {
     else if (dir === 'up')    { if (dy >= -4) continue; primary = -dy; perp = Math.abs(dx); }
     else /* down */           { if (dy <= 4) continue; primary = dy; perp = Math.abs(dx); }
     var score = primary + perp * 2.6;
-    if (score < bestScore) { bestScore = score; best = el; }
+    if (score < bestScore) { bestScore = score; best = list[i]; }
   }
   if (best) setFocus(best);
 }
@@ -524,7 +759,7 @@ function updateClock() {
   var el = $('home-clock');
   if (!el) return;
   var now = new Date();
-  var loc = lang === 'ar' ? 'ar-EG' : 'en-GB';
+  var loc = lang === 'ar' ? 'ar-EG' : (lang === 'fr' ? 'fr-FR' : (lang === 'it' ? 'it-IT' : (lang === 'hi' ? 'hi-IN' : 'en-GB')));
   var ts, ds;
   try { ts = now.toLocaleTimeString(loc); } catch (e) { ts = pad2(now.getHours()) + ':' + pad2(now.getMinutes()); }
   try { ds = now.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
@@ -576,6 +811,7 @@ function openAccounts(msg, push) {
   if (f) setFocus(f);
 }
 function renderAccounts() {
+  domGen++;
   lastFocus['screen-accounts'] = null;
   var list = loadAccounts();
   var box = $('accounts-list');
@@ -755,7 +991,34 @@ function isOurGateway(server) {
   var norm = function (u) {
     return String(u).replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase();
   };
-  return norm(server) === norm(DEFAULT_SERVER);
+  return norm(server) === norm(DEFAULT_SERVER) || norm(server) === norm(GATEWAY_URL_OLD);
+}
+/* v1.3.3 (addendum #10): silently move saved accounts + the saved
+   session from the old long gateway URL to the short one — same
+   gateway, same credentials; other distributors untouched */
+function migrateGatewayUrls() {
+  var norm = function (u) {
+    return String(u || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase();
+  };
+  /* migration sources: the old long Supabase URL and the interim
+     workers.dev address (dead since the subdomain rename) */
+  var oldNorms = [norm(GATEWAY_URL_OLD), norm('https://wesaltv.eslamfifty40.workers.dev')];
+  var isOld = function (u) { return oldNorms.indexOf(norm(u)) >= 0; };
+  var list = loadAccounts(), changed = false, i;
+  for (i = 0; i < list.length; i++) {
+    if (isOld(list[i].server)) { list[i].server = DEFAULT_SERVER; changed = true; }
+  }
+  if (changed) saveAccounts(list);
+  try {
+    var raw = localStorage.getItem('wesaltv_session_v1');
+    if (raw) {
+      var s = JSON.parse(raw);
+      if (s && isOld(s.server)) {
+        s.server = DEFAULT_SERVER;
+        localStorage.setItem('wesaltv_session_v1', JSON.stringify(s));
+      }
+    }
+  } catch (e) {}
 }
 function normalizeOurAccountNames() {
   var list = loadAccounts();
@@ -801,7 +1064,8 @@ function openAddAccount() {
 }
 function doSaveAccount() {
   var name = $('add-name').value.replace(/^\s+|\s+$/g, '');
-  var server = $('add-server').value.replace(/\s+/g, '');
+  var server = normalizeServerUrl($('add-server').value);
+  if (server !== $('add-server').value) $('add-server').value = server;
   var user = $('add-user').value.replace(/\s+/g, '');
   var pass = $('add-pass').value;
   if (!name || !server || !user || !pass) {
@@ -829,24 +1093,128 @@ function doSaveAccount() {
 }
 
 /* ---------------- catalog ---------------- */
+function kindCats(kind) { return kind === 'live' ? cache.liveCats : (kind === 'movies' ? cache.vodCats : cache.serCats); }
+function kindActions(kind) {
+  return kind === 'live' ? ['get_live_categories', 'get_live_streams']
+    : kind === 'movies' ? ['get_vod_categories', 'get_vod_streams']
+    : ['get_series_categories', 'get_series'];
+}
+function setCats(kind, arr) {
+  if (kind === 'live') cache.liveCats = arr;
+  else if (kind === 'movies') cache.vodCats = arr;
+  else cache.serCats = arr;
+}
+/* slim ingest: keep ONLY the fields the UI reads (id, name, poster,
+   category, container ext). A fat series object from a real panel is
+   ~740 B on the wire; its plot/cast/backdrops were previously parsed
+   and held in memory for nothing. */
+function slimItem(kind, raw) {
+  if (!raw) return raw;
+  if (kind === 'series') {
+    return { series_id: raw.series_id, name: raw.name, cover: raw.cover || '', category_id: raw.category_id };
+  }
+  var o = { stream_id: raw.stream_id, name: raw.name, stream_icon: raw.stream_icon || '', category_id: raw.category_id };
+  if (raw.container_extension) o.container_extension = raw.container_extension;
+  return o;
+}
+/* v1.3.3 (addendum K): placeholder-poster detection. Some panels ship
+   ONE generic banner URL (a «LyngSat» image) as the icon of hundreds
+   of unrelated channels, so every tile looks the same. A poster URL
+   shared by more than 10 distinct items of a kind is a generic
+   placeholder — tiles fall back to a clean name tile instead. */
+function noteIcons(kind, items) {
+  var freq = cache.iconFreq[kind];
+  for (var i = 0; i < items.length; i++) {
+    var u = kind === 'series' ? items[i].cover : items[i].stream_icon;
+    if (!u) continue;
+    freq[u] = (freq[u] || 0) + 1;
+    if (freq[u] > 10) cache.iconBad[u] = true;
+  }
+}
+function rebuildKindItems(kind) {
+  var out = [], seen = {};
+  var cats = kindCats(kind);
+  var i, j, arr, cid;
+  for (i = 0; i < cats.length; i++) {
+    cid = String(cats[i].category_id);
+    seen[cid] = true;
+    arr = cache.byCat[kind][cid];
+    if (arr) for (j = 0; j < arr.length; j++) out.push(arr[j]);
+  }
+  for (cid in cache.byCat[kind]) {
+    if (seen[cid]) continue;
+    arr = cache.byCat[kind][cid];
+    for (j = 0; j < arr.length; j++) out.push(arr[j]);
+  }
+  if (kind === 'live') cache.live = out;
+  else if (kind === 'movies') cache.vod = out;
+  else cache.series = out;
+  cache.allLoaded[kind] = cats.length > 0 && cats.every(function (c) {
+    return cache.catLoaded[kind][String(c.category_id)];
+  });
+}
+function ingestCatItems(kind, catId, raws) {
+  var items = [];
+  for (var i = 0; i < (raws || []).length; i++) items.push(slimItem(kind, raws[i]));
+  noteIcons(kind, items);
+  cache.byCat[kind][String(catId)] = items;
+  cache.catLoaded[kind][String(catId)] = true;
+  rebuildKindItems(kind);
+  return items;
+}
+function ingestFull(kind, raws) {
+  var items = [];
+  for (var i = 0; i < (raws || []).length; i++) items.push(slimItem(kind, raws[i]));
+  noteIcons(kind, items);
+  var byCat = {};
+  for (var j = 0; j < items.length; j++) {
+    var cid = items[j].category_id == null ? '_nocat' : String(items[j].category_id);
+    (byCat[cid] = byCat[cid] || []).push(items[j]);
+    cache.catLoaded[kind][cid] = true;
+  }
+  cache.byCat[kind] = byCat;
+  rebuildKindItems(kind);
+}
 function loadCatalog() {
   if (cache.loaded && cache.ownerKey && cache.ownerKey !== accountKey()) resetCatalog();
   if (cache.loaded || cache.loading) return;
   cache.loading = true;
   cache.loadError = false;
   cache.ownerKey = accountKey();
+  cache.gateway = !!(session && isOurGateway(session.server));
+  if (cache.gateway) { loadCatalogFull(); return; }
+  /* v1.3.3: EXTERNAL servers load CATEGORY-FIRST — boot fetches only
+     the three category lists (kilobytes); each category's streams
+     are fetched on demand when the category is first opened, and
+     «الكل»/search fill the rest in staged background batches. The
+     old behaviour pulled ~3.6 MB of full dumps before first paint. */
   var failed = 0;
   function fail() { failed++; }
-  var jobs = [
-    api(actionUrl('get_live_categories')).then(function (d) { cache.liveCats = d || []; }, fail),
-    api(actionUrl('get_live_streams')).then(function (d) { cache.live = d || []; }, fail),
-    api(actionUrl('get_vod_categories')).then(function (d) { cache.vodCats = d || []; }, fail),
-    api(actionUrl('get_vod_streams')).then(function (d) { cache.vod = d || []; }, fail),
-    api(actionUrl('get_series_categories')).then(function (d) { cache.serCats = d || []; }, fail),
-    api(actionUrl('get_series')).then(function (d) { cache.series = d || []; }, fail)
-  ];
+  var jobs = ['live', 'movies', 'series'].map(function (kind) {
+    return api(actionUrl(kindActions(kind)[0])).then(function (d) { setCats(kind, d || []); }, fail);
+  });
   Promise.all(jobs).then(function () {
-    cache.loaded = true; cache.loading = false;
+    cache.loaded = true; cache.catsLoaded = true; cache.loading = false;
+    cache.loadError = failed > 0 &&
+      !(cache.liveCats.length || cache.vodCats.length || cache.serCats.length);
+    if (activeScreen === 'screen-browse') renderBrowse();
+    if (activeScreen === 'screen-search') renderSearch();
+  });
+}
+/* OUR gateway fast path (unchanged behaviour — it is tiny): categories
+   + full stream lists, everything resident, slimmed at ingest. */
+function loadCatalogFull() {
+  var failed = 0;
+  function fail() { failed++; }
+  var jobs = ['live', 'movies', 'series'].map(function (kind) {
+    var a = kindActions(kind);
+    return api(actionUrl(a[0])).then(function (cats) {
+      setCats(kind, cats || []);
+      return api(actionUrl(a[1])).then(function (d) { ingestFull(kind, d || []); }, fail);
+    }, fail);
+  });
+  Promise.all(jobs).then(function () {
+    cache.loaded = true; cache.catsLoaded = true; cache.loading = false;
     /* v1.3.1 hardening: fetches failed AND nothing at all arrived —
        remember it so browse/search show a visible error + retry state
        instead of the silent empty grid the owner hit in v1.3.0. */
@@ -855,6 +1223,77 @@ function loadCatalog() {
     if (activeScreen === 'screen-browse') renderBrowse();
     if (activeScreen === 'screen-search') renderSearch();
   });
+}
+/* on-demand per-category fetch (external servers) */
+var catFetch = {};                 /* 'kind|catId' -> true while in flight */
+function ensureCatItems(kind, catId) {
+  catId = String(catId);
+  if (cache.catLoaded[kind][catId] || catFetch[kind + '|' + catId]) return;
+  catFetch[kind + '|' + catId] = true;
+  var owner = cache.ownerKey;
+  api(actionUrl(kindActions(kind)[1], '&category_id=' + encodeURIComponent(catId))).then(function (d) {
+    delete catFetch[kind + '|' + catId];
+    if (cache.ownerKey !== owner) return;      /* account switched mid-flight */
+    ingestCatItems(kind, catId, d || []);
+    if (activeScreen === 'screen-browse' && browse.kind === kind) renderBrowse();
+    if (activeScreen === 'screen-search') renderSearch();
+  }, function () {
+    delete catFetch[kind + '|' + catId];
+    if (cache.ownerKey !== owner) return;
+    if (activeScreen === 'screen-browse' && browse.kind === kind &&
+        browse.view === 'cat' && String(browse.catId) === catId) {
+      /* a visible failure state instead of an endless loading line */
+      delete pagers['browse-grid'];
+      $('browse-grid').innerHTML = gridErrorHtml();
+      wireGridRetry($('browse-grid'));
+    }
+  });
+}
+/* staged background fill of every category of a kind (3 at a time, so
+   a huge server cannot flood the TV); the latest progress callback
+   per kind is kept and fired as batches land */
+var allFillRunning = { live: false, movies: false, series: false };
+var allFillCb = {};
+function fireAllCb(kind) { var cb = allFillCb[kind]; if (cb) cb(); }
+function ensureAllCats(kind, onProgress) {
+  if (onProgress) allFillCb[kind] = onProgress;
+  /* never fire the callback synchronously from here: callers such as
+     renderSearch/renderBrowse re-enter ensureAllCats, and a sync fire
+     would recurse render -> fill -> render until the stack blows.
+     Progress callbacks fire only from async batch completions. */
+  if (cache.allLoaded[kind]) return;
+  if (allFillRunning[kind]) return;
+  var missing = kindCats(kind).filter(function (c) { return !cache.catLoaded[kind][String(c.category_id)]; });
+  if (!missing.length) { cache.allLoaded[kind] = true; return; }
+  allFillRunning[kind] = true;
+  var idx = 0;
+  var owner = cache.ownerKey;
+  function step() {
+    if (cache.ownerKey !== owner) { allFillRunning[kind] = false; return; }
+    if (idx >= missing.length) {
+      allFillRunning[kind] = false;
+      cache.allLoaded[kind] = kindCats(kind).every(function (c) {
+        return cache.catLoaded[kind][String(c.category_id)];
+      });
+      fireAllCb(kind);
+      return;
+    }
+    var batch = missing.slice(idx, idx + 3);
+    idx += 3;
+    var pending = batch.length;
+    batch.forEach(function (c) {
+      var cid = String(c.category_id);
+      var done = function () { if (--pending === 0) { fireAllCb(kind); step(); } };
+      if (cache.catLoaded[kind][cid] || catFetch[kind + '|' + cid]) { done(); return; }
+      catFetch[kind + '|' + cid] = true;
+      api(actionUrl(kindActions(kind)[1], '&category_id=' + encodeURIComponent(cid))).then(function (d) {
+        delete catFetch[kind + '|' + cid];
+        if (cache.ownerKey === owner) ingestCatItems(kind, cid, d || []);
+        done();
+      }, function () { delete catFetch[kind + '|' + cid]; done(); });
+    });
+  }
+  step();
 }
 /* retry after a failed catalog load: drop the (empty) cache and refetch */
 function retryCatalog() {
@@ -890,10 +1329,11 @@ var CAT_PHRASES = [
   [/^arabic\s+classical\s+movies?$/i, 'أفلام عربية كلاسيكية'],
   [/^ar\s+movies?\s+collections?$/i, 'مجموعات الأفلام العربية'],
   [/^arabic\s+movies?\s+collections?$/i, 'مجموعات الأفلام العربية'],
-  [/^movies?\s+library\s+(\d{4})$/i, 'مكتبة الأفلام $1'],
+  [/^movies?\s+library\s+(\d{4})$/i, 'أفلام أجنبية $1'],
   [/^series\s+library\s+(\d{4})$/i, 'مكتبة المسلسلات $1'],
-  [/^movies?\s+library$/i, 'مكتبة الأفلام'],
+  [/^movies?\s+library$/i, 'أفلام أجنبية'],
   [/^series\s+library$/i, 'مكتبة المسلسلات'],
+  [/^ramadan\s+(\d{4})$/i, 'رمضان $1'],
   [/^latest\s+movies?$/i, 'أحدث الأفلام'],
   [/^latest\s+series$/i, 'أحدث المسلسلات'],
   [/^latest\s+shows?$/i, 'أحدث البرامج'],
@@ -910,7 +1350,7 @@ var CAT_PHRASES = [
   [/^all\s+movies?$/i, 'كل الأفلام'],
   [/^all\s+series$/i, 'كل المسلسلات']
 ];
-var CAT_NATIONS = { arabic: 'عربية', ar: 'عربي', english: 'إنجليزية', turkish: 'تركية', indian: 'هندية', korean: 'كورية' };
+var CAT_NATIONS = { arabic: 'عربية', ar: 'عربي', english: 'إنجليزية', turkish: 'تركية', indian: 'هندية', korean: 'كورية', egyptian: 'مصرية', gulf: 'خليجية', khaleeji: 'خليجية', ramadan: 'رمضان' };
 var CAT_WORDS = {
   latest: 'الأحدث', new: 'جديد', movies: 'أفلام', movie: 'فيلم',
   series: 'مسلسلات', shows: 'برامج', show: 'برنامج',
@@ -919,7 +1359,7 @@ var CAT_WORDS = {
   comedy: 'كوميديا', action: 'أكشن', drama: 'دراما', horror: 'رعب',
   romance: 'رومانسي', thriller: 'إثارة',
   arabic: 'عربية', ar: 'عربي', english: 'إنجليزية', turkish: 'تركية',
-  indian: 'هندية', korean: 'كورية',
+  indian: 'هندية', korean: 'كورية', egyptian: 'مصرية', gulf: 'خليجية', khaleeji: 'خليجية', ramadan: 'رمضان',
   library: 'مكتبة', collections: 'مجموعات', collection: 'مجموعة',
   classical: 'كلاسيكية', classic: 'كلاسيكية',
   live: 'مباشر', channels: 'قنوات', channel: 'قناة',
@@ -944,7 +1384,7 @@ function catGroupTranslate(g) {
     if (CAT_PHRASES[i][0].test(g)) return g.replace(CAT_PHRASES[i][0], CAT_PHRASES[i][1]);
   }
   /* «Arabic Movies» shape: Arabic puts the noun BEFORE the adjective */
-  m = g.match(/^(arabic|ar|english|turkish|indian|korean)\s+(movies?|series|shows?)$/i);
+  m = g.match(/^(arabic|ar|english|turkish|indian|korean|egyptian|gulf|khaleeji)\s+(movies?|series|shows?)$/i);
   if (m) {
     var noun = /^mov/i.test(m[2]) ? 'أفلام' : (/^ser/i.test(m[2]) ? 'مسلسلات' : 'برامج');
     return noun + ' ' + CAT_NATIONS[m[1].toLowerCase()];
@@ -1022,11 +1462,19 @@ function findByFocusKey(key) {
   }
   return null;
 }
+/* v1.3.3 (addendum O): long names SHRINK instead of being cut —
+   above ~24 chars the title steps down a size, above ~40 the
+   smallest size; ellipsis remains only as the last resort */
+function nameSizeClass(name) {
+  var n = String(name == null ? '' : name).length;
+  return n > 40 ? ' nm-xl' : (n > 24 ? ' nm-lg' : '');
+}
 function sideRowHtml(view, catId, label, selected) {
-  return '<div class="side-row focusable' + (selected ? ' selected' : '') + '" data-view="' + view + '"' +
+  return '<div class="side-row focusable' + (selected ? ' selected' : '') + nameSizeClass(label) + '" data-view="' + view + '"' +
     (catId != null ? ' data-cat="' + esc(catId) + '"' : '') + '>' + esc(label) + '</div>';
 }
 function renderBrowse() {
+  domGen++;
   var data = browseData();
   var sideEl = $('browse-side');
   var gridEl = $('browse-grid');
@@ -1094,21 +1542,43 @@ function renderBrowse() {
     wireGridRetry(gridEl);
   } else if (v === 'favs') {
     var favs = storeList(FAVS_KEY).filter(function (sn) { return sn.kind === browse.kind; });
-    renderSnapTiles(gridEl, favs);
+    renderSnapTiles(gridEl, favs, 'favs');
   } else if (v === 'history') {
-    var hkind = browse.kind === 'live' ? 'live' : (browse.kind === 'movies' ? 'movies' : 'episode');
-    var hist = storeList(HIST_KEY).filter(function (sn) { return sn.kind === hkind; });
-    renderSnapTiles(gridEl, hist);
+    /* v1.3.3 (addendum #7): Recently Watched renders EVERYTHING the
+       account watched lately, newest first — the old per-section
+       kind filter (live section -> live only, series section ->
+       episodes only) made the view look empty whenever the recent
+       plays were of another type, which is what the owner reported */
+    renderSnapTiles(gridEl, storeList(HIST_KEY), 'history');
   } else if (v === 'latest') {
     var latest = data.items.slice().sort(function (a, b) {
       return (Number(itemIdOf(b, browse.kind)) || 0) - (Number(itemIdOf(a, browse.kind)) || 0);
     });
     if (latest.length) renderTiles(gridEl, latest, browse.kind);
     else { delete pagers['browse-grid']; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>'; }
+  } else if (String(browse.catId) === 'all') {
+    /* «الكل»: whatever is loaded renders NOW; on external servers the
+       remaining categories fill in staged batches behind it */
+    if (!cache.allLoaded[browse.kind]) {
+      ensureAllCats(browse.kind, function () {
+        if (activeScreen === 'screen-browse' && browse.view === 'cat' &&
+            String(browse.catId) === 'all') renderBrowse();
+      });
+    }
+    if (data.items.length) renderTiles(gridEl, data.items, browse.kind);
+    else if (!cache.allLoaded[browse.kind]) {
+      delete pagers['browse-grid'];
+      gridEl.innerHTML = '<div class="grid-msg">' + esc(t('loading')) + '</div>';
+    }
+    else { delete pagers['browse-grid']; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>'; }
+  } else if (!cache.catLoaded[browse.kind][String(browse.catId)]) {
+    /* first open of this category on an external server: fetch just
+       this category; ensureCatItems re-renders when it lands */
+    delete pagers['browse-grid'];
+    gridEl.innerHTML = '<div class="grid-msg">' + esc(t('loading')) + '</div>';
+    ensureCatItems(browse.kind, browse.catId);
   } else {
-    var items = data.items.filter(function (it) {
-      return browse.catId === 'all' || String(it.category_id) === String(browse.catId);
-    });
+    var items = cache.byCat[browse.kind][String(browse.catId)] || [];
     if (items.length) renderTiles(gridEl, items, browse.kind);   /* server default order — no sorting */
     else { delete pagers['browse-grid']; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>'; }
   }
@@ -1133,28 +1603,55 @@ function onSideRowClick() {
   if (view === 'cat') browse.catId = this.getAttribute('data-cat');
   renderBrowse();
 }
+/* v1.3.3 (addendum M): favorites are a HEART badge on every tile —
+   an inline SVG (the TV font turns ♥/✕ glyphs into tofu boxes),
+   outline when not a favorite, filled accent when it is. The heart
+   is a real focus stop: Up from a focused tile lands on it (one
+   key), OK toggles, Down returns to the tile. The yellow key and
+   the long-press OK are gone entirely. */
+var HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.7 5c1.7 0 3.3.9 4.3 2.4C13 5.9 14.6 5 16.3 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg>';
+var X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7 L17 17 M17 7 L7 17"/></svg>';
+function heartHtml(kind, id) {
+  return '<div class="fav-heart focusable' + (isFav(kind, id) ? ' on' : '') + '" data-heart="1">' + HEART_SVG + '</div>';
+}
 function tileHtml(it, kind) {
   var isSeries = kind === 'series';
-  var img = isSeries ? it.cover : it.stream_icon;
+  var rawImg = isSeries ? it.cover : it.stream_icon;
+  /* v1.3.3 (addendum K): a placeholder-detected poster (one generic
+     banner shared by >10 items) is NOT rendered — the tile falls back
+     to a clean name tile, exactly as for a missing poster; a poster
+     that fails to load swaps to the name tile the same way */
+  var img = rawImg && !cache.iconBad[rawImg] ? rawImg : '';
   var id = isSeries ? it.series_id : it.stream_id;
   var poster = kind !== 'live';
   var badge = kind === 'live' ? '' : '<div class="type-badge">' + (isSeries ? t('type_series') : t('type_movie')) + '</div>';
-  return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') + (isFav(kind, id) ? ' fav' : '') +
+  var thumb = img
+    ? '<img src="' + esc(img) + '" alt="" onerror="this.parentNode.classList.add(\'nt-on\');this.remove();">'
+    : '<div class="nt-name' + nameSizeClass(it.name) + '">' + esc(it.name) + '</div>';
+  return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') +
     '" data-kind="' + kind + '" data-id="' + esc(id) + '">' + badge +
-    '<div class="thumb">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="imgph"></div>') + '</div>' +
-    '<div class="tname">' + esc(it.name) + '</div></div>';
+    '<div class="thumb" data-nm="' + esc(it.name) + '">' + thumb + '</div>' +
+    heartHtml(kind, id) +
+    '<div class="tname' + nameSizeClass(it.name) + '">' + esc(it.name) + '</div></div>';
 }
 /* tiles rendered from favorite/history snapshots (item may be an episode,
    which is not part of the catalog arrays — it carries its own play URL) */
-function tileSnapHtml(snap) {
+function tileSnapHtml(snap, mode) {
   var poster = snap.kind !== 'live';
-  var badge = snap.kind === 'live' ? '' :
+  /* history tiles (addendum Q) carry a ✕ in the opposite top corner
+     INSTEAD of the type badge, which would sit in the same corner */
+  var badge = (snap.kind === 'live' || mode === 'history') ? '' :
     '<div class="type-badge">' + (snap.kind === 'series' ? t('type_series') : (snap.kind === 'episode' ? t('type_episode') : t('type_movie'))) + '</div>';
-  return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') + (isFav(snap.kind, snap.id) ? ' fav' : '') +
+  var xHtml = mode === 'history' ? '<div class="tile-x focusable" data-x="1">' + X_SVG + '</div>' : '';
+  return '<div class="tile focusable ' + (poster ? 'poster' : 'chan') +
     '" data-kind="' + snap.kind + '" data-id="' + esc(snap.id) + '" data-title="' + esc(snap.name) + '"' +
     (snap.url ? ' data-url="' + esc(snap.url) + '" data-type="' + esc(snap.type || 'mp4') + '"' : '') + '>' + badge +
-    '<div class="thumb">' + (snap.logo ? '<img src="' + esc(snap.logo) + '" alt="">' : '<div class="imgph"></div>') + '</div>' +
-    '<div class="tname">' + esc(snap.name) + '</div></div>';
+    '<div class="thumb" data-nm="' + esc(snap.name) + '">' +
+    (snap.logo && !cache.iconBad[snap.logo]
+      ? '<img src="' + esc(snap.logo) + '" alt="" onerror="this.parentNode.classList.add(\'nt-on\');this.remove();">'
+      : '<div class="nt-name' + nameSizeClass(snap.name) + '">' + esc(snap.name) + '</div>') + '</div>' +
+    heartHtml(snap.kind, snap.id) + xHtml +
+    '<div class="tname' + nameSizeClass(snap.name) + '">' + esc(snap.name) + '</div></div>';
 }
 /* ---------------- batched tile rendering (the v1.2.4 core fix) ----------------
    A section on the owner's test server holds THOUSANDS of items; v1.2.3
@@ -1177,6 +1674,9 @@ function startPager(container, items, renderFn) {
   container.innerHTML = '';
   container.scrollTop = 0;
   growPagerDown(p);
+  delete sbCache[container.id];
+  measureSbMetrics(container);
+  domGen++;
   return p;
 }
 function sliceHtml(p, from, to) {
@@ -1199,6 +1699,10 @@ function attachTileNodes(nodes, fromIdx) {
   for (var i = 0; i < nodes.length; i++) {
     nodes[i].setAttribute('data-idx', String(fromIdx + i));
     nodes[i].addEventListener('click', onTileClick);
+    var hearts = nodes[i].querySelectorAll('.fav-heart');
+    for (var h = 0; h < hearts.length; h++) hearts[h].addEventListener('click', onHeartClick);
+    var xs = nodes[i].querySelectorAll('.tile-x');
+    for (var x = 0; x < xs.length; x++) xs[x].addEventListener('click', onTileXClick);
   }
 }
 function growPagerDown(p) {
@@ -1208,6 +1712,7 @@ function growPagerDown(p) {
   for (var i = 0; i < nodes.length; i++) p.container.appendChild(nodes[i]);
   attachTileNodes(nodes, p.end);
   p.end = to;
+  domGen++;
   trimPager(p, true);
   refreshSb(p.container);
 }
@@ -1220,6 +1725,7 @@ function growPagerUp(p) {
   for (var i = 0; i < nodes.length; i++) p.container.insertBefore(nodes[i], ref);
   attachTileNodes(nodes, from);
   p.start = from;
+  domGen++;
   /* content grew above the viewport: shift the scroll position by the
      same height so the visible tiles do not jump */
   var delta = p.container.scrollHeight - before;
@@ -1289,66 +1795,200 @@ function onGridScroll() {
   else if (this.scrollTop <= 500) growPagerUp(p);
 }
 
-/* ---------------- visible overlay scrollbars (v1.3.2) ----------------
+/* ---------------- visible overlay scrollbars (v1.3.2; O(1) + interactive in v1.3.3) ----------------
    The owner kept asking «فين شريط السحب بتاع التمرير»: the grids hid
    their native bar entirely and the sidebar's was a faint 8px sliver.
    Each main scroll pane (browse grid, browse sidebar, episodes list)
-   now carries an overlay bar in its pane wrapper: a 10px track pinned
-   to the inline-end edge with a bright accent thumb, ALWAYS shown
-   while the content overflows (no fade-out), pointer-events:none so
-   it can never intercept the remote. The thumb reflects the FULL
-   item list: for pager grids the native scrollHeight only spans the
-   rendered window (<=240 tiles), so position/size are computed from
-   the rendered tiles' absolute data-idx values; plain lists
-   (sidebar, episodes) use their native scroll metrics. */
+   carries an overlay bar in its pane wrapper: a bright accent thumb
+   on the inline-end edge, ALWAYS shown while the content overflows
+   (no fade-out), reflecting the FULL item list. v1.3.3 makes the bar
+   a real pointer control (drag / track-page / wheel — addendum A)
+   and its refresh O(1) pager state instead of a per-keypress DOM
+   walk (see refreshSb). */
 var sbBars = {};   // scroll container id -> overlay bar element
 function refreshSb(container) {
   if (!container || !container.id) return;
   var bar = sbBars[container.id];
   if (!bar) return;
-  if (!container.clientHeight) return;   /* hidden screen: keep state */
-  var startFrac = -1, visFrac = 0;
   var p = pagers[container.id];
   if (p && p.items.length) {
-    var tiles = container.querySelectorAll('.tile');
-    if (tiles.length) {
-      var cr = container.getBoundingClientRect();
-      var firstVis = -1, vis = 0;
-      for (var i = 0; i < tiles.length; i++) {
-        var r = tiles[i].getBoundingClientRect();
-        if (r.bottom > cr.top + 2 && r.top < cr.bottom - 2) {
-          if (firstVis < 0) firstVis = Number(tiles[i].getAttribute('data-idx')) || 0;
-          vis++;
-        } else if (firstVis >= 0 && r.top >= cr.bottom - 2) break;
-      }
-      if (firstVis >= 0 && vis > 0 && p.items.length > vis) {
-        startFrac = firstVis / p.items.length;
-        visFrac = vis / p.items.length;
-      }
-    }
+    /* pager grids: PURE pager state — total, the visible count
+       measured once per render, and the focused/first index. No DOM
+       scan, no layout reads (v1.3.2 walked every rendered tile with
+       getBoundingClientRect on EVERY setFocus). */
+    var total = p.items.length;
+    var m = sbMetrics[container.id];
+    var vis = m && m.vis ? m.vis : Math.min(total, p.end - p.start);
+    if (total <= vis) { sbApply(bar, container.id, -1, 0); return; }
+    var anchor = focusedIndexIn(p);
+    if (anchor < 0) anchor = p.start;
+    var hPct = Math.max(9, Math.min(100, vis / total * 100));
+    var tPct = anchor / total * 100;
+    if (tPct + hPct > 100) tPct = 100 - hPct;
+    sbApply(bar, container.id, hPct, tPct);
+    return;
   }
-  if (startFrac < 0) {
-    if (container.scrollHeight <= container.clientHeight + 4) { bar.className = 'vsbar'; return; }
-    startFrac = container.scrollTop / container.scrollHeight;
-    visFrac = container.clientHeight / container.scrollHeight;
+  if (!container.clientHeight) return;   /* hidden screen: keep state */
+  if (container.scrollHeight <= container.clientHeight + 4) { sbApply(bar, container.id, -1, 0); return; }
+  var h2 = Math.max(9, Math.min(100, container.clientHeight / container.scrollHeight * 100));
+  var t2 = container.scrollTop / container.scrollHeight * 100;
+  if (t2 + h2 > 100) t2 = 100 - h2;
+  sbApply(bar, container.id, h2, t2);
+}
+var sbCache = {};     /* container id -> last applied 'h/t' key */
+var sbMetrics = {};   /* container id -> {vis} measured once per render */
+function measureSbMetrics(container) {
+  var tiles = container.querySelectorAll('.tile');
+  if (!tiles.length) { sbMetrics[container.id] = { vis: 0 }; return; }
+  var cr = container.getBoundingClientRect();
+  var vis = 0;
+  for (var i = 0; i < tiles.length; i++) {
+    var r = tiles[i].getBoundingClientRect();
+    if (r.bottom > cr.top + 2 && r.top < cr.bottom - 2) vis++;
+    else if (r.top >= cr.bottom - 2) break;
   }
-  var hPct = Math.max(visFrac * 100, 9);
-  if (hPct > 100) hPct = 100;
-  var tPct = startFrac * 100;
-  if (tPct + hPct > 100) tPct = 100 - hPct;
-  if (tPct < 0) tPct = 0;
+  sbMetrics[container.id] = { vis: Math.max(1, vis) };
+}
+function sbApply(bar, id, hPct, tPct) {
+  var key = hPct + '/' + tPct;
+  if (sbCache[id] === key) return;   /* unchanged: write nothing */
+  sbCache[id] = key;
+  if (hPct < 0) { bar.className = 'vsbar'; return; }
   bar.className = 'vsbar on';
   var thumb = bar.firstChild;
   thumb.style.height = hPct + '%';
   thumb.style.top = tPct + '%';
 }
-function renderSnapTiles(container, snaps) {
+/* ---------------- interactive scrollbar (v1.3.3, addendum A) --------
+   The owner tried to GRAB the 1.3.2 bar with the magic-remote
+   pointer («بادوس عليه بالماوس ما بيسحبش») — it was display-only
+   (pointer-events:none). The bars are now real controls on the
+   browse grid, the sidebar and the episodes list:
+   - drag the thumb: scrolls proportionally across the FULL list;
+   - click the track: pages toward the click;
+   - mouse wheel over a pane: steps the window/focus by rows (grid)
+     or by items (lists) — the LG Magic Remote wheel works.
+   After a drag, focus settles on the first fully visible item so it
+   can never be stranded on a recycled tile. D-pad focus-follow and
+   the always-visible bar are unchanged. */
+function sbFracState(container) {
+  var p = pagers[container.id];
+  if (p && p.items.length) {
+    var total = p.items.length;
+    var m = sbMetrics[container.id];
+    var vis = m && m.vis ? m.vis : Math.min(total, p.end - p.start);
+    var anchor = focusedIndexIn(p);
+    if (anchor < 0) anchor = p.start;
+    return { frac: total > vis ? anchor / (total - vis) : 0,
+             visFrac: Math.min(1, vis / total), pager: p, total: total, vis: vis };
+  }
+  var sh = container.scrollHeight, ch = container.clientHeight;
+  return { frac: sh > ch ? container.scrollTop / (sh - ch) : 0,
+           visFrac: sh > 0 ? Math.min(1, ch / sh) : 1, pager: null };
+}
+function sbScrollToFrac(container, frac) {
+  frac = Math.max(0, Math.min(1, frac));
+  var st = sbFracState(container);
+  if (st.pager) {
+    pagerJump(st.pager, Math.round(frac * Math.max(0, st.total - st.vis)));
+  } else {
+    container.scrollTop = Math.round(frac * (container.scrollHeight - container.clientHeight));
+    refreshSb(container);
+  }
+}
+function sbSettleFocus(container) {
+  var p = pagers[container.id];
+  if (p) { focusTileAt(p, p.start); return; }
+  var rows = container.querySelectorAll('.focusable, .ep-row, .side-row');
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].offsetTop + rows[i].offsetHeight > container.scrollTop + 2) { setFocus(rows[i]); return; }
+  }
+  if (rows.length) setFocus(rows[rows.length - 1]);
+}
+function focusTileAt(p, idx) {
+  var tiles = p.container.querySelectorAll('.tile');
+  for (var i = 0; i < tiles.length; i++) {
+    if (Number(tiles[i].getAttribute('data-idx')) === idx) { setFocus(tiles[i]); return; }
+  }
+  if (tiles.length) setFocus(tiles[0]);
+}
+function pagerJump(p, idx) {
+  var total = p.items.length;
+  if (!total) return;
+  idx = Math.max(0, Math.min(total - 1, idx));
+  if (idx >= p.start && idx < p.end) { focusTileAt(p, idx); return; }
+  var start = idx - (idx % BATCH_SIZE);
+  p.container.innerHTML = '';
+  p.start = start; p.end = start;
+  p.container.scrollTop = 0;
+  growPagerDown(p);
+  domGen++;
+  focusTileAt(p, idx);
+}
+function sbCols(container) {
+  var tiles = container.querySelectorAll('.tile');
+  if (tiles.length < 2) return 5;
+  var top0 = tiles[0].offsetTop, n = 1;
+  while (n < tiles.length && tiles[n].offsetTop === top0) n++;
+  return Math.max(1, n);
+}
+function attachSbPointer(containerId) {
+  var container = $(containerId), bar = sbBars[containerId];
+  if (!container || !bar) return;
+  bar.addEventListener('mousedown', function (ev) {
+    ev.preventDefault();
+    var rect = container.getBoundingClientRect();
+    if (!rect.height) return;
+    var st = sbFracState(container);
+    if (ev.target !== bar.firstChild) {
+      /* track click: page toward the click */
+      var clickFrac = (ev.clientY - rect.top) / rect.height;
+      sbScrollToFrac(container, st.frac + (clickFrac < st.frac ? -st.visFrac : st.visFrac));
+      sbSettleFocus(container);
+      return;
+    }
+    var startY = ev.clientY, startFrac = st.frac;
+    function mv(e2) { sbScrollToFrac(container, startFrac + (e2.clientY - startY) / rect.height); }
+    function up() {
+      document.removeEventListener('mousemove', mv);
+      document.removeEventListener('mouseup', up);
+      sbSettleFocus(container);
+    }
+    document.addEventListener('mousemove', mv);
+    document.addEventListener('mouseup', up);
+  });
+}
+function attachSbWheel(containerId) {
+  var container = $(containerId);
+  if (!container) return;
+  container.addEventListener('wheel', function (ev) {
+    if (!ev.deltaY) return;
+    ev.preventDefault();
+    var dir = ev.deltaY > 0 ? 1 : -1;
+    var p = pagers[containerId];
+    if (p && p.items.length) {
+      var cur = focusedIndexIn(p);
+      if (cur < 0) cur = p.start;
+      var target = Math.max(0, Math.min(p.items.length - 1, cur + dir * sbCols(container) * 2));
+      if (target >= p.start && target < p.end) focusTileAt(p, target);
+      else pagerJump(p, target);
+      return;
+    }
+    var rows = container.querySelectorAll('.focusable, .ep-row, .side-row');
+    if (!rows.length) return;
+    var idx = -1;
+    for (var i = 0; i < rows.length; i++) if (rows[i] === focusedEl) { idx = i; break; }
+    if (idx < 0) idx = 0;
+    setFocus(rows[Math.max(0, Math.min(rows.length - 1, idx + dir * 4))]);
+  }, { passive: false });
+}
+function renderSnapTiles(container, snaps, mode) {
   if (!snaps.length) {
     delete pagers[container.id];
     container.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>';
     return;
   }
-  startPager(container, snaps, function (i) { return tileSnapHtml(snaps[i]); });
+  startPager(container, snaps, function (i) { return tileSnapHtml(snaps[i], mode); });
 }
 function snapshotFromTile(el) {
   var kind = el.getAttribute('data-kind');
@@ -1367,12 +2007,92 @@ function snapshotFromTile(el) {
   }
   return null;
 }
-function toggleFavForTile(el) {
-  var snap = snapshotFromTile(el);
+/* the tile (or episode row) hosting a badge element */
+function heartHost(badge) {
+  var t = badge ? badge.parentElement : null;
+  while (t && !t.classList.contains('tile') && !t.classList.contains('ep-row')) t = t.parentElement;
+  if (!t) return null;
+  if (t.classList.contains('ep-row')) return { el: t, kind: 'episode', id: t.getAttribute('data-epid') };
+  return { el: t, kind: t.getAttribute('data-kind'), id: t.getAttribute('data-id') };
+}
+function epSnapFromRow(row) {
+  return { kind: 'episode', id: String(row.getAttribute('data-epid')),
+    name: (currentSeries ? currentSeries.name + ' — ' : '') + (row.getAttribute('data-title') || ''),
+    logo: currentSeries ? (currentSeries.cover || '') : '',
+    url: seriesUrl(row.getAttribute('data-epid'), row.getAttribute('data-ext')), type: 'mp4' };
+}
+/* every visible heart for one item flips together, instantly */
+function syncHearts(kind, id) {
+  var on = isFav(kind, id);
+  var hearts = document.querySelectorAll('.fav-heart');
+  for (var i = 0; i < hearts.length; i++) {
+    var host = heartHost(hearts[i]);
+    if (host && host.kind === kind && String(host.id) === String(id)) {
+      if (on) hearts[i].classList.add('on'); else hearts[i].classList.remove('on');
+    }
+  }
+}
+function onHeartClick(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();   /* never play the tile */
+  setFocus(this);          /* pointer focus follows the badge, like every control */
+  var host = heartHost(this);
+  if (!host) return;
+  var snap = host.el.classList.contains('ep-row') ? epSnapFromRow(host.el) : snapshotFromTile(host.el);
   if (!snap) return;
   var nowFav = toggleFav(snap);
-  if (browse.view === 'favs' && !nowFav) { renderBrowse(); return; }
-  if (nowFav) el.classList.add('fav'); else el.classList.remove('fav');
+  syncHearts(snap.kind, snap.id);
+  /* addendum Q: un-favoriting inside the Favorites view removes the
+     tile from the view instantly — no full re-render, no flash */
+  if (!nowFav && activeScreen === 'screen-browse' && browse.view === 'favs') removeTileFromGrid(host.el);
+}
+function onTileXClick(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  setFocus(this);
+  var host = heartHost(this);
+  if (!host) return;
+  removeHistoryEntry(host.kind, host.id);
+  removeTileFromGrid(host.el);
+}
+function removeHistoryEntry(kind, id) {
+  var all = loadStore(HIST_KEY);
+  var k = accountKey();
+  var arr = Object.prototype.toString.call(all[k]) === '[object Array]' ? all[k] : [];
+  all[k] = arr.filter(function (s) { return !(s.kind === kind && String(s.id) === String(id)); });
+  saveStore(HIST_KEY, all);
+}
+/* remove ONE tile from a pager grid in place: the pager's item array
+   is spliced, later tiles are re-indexed, and focus lands on the
+   tile that took the removed one's place (or the previous one) */
+function removeTileFromGrid(el) {
+  var container = el.parentElement;
+  if (!container) return;
+  var wasFocused = focusedEl === el || (focusedEl && el.contains(focusedEl));
+  var idx = Number(el.getAttribute('data-idx'));
+  var p = pagers[container.id];
+  if (p && !isNaN(idx)) {
+    p.items.splice(idx, 1);
+    if (idx < p.end) p.end--;
+    if (el.parentNode === container) container.removeChild(el);
+    var tiles = container.querySelectorAll('.tile');
+    for (var i = 0; i < tiles.length; i++) {
+      var di = Number(tiles[i].getAttribute('data-idx'));
+      if (di > idx) tiles[i].setAttribute('data-idx', String(di - 1));
+    }
+    domGen++;
+    refreshSb(container);
+    if (!p.items.length) {
+      delete pagers[container.id];
+      container.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>';
+    }
+  } else if (el.parentNode === container) {
+    container.removeChild(el);
+  }
+  if (wasFocused) {
+    var next = container.querySelector('.tile[data-idx="' + idx + '"]') ||
+      container.querySelector('.tile[data-idx="' + (idx - 1) + '"]') ||
+      firstContentFocusable(activeScreen);
+    if (next) setFocus(next);
+  }
 }
 function renderTiles(container, items, kind) {
   if (!items.length) {
@@ -1402,9 +2122,28 @@ function activateTile(el) {
     return;
   }
   var it = findItem(kind, id);
-  if (!it) return;
+  if (!it) {
+    /* a favorite/history snapshot whose item sits in a category that
+       has not been fetched yet (external servers load category-first):
+       play from the snapshot's own identity instead of a dead click */
+    var snapTitle = el.getAttribute('data-title');
+    if (!snapTitle) return;
+    if (kind === 'live') {
+      playMedia({ title: snapTitle, url: liveUrl(id), type: 'hls', live: true, hist: snapshotFromTile(el) });
+    } else if (kind === 'movies') {
+      playMedia({ title: snapTitle, url: movieUrl(id, 'mp4'), type: 'mp4',
+                  hist: snapshotFromTile(el), resumeKey: 'movies|' + id });
+    }
+    return;
+  }
   if (kind === 'live') {
-    playMedia({ title: it.name, url: liveUrl(it.stream_id), type: 'hls', hist: snapshotFromTile(el) });
+    /* v1.3.3 (addendum J): route by URL shape — hls.js CANNOT play a
+       raw MPEG-TS stream, so a .ts live URL goes NATIVE first; .m3u8
+       keeps the hls.js-first pipeline (the v1.0.5 split-rendition
+       lesson stands) */
+    var liveUrlStr = liveUrl(it.stream_id, it.container_extension);
+    playMedia({ title: it.name, url: liveUrlStr, live: true,
+                type: /\.ts($|\?)/i.test(liveUrlStr) ? 'native' : 'hls', hist: snapshotFromTile(el) });
   } else if (kind === 'movies') {
     playMedia({ title: it.name, url: movieUrl(it.stream_id, it.container_extension), type: 'mp4',
                 hist: snapshotFromTile(el), resumeKey: 'movies|' + it.stream_id });
@@ -1504,6 +2243,7 @@ function renderEpisodes(res) {
   renderSeasonsList(null);
 }
 function renderSeasonsList(focusNum) {
+  domGen++;
   var html = '';
   for (var i = 0; i < epSeasons.length; i++) {
     var sn = epSeasons[i];
@@ -1542,6 +2282,7 @@ function renderSeasonEpisodes() {
   renderSeasonsList(null);
 }
 function renderEpisodeRows(eps) {
+  domGen++;
   var html = '';
   for (var j = 0; j < eps.length; j++) {
     var ep = eps[j];
@@ -1549,11 +2290,14 @@ function renderEpisodeRows(eps) {
     html += '<div class="ep-row focusable" data-epid="' + esc(ep.id) + '" data-ext="' +
       esc(ep.container_extension || 'mp4') + '" data-title="' + esc(label) + '">' +
       '<div class="ep-num">' + esc(ep.episode_num || (j + 1)) + '</div>' +
-      '<div class="ep-name">' + esc(label) + '</div></div>';
+      '<div class="ep-name' + nameSizeClass(label) + '">' + esc(label) + '</div>' +
+      heartHtml('episode', ep.id) + '</div>';
   }
   $('ep-list').innerHTML = html;
   var rows = $('ep-list').querySelectorAll('.ep-row');
   for (var k = 0; k < rows.length; k++) rows[k].addEventListener('click', onEpisodeClick);
+  var epHearts = $('ep-list').querySelectorAll('.fav-heart');
+  for (var h = 0; h < epHearts.length; h++) epHearts[h].addEventListener('click', onHeartClick);
   refreshSb($('ep-list'));
   setFocus(firstContentFocusable('screen-episodes'));
 }
@@ -1583,17 +2327,27 @@ function openSearch() {
   setFocus($('search-input'));
 }
 function renderSearch() {
+  domGen++;
   var q = $('search-input').value.replace(/^\s+|\s+$/g, '').toLowerCase();
   var grid = $('search-grid');
   if (!cache.loaded) { delete pagers['search-grid']; grid.innerHTML = '<div class="grid-msg">' + esc(t('search_loading')) + '</div>'; return; }
   if (cache.loadError) { delete pagers['search-grid']; grid.innerHTML = gridErrorHtml(); wireGridRetry(grid); return; }
+  /* v1.3.3: on external servers the catalog fills category by
+     category — search covers everything loaded so far and keeps the
+     staged fill running; results re-render as categories land */
+  var allIn = cache.allLoaded.live && cache.allLoaded.movies && cache.allLoaded.series;
+  if (!allIn) {
+    ['live', 'movies', 'series'].forEach(function (k) {
+      ensureAllCats(k, function () { if (activeScreen === 'screen-search') renderSearch(); });
+    });
+  }
   if (!q) { delete pagers['search-grid']; grid.innerHTML = '<div class="grid-msg">' + esc(t('search_prompt')) + '</div>'; return; }
   var out = [];
   var i, it;
   for (i = 0; i < cache.live.length; i++) { it = cache.live[i]; if (it.name && it.name.toLowerCase().indexOf(q) >= 0) out.push({ it: it, kind: 'live' }); }
   for (i = 0; i < cache.vod.length; i++) { it = cache.vod[i]; if (it.name && it.name.toLowerCase().indexOf(q) >= 0) out.push({ it: it, kind: 'movies' }); }
   for (i = 0; i < cache.series.length; i++) { it = cache.series[i]; if (it.name && it.name.toLowerCase().indexOf(q) >= 0) out.push({ it: it, kind: 'series' }); }
-  if (!out.length) { delete pagers['search-grid']; grid.innerHTML = '<div class="grid-msg">' + esc(t('no_results')) + '</div>'; return; }
+  if (!out.length) { delete pagers['search-grid']; grid.innerHTML = '<div class="grid-msg">' + esc(t(allIn ? 'no_results' : 'search_partial')) + '</div>'; return; }
   startPager(grid, out, function (i) { return tileHtml(out[i].it, out[i].kind); });
 }
 
@@ -1627,6 +2381,7 @@ function showSettings() {
   }
 }
 function renderSettings() {
+  domGen++;
   renderSettingsSide();
   renderSettingsMain();
   /* a rebuild (section switch / language switch) destroys the focused
@@ -1717,9 +2472,11 @@ function onSettingsOptClick() {
     return;
   }
   switch (act) {
-    case 'lang':
-      setLanguage(lang === 'ar' ? 'en' : 'ar');
+    case 'lang': {
+      var langOrder = ['ar', 'en', 'fr', 'it', 'hi'];
+      setLanguage(langOrder[(langOrder.indexOf(lang) + 1) % langOrder.length]);
       break;
+    }
     case 'sec-sport': settings.sport = !settings.sport; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); setFocus(this); break;
     case 'sec-movies': settings.movies = !settings.movies; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); setFocus(this); break;
     case 'sec-series': settings.series = !settings.series; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); setFocus(this); break;
@@ -1891,7 +2648,7 @@ var video = null, hls = null;
 var playerCtx = null;         // {title, url, type, resumeKey?}
 var playerMode = 'native';    // 'hls' | 'native'
 var watchdogTimer = null;
-var playStartAt = 0, lastTime = -1, lastProgressAt = 0, stallSwitchDone = false;
+var playStartAt = 0, lastTime = -1, lastProgressAt = 0, stallSwitchDone = false, liveRetried = false, liveStartAt = 0;
 
 function setPlayerStatus(text) {
   var el = $('player-status');
@@ -1923,7 +2680,7 @@ var barTimer = null, barTick = null;
 var SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 var speedIdx = 2;                       /* reset to 1× on every new item */
 var resumeTarget = 0, resumeDone = true, lastResumeSave = 0;
-function isLiveCtx() { return playerCtx && playerCtx.type === 'hls'; }
+function isLiveCtx() { return playerCtx && (playerCtx.type === 'hls' || playerCtx.live === true); }
 function showPlayerBar() {
   var bar = $('player-bar');
   bar.className = 'player-bar open' + (isLiveCtx() ? ' is-live' : '');
@@ -2059,6 +2816,20 @@ function saveResumeNow() {
   }
 }
 function playMedia(ctx) {
+  /* v1.3.3 (addendum #7): history is recorded HERE — the single
+     choke point every play passes through (browse, search,
+     favorites, episodes). If a caller passed no snapshot, derive a
+     minimal one from the ctx identity so the play still lands in
+     Recently Watched instead of being silently dropped. */
+  if (!ctx.hist && ctx.title) {
+    var hk = null, hid = null;
+    if (ctx.resumeKey) { var rp = String(ctx.resumeKey).split('|'); hk = rp[0]; hid = rp[1]; }
+    else if (ctx.live) {
+      var um = /\/(\d+)\.(m3u8|ts)(\?|$)/.exec(ctx.url || '');
+      if (um) { hk = 'live'; hid = um[1]; }
+    }
+    if (hk && hid) ctx.hist = { kind: hk, id: String(hid), name: ctx.title, logo: '' };
+  }
   recordHistory(ctx.hist);            /* المشاهدة الأخيرة — most recent first */
   playerCtx = ctx;
   pushNav(null);                      /* Back pops to the exact origin screen */
@@ -2070,6 +2841,8 @@ function playMedia(ctx) {
     var e = resumeEntry(ctx.resumeKey);
     if (e && e.pos > 10 && (!e.dur || e.pos < e.dur * 0.95)) { resumeTarget = e.pos; resumeDone = false; }
   }
+  liveRetried = false; liveStartAt = Date.now();
+  hidePlayerRetry();
   speedIdx = 2;                       /* playback speed resets per item */
   showScreen('screen-player');
   $('player-title').textContent = ctx.title || '';
@@ -2092,8 +2865,9 @@ function startPlayback(mode) {
   applyBrightness();
   applySpeed();
   setPlayerStatus(t('loading'));
+  hidePlayerRetry();
   if (mode === 'hls' && window.Hls && Hls.isSupported()) {
-    hls = new Hls({
+    var hlsCfg = {
       enableWorker: false,
       maxBufferLength: 30,
       manifestLoadingMaxRetry: 4,
@@ -2103,7 +2877,15 @@ function startPlayback(mode) {
       fragLoadingMaxRetry: 6,
       fragLoadingRetryDelay: 1000,
       startLevel: -1
-    });
+    };
+    /* v1.3.3 (addendum J): live starts fast — hug the live edge with
+       a small start buffer; VOD keeps the deep buffer above */
+    if (isLiveCtx()) {
+      hlsCfg.maxBufferLength = 12;
+      hlsCfg.liveSyncDurationCount = 1;
+      hlsCfg.liveMaxLatencyDurationCount = 4;
+    }
+    hls = new Hls(hlsCfg);
     hls.loadSource(playerCtx.url);
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, function () {
@@ -2133,6 +2915,26 @@ function switchToNative() {
 }
 function showPlayError() {
   setPlayerStatus(t('play_error'));
+  showPlayerRetry();
+}
+/* v1.3.3 (addendum J): a terminal playback failure offers a visible
+   «إعادة المحاولة» — never an endless Loading spinner */
+function showPlayerRetry() {
+  var r = $('player-retry');
+  if (!r) return;
+  r.className = 'player-retry focusable';
+  setFocus(r);
+}
+function hidePlayerRetry() {
+  var r = $('player-retry');
+  if (r) r.className = 'player-retry focusable hidden';
+}
+function retryPlayback() {
+  hidePlayerRetry();
+  stallSwitchDone = false;
+  liveRetried = false;
+  liveStartAt = Date.now();
+  startPlayback(playerMode);
 }
 function watchdogTick() {
   if (!playerCtx) return;
@@ -2156,6 +2958,23 @@ function watchdogTick() {
       return;
     }
   }
+  /* v1.3.3 (addendum J): LIVE starts fast or fails visibly — no
+     endless «Loading...». Nothing playable ~7s into an attempt:
+     switch pipeline (or restart a native .ts stream once). ~15s
+     total with no picture on either pipeline: error + retry. */
+  if (isLiveCtx() && video.videoWidth === 0 && video.readyState < 3) {
+    var liveSince = now - (liveStartAt || playStartAt);
+    if (sinceStart > 7000 && liveSince <= 15000) {
+      if (playerMode === 'hls' && !stallSwitchDone) { switchToNative(); return; }
+      if (playerMode === 'native' && !liveRetried) {
+        liveRetried = true;
+        setPlayerStatus(t('loading'));
+        startPlayback('native');
+        return;
+      }
+    }
+    if (liveSince > 15000) { showPlayError(); return; }
+  }
   /* hard stall: nothing progressing for 12s */
   if (sinceStart > 12000 && noProgressFor > 12000) {
     if (playerMode === 'hls') switchToNative();
@@ -2176,6 +2995,7 @@ function exitPlayer() {
   if (popupMode) closePopupSilent();
   if (barTimer) { clearTimeout(barTimer); barTimer = null; }
   if (barTick) { clearInterval(barTick); barTick = null; }
+  hidePlayerRetry();
   $('player-bar').className = 'player-bar';
   stopPlaybackInternal();
   playerCtx = null;
@@ -2210,7 +3030,7 @@ function onHomeTileClick() {
 
 /* ---------------- language switching ---------------- */
 function setLanguage(l) {
-  lang = (l === 'en') ? 'en' : 'ar';
+  lang = (l === 'en' || l === 'fr' || l === 'it' || l === 'hi') ? l : 'ar';
   try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -2225,6 +3045,19 @@ function applyLanguage() {
   /* state-dependent static labels */
   refreshEyeLabels();
   updateClock();
+  /* v1.3.3 (addendum H): the player chrome is re-translated on EVERY
+     switch, whichever screen is open. The bar is built once from
+     static markup and its labels were previously refreshed only
+     while the player screen was active — but the language is changed
+     in Settings, so the bar kept Arabic «الصوت/الإضاءة» next to
+     English Play/Speed (the owner's photo). */
+  var pbLiveEl = $('pb-live'); if (pbLiveEl) pbLiveEl.textContent = t('live');
+  var pbVolEl = $('pb-vol'); if (pbVolEl) pbVolEl.textContent = t('volume');
+  var pbBrightEl = $('pb-bright'); if (pbBrightEl) pbBrightEl.textContent = t('brightness');
+  var pbResetEl = $('pb-pop-reset'); if (pbResetEl) pbResetEl.textContent = t('reset');
+  var pbRetryEl = $('player-retry'); if (pbRetryEl) pbRetryEl.textContent = t('retry');
+  updateToggleLabel(); updateSeekLabels(); updateSpeedLabel();
+  if (popupMode) $('pb-pop-label').textContent = popupMode === 'vol' ? t('volume') : t('brightness');
   /* dynamic screens re-render in the new language */
   if (!session) { renderAccounts(); return; }
   updateHomeFooter();
@@ -2236,14 +3069,6 @@ function applyLanguage() {
     /* episode names are server data, but SEASON labels are app
        strings — re-render the seasons list in the new language */
     if (epSeasons.length > 1 && epSeason === null) renderSeasonsList(epLastSeason);
-  }
-  else if (activeScreen === 'screen-player') {
-    $('pb-live').textContent = t('live');
-    updateToggleLabel(); updateSeekLabels(); updateSpeedLabel();
-    $('pb-vol').textContent = t('volume');
-    $('pb-bright').textContent = t('brightness');
-    $('pb-pop-reset').textContent = t('reset');
-    if (popupMode) { $('pb-pop-label').textContent = popupMode === 'vol' ? t('volume') : t('brightness'); }
   }
 }
 function refreshEyeLabels() {
@@ -2259,8 +3084,6 @@ function refreshEyeLabels() {
    exactly one level; an empty stack means a root screen, where Back
    asks before leaving the app. */
 function goBack() {
-  /* a pending long-press OK must never fire after we have navigated away */
-  if (okPress) { clearTimeout(okPress.timer); okPress = null; }
   if (exitDialogOpen) { closeExitDialog(); return; }
   if (confirmOpen) { closeConfirm(false); return; }
   /* an open combobox panel swallows Back: close it, stay on the screen */
@@ -2286,7 +3109,6 @@ function goBack() {
    (and the <video> pipeline can swallow keys in the player), so a
    bubble-phase document listener may never see 461. Intercept first,
    before any element or typing state can consume the event. */
-var okPress = null;   // pending long-press OK on a browse tile {el, fired, timer}
 window.addEventListener('keydown', function (ev) {
   var code = ev.keyCode || ev.which;
   /* exit dialog open: trap ALL input to its two buttons */
@@ -2359,7 +3181,10 @@ window.addEventListener('keydown', function (ev) {
       var fwdCode = rtl ? 37 : 39, backCode = rtl ? 39 : 37;
       if (popupMode) {
         ev.preventDefault();
-        if (focusedEl === $('pb-pop-slider') && (code === 37 || code === 39)) {
+        if (code === 37 || code === 39) {
+          /* v1.3.3 (addendum E): adjust whichever popup element holds
+             focus — gating on the slider element silently broke
+             adjustment whenever focus sat on a popup button */
           adjustPopup((code === fwdCode ? 5 : -5));
         } else if (code === 13) {
           activate(focusedEl);
@@ -2379,11 +3204,30 @@ window.addEventListener('keydown', function (ev) {
       }
     }
   }
-  /* YELLOW button (405): toggle favorite for the focused browse tile */
-  if (code === 405 && activeScreen === 'screen-browse' && focusedEl && focusedEl.classList.contains('tile')) {
-    ev.preventDefault();
-    toggleFavForTile(focusedEl);
-    return;
+  /* v1.3.3 (addendum M/Q): tile badges are focus stops on a tiny
+     per-tile chain — Up from a tile lands on its HEART (one key);
+     Up again lands on the ✕ (Recently Watched) or moves on; Down
+     unwinds ✕ -> heart -> tile. OK on a badge activates it. */
+  if ((activeScreen === 'screen-browse' || activeScreen === 'screen-search') && focusedEl) {
+    if (code === 38 && focusedEl.classList.contains('tile')) {
+      var hh = focusedEl.querySelector('.fav-heart');
+      if (hh) { ev.preventDefault(); setFocus(hh); return; }
+    }
+    if (code === 38 && focusedEl.classList.contains('fav-heart')) {
+      var hostUp = heartHost(focusedEl);
+      var xx = hostUp ? hostUp.el.querySelector('.tile-x') : null;
+      if (xx) { ev.preventDefault(); setFocus(xx); return; }
+    }
+    if (code === 40 && (focusedEl.classList.contains('fav-heart') || focusedEl.classList.contains('tile-x'))) {
+      var hostDn = heartHost(focusedEl);
+      if (hostDn) {
+        ev.preventDefault();
+        if (focusedEl.classList.contains('tile-x')) {
+          setFocus(hostDn.el.querySelector('.fav-heart') || hostDn.el);
+        } else setFocus(hostDn.el);
+        return;
+      }
+    }
   }
   switch (code) {
     case 37: ev.preventDefault(); moveFocus('left'); break;
@@ -2392,33 +3236,11 @@ window.addEventListener('keydown', function (ev) {
     case 40: ev.preventDefault(); moveFocus('down'); break;
     case 13:
       ev.preventDefault();
-      /* on a browse tile, OK is deferred to keyup: a ≥800ms hold toggles
-         the favorite instead of playing (long-press) */
-      if (activeScreen === 'screen-browse' && focusedEl && focusedEl.classList.contains('tile')) {
-        if (!okPress && !ev.repeat) {
-          var tileEl = focusedEl;
-          okPress = { el: tileEl, fired: false, timer: setTimeout(function () {
-            if (okPress && okPress.el === tileEl) { okPress.fired = true; toggleFavForTile(tileEl); }
-          }, 800) };
-        }
-        break;
-      }
       activate(focusedEl);
       break;
     case 27: /* Escape on desktop = Back */
       if (activeScreen !== 'screen-splash') { ev.preventDefault(); goBack(); }
       break;
-  }
-}, true);
-
-/* completes the long-press OK gesture: a short press plays the tile */
-window.addEventListener('keyup', function (ev) {
-  var code = ev.keyCode || ev.which;
-  if (code === 13 && okPress) {
-    var p = okPress;
-    okPress = null;
-    clearTimeout(p.timer);
-    if (!p.fired) activate(p.el);
   }
 }, true);
 
@@ -2445,8 +3267,10 @@ function init() {
   video = $('video');
   video.addEventListener('playing', function () {
     if (video.videoWidth > 0) setPlayerStatus('');
+    applySpeed();          /* the chosen rate survives pipeline switches */
     updateToggleLabel();
   });
+  video.addEventListener('seeked', function () { applySpeed(); });
   video.addEventListener('pause', function () { updateToggleLabel(); });
   video.addEventListener('waiting', function () {
     if (playerCtx) setPlayerStatus(t('loading'));
@@ -2494,6 +3318,8 @@ function init() {
   sbBars['browse-grid'] = $('browse-grid-sb');
   sbBars['browse-side'] = $('browse-side-sb');
   sbBars['ep-list'] = $('ep-sb');
+  attachSbPointer('browse-grid'); attachSbPointer('browse-side'); attachSbPointer('ep-list');
+  attachSbWheel('browse-grid'); attachSbWheel('browse-side'); attachSbWheel('ep-list');
   $('browse-grid').addEventListener('scroll', function () { refreshSb(this); });
   $('browse-side').addEventListener('scroll', function () { refreshSb(this); });
   $('ep-list').addEventListener('scroll', function () { refreshSb(this); });
@@ -2525,9 +3351,17 @@ function init() {
   $('pb-seek-back').addEventListener('click', function () { seekBy(-settings.skip); showPlayerBar(); });
   $('pb-seek-fwd').addEventListener('click', function () { seekBy(settings.skip); showPlayerBar(); });
   $('pb-speed').addEventListener('click', function () { cycleSpeed(); });
+  /* addendum E root cause (fixed v1.3.3): openPopup() puts focus on
+     the slider, but the document click handler runs AFTER the
+     button's own handler and used to yank focus back onto the button
+     itself — the popup key branch then never saw the slider focused
+     and Left/Right did nothing («ثابتة على ١٠٠٪»). The popup buttons
+     carry .self-focus in index.html (the handler skips those), and
+     the key branch no longer gates on the slider element. */
   $('pb-vol').addEventListener('click', function () { openPopup('vol'); });
   $('pb-bright').addEventListener('click', function () { openPopup('bright'); });
   $('pb-pop-reset').addEventListener('click', function () { resetBrightness(); });
+  $('player-retry').addEventListener('click', function () { retryPlayback(); });
   /* every visible back button routes through goBack() — same path as the remote key */
   var backBtns = document.querySelectorAll('.back-btn');
   for (var b = 0; b < backBtns.length; b++) backBtns[b].addEventListener('click', function () { goBack(); });
@@ -2536,6 +3370,7 @@ function init() {
 
   /* migration: silently normalize any saved gateway account's label
      to «Wesal TV» so existing installs are never locked out */
+  migrateGatewayUrls();
   normalizeOurAccountNames();
   var saved = loadSaved();
   /* migration: seed the accounts list from a pre-1.1 single saved login */

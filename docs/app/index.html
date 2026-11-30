@@ -129,7 +129,6 @@
       <div class="vsbar" id="browse-grid-sb"><div class="vsbar-thumb"></div></div>
     </div>
   </div>
-  <div class="browse-hint" data-i18n="fav_hint">الزرار الأصفر أو الضغط المطوّل على OK: إضافة للمفضلة</div>
 </div>
 
 <!-- ===== Episodes ===== -->
@@ -203,27 +202,28 @@
   <video id="video" class="video-el" autoplay></video>
   <div id="player-back" class="back-btn player-back focusable" data-i18n="back">‹ رجوع</div>
   <div id="player-status" class="player-status">جاري التحميل…</div>
+  <div id="player-retry" class="player-retry focusable hidden" data-i18n="retry">إعادة المحاولة</div>
   <div id="player-title" class="player-title"></div>
   <div id="player-hint" class="player-hint" data-i18n="player_hint">رجوع للخروج من المشغل</div>
   <!-- bottom control bar: shown on open and on any remote key, auto-hides -->
   <div id="player-bar" class="player-bar">
     <div id="pb-toggle" class="pb-btn focusable">إيقاف</div>
     <div id="pb-seek-back" class="pb-btn focusable pb-vod">-30</div>
-    <div id="pb-seek-fwd" class="pb-btn focusable pb-vod">+30</div>
     <div id="pb-track" class="pb-track focusable pb-vod"><div id="pb-buffered" class="pb-buffered"></div><div id="pb-played" class="pb-played"></div></div>
+    <div id="pb-seek-fwd" class="pb-btn focusable pb-vod">+30</div>
     <div id="pb-time" class="pb-time pb-vod">0:00 / 0:00</div>
-    <div id="pb-live" class="pb-live">مباشر</div>
+    <div id="pb-live" class="pb-live" data-i18n="live">مباشر</div>
     <div id="pb-note" class="pb-note"></div>
     <div id="pb-speed" class="pb-btn focusable">السرعة: 1×</div>
-    <div id="pb-vol" class="pb-btn focusable">الصوت</div>
-    <div id="pb-bright" class="pb-btn focusable">الإضاءة</div>
+    <div id="pb-vol" class="pb-btn focusable self-focus" data-i18n="volume">الصوت</div>
+    <div id="pb-bright" class="pb-btn focusable self-focus" data-i18n="brightness">الإضاءة</div>
   </div>
   <!-- slider popup (volume / brightness), sits above the bar -->
   <div id="pb-popup" class="pb-popup">
-    <div id="pb-pop-label" class="pb-pop-label">الصوت</div>
+    <div id="pb-pop-label" class="pb-pop-label" data-i18n="volume">الصوت</div>
     <div id="pb-pop-slider" class="pb-slider focusable"><div id="pb-pop-fill" class="pb-pop-fill"></div></div>
     <div id="pb-pop-value" class="pb-pop-value">100</div>
-    <div id="pb-pop-reset" class="pb-btn focusable">إعادة</div>
+    <div id="pb-pop-reset" class="pb-btn focusable self-focus" data-i18n="reset">إعادة</div>
   </div>
 </div>
 

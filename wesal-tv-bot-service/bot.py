@@ -96,7 +96,7 @@ PUBLISHED_CODES = os.path.join(REPO_DIR, "docs/codes.json")
 MASTER_PLAYLIST = os.path.join(REPO_DIR, "docs/wesal-channels.m3u")
 PAGES_BASE = "https://raw.githubusercontent.com/eslamfifty40-byte/WESAL/main/docs"
 # Dynamic Xtream gateway (Supabase Edge Function) — the server customers enter.
-GATEWAY = "https://wqfoeyxwofkabcpdvzzb.supabase.co/functions/v1/xtream"
+GATEWAY = "https://tv.wesaltv.workers.dev"
 EMPTY_PLAYLIST = "#EXTM3U\n"
 
 
