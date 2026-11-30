@@ -81,30 +81,36 @@
     <div id="home-clock" class="home-clock"></div>
   </div>
   <div class="home-main">
-    <div class="home-tile focusable ht-live" data-nav="live">
-      <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 L32 18 L44 6"/><rect x="8" y="18" width="48" height="34" rx="5"/><path d="M27 28 L41 35 L27 42 Z" fill="#fff" stroke="none"/></svg>
-      <div class="tile-label" data-i18n="home_live">مباشر</div>
-    </div>
-    <div class="home-side">
-      <div class="home-row3">
-        <div class="home-tile focusable ht-movies" data-nav="movies">
+    <div class="home-row4">
+      <div class="home-tile focusable" data-nav="live">
+        <div class="ht-box ht-live">
+          <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 L32 18 L44 6"/><rect x="8" y="18" width="48" height="34" rx="5"/><path d="M27 28 L41 35 L27 42 Z" fill="#fff" stroke="none"/></svg>
+        </div>
+        <div class="tile-label" data-i18n="home_live">مباشر</div>
+      </div>
+      <div class="home-tile focusable" data-nav="movies">
+        <div class="ht-box ht-movies">
           <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M26 22 L44 32 L26 42 Z" fill="#fff" stroke="none"/></svg>
-          <div class="tile-label" data-i18n="home_movies">أفلام</div>
         </div>
-        <div class="home-tile focusable ht-series" data-nav="series">
+        <div class="tile-label" data-i18n="home_movies">أفلام</div>
+      </div>
+      <div class="home-tile focusable" data-nav="series">
+        <div class="ht-box ht-series">
           <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="26" width="44" height="26" rx="4"/><path d="M11 26 L14 12 L52 15 L53 26"/><path d="M23 13 L26 25 M35 14 L38 25 M47 15 L49 25"/></svg>
-          <div class="tile-label" data-i18n="home_series">مسلسلات</div>
         </div>
-        <div class="home-tile focusable ht-sport" data-nav="sport">
+        <div class="tile-label" data-i18n="home_series">مسلسلات</div>
+      </div>
+      <div class="home-tile focusable" data-nav="sport">
+        <div class="ht-box ht-sport">
           <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M32 20 L43 28 L39 41 L25 41 L21 28 Z"/><path d="M32 20 V8 M43 28 L55 24 M39 41 L46 52 M25 41 L18 52 M21 28 L9 24"/></svg>
-          <div class="tile-label" data-i18n="home_sport">رياضة</div>
         </div>
+        <div class="tile-label" data-i18n="home_sport">رياضة</div>
       </div>
-      <div class="home-rowbtns">
-        <div class="home-btn focusable" data-nav="search" data-i18n="search">بحث</div>
-        <div class="home-btn focusable" data-nav="accounts" data-i18n="accounts">الحسابات</div>
-        <div class="home-btn focusable" data-nav="settings" data-i18n="settings">الإعدادات</div>
-      </div>
+    </div>
+    <div class="home-rowbtns">
+      <div class="home-btn focusable" data-nav="search" data-i18n="search">بحث</div>
+      <div class="home-btn focusable" data-nav="accounts" data-i18n="accounts">الحسابات</div>
+      <div class="home-btn focusable" data-nav="settings" data-i18n="settings">الإعدادات</div>
     </div>
   </div>
   <div class="home-footer">
@@ -246,6 +252,14 @@
       <div id="confirm-yes" class="dialog-btn danger-btn focusable" data-i18n="confirm">تأكيد</div>
       <div id="confirm-no" class="dialog-btn focusable" data-i18n="no">لا</div>
     </div>
+  </div>
+</div>
+
+<!-- ===== Language picker (v1.3.4: a menu, not press-to-cycle) ===== -->
+<div id="lang-dialog" class="dialog-overlay">
+  <div class="dialog-box lang-box">
+    <div class="dialog-text" data-i18n="language">اللغة</div>
+    <div id="lang-list" class="lang-list"></div>
   </div>
 </div>
 

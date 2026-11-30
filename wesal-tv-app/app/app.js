@@ -553,6 +553,7 @@ function clearHeavyDom(dest) {
   if (dest === activeScreen || dest === 'screen-player') return;
   if (activeScreen === 'screen-browse') {
     browseRestoreKey = focusKeyOf(focusedEl);
+    saveGridState($('browse-grid'));   /* v1.3.4: instant re-entry (item 2d) */
     $('browse-grid').innerHTML = '';
     $('browse-side').innerHTML = '';
     delete pagers['browse-grid'];
@@ -1311,14 +1312,17 @@ function wireGridRetry(container) {
   if (b) b.addEventListener('click', function () { retryCatalog(); });
 }
 
-/* ---------------- category-name localization (v1.3.2) ----------------
+/* ---------------- category-name localization (v1.3.2; bidirectional in v1.3.4) ----------------
    Display-time ONLY: the cached/fetched server data is never mutated —
    the browse sidebar rows and the browse bar title pass category names
    through localizeCatName() at render, so both places always show the
-   same string for the same category. Active only when the UI language
-   is Arabic; a name that already contains Arabic, or in which no known
-   word appears at all, is returned untouched. Item/channel TITLES are
-   content and are never passed through here. */
+   same string for the same category. Item/channel TITLES are content
+   (proper nouns) and are never passed through here.
+   v1.3.4 (owner's rule): the translation is BIDIRECTIONAL — in Arabic
+   mode no category name stays in English, and in English mode no
+   category name stays in Arabic. FR/IT/HI keep the server names as
+   sent (existing design). Unknown tokens (proper nouns, brands with
+   no Arabic form) pass through untouched. */
 /* === CAT-LOCALIZE BEGIN === */
 var CAT_PHRASES = [
   [/^latest\s+ar\s+movies?$/i, 'أحدث الأفلام العربية'],
@@ -1348,35 +1352,88 @@ var CAT_PHRASES = [
   [/^kids$/i, 'أطفال'],
   [/^live\s+tv$/i, 'بث مباشر'],
   [/^all\s+movies?$/i, 'كل الأفلام'],
-  [/^all\s+series$/i, 'كل المسلسلات']
+  [/^all\s+series$/i, 'كل المسلسلات'],
+  /* v1.3.4 additions */
+  [/^sci[-\s]?fi$/i, 'خيال علمي'],
+  [/^sci[-\s]?fi\s+movies?$/i, 'أفلام خيال علمي'],
+  [/^sci[-\s]?fi\s+series$/i, 'مسلسلات خيال علمي'],
+  [/^science\s+fiction$/i, 'خيال علمي'],
+  [/^science\s+fiction\s+movies?$/i, 'أفلام خيال علمي'],
+  [/^beIN\s+sports?$/i, 'بي إن سبورتس'],
+  [/^animation\s+movies?$/i, 'أفلام رسوم متحركة'],
+  [/^animation\s+series$/i, 'مسلسلات رسوم متحركة'],
+  [/^kids\s+animation$/i, 'رسوم متحركة للأطفال'],
+  [/^holy\s+quran$/i, 'القرآن الكريم'],
+  [/^quran$/i, 'القرآن الكريم']
 ];
 var CAT_NATIONS = { arabic: 'عربية', ar: 'عربي', english: 'إنجليزية', turkish: 'تركية', indian: 'هندية', korean: 'كورية', egyptian: 'مصرية', gulf: 'خليجية', khaleeji: 'خليجية', ramadan: 'رمضان' };
 var CAT_WORDS = {
-  latest: 'الأحدث', new: 'جديد', movies: 'أفلام', movie: 'فيلم',
+  latest: 'الأحدث', new: 'جديدة', movies: 'أفلام', movie: 'فيلم',
+  films: 'أفلام', film: 'فيلم', tv: 'تلفزيون',
   series: 'مسلسلات', shows: 'برامج', show: 'برنامج',
   sports: 'رياضة', sport: 'رياضة', news: 'أخبار',
   kids: 'أطفال', children: 'أطفال', documentary: 'وثائقي',
   comedy: 'كوميديا', action: 'أكشن', drama: 'دراما', horror: 'رعب',
   romance: 'رومانسي', thriller: 'إثارة',
+  animation: 'رسوم متحركة', fantasy: 'خيال', adventure: 'مغامرات',
+  crime: 'جريمة', war: 'حرب', western: 'غربي', history: 'تاريخي',
+  mystery: 'غموض', biography: 'سيرة ذاتية', science: 'علوم',
   arabic: 'عربية', ar: 'عربي', english: 'إنجليزية', turkish: 'تركية',
   indian: 'هندية', korean: 'كورية', egyptian: 'مصرية', gulf: 'خليجية', khaleeji: 'خليجية', ramadan: 'رمضان',
+  american: 'أمريكية', british: 'بريطانية', french: 'فرنسية', spanish: 'إسبانية',
+  german: 'ألمانية', russian: 'روسية', chinese: 'صينية', japanese: 'يابانية',
+  persian: 'فارسية', urdu: 'أردية', syrian: 'سورية', lebanese: 'لبنانية',
+  moroccan: 'مغربية', algerian: 'جزائرية', tunisian: 'تونسية', jordanian: 'أردنية',
+  palestinian: 'فلسطينية', iraqi: 'عراقية', yemeni: 'يمنية', sudanese: 'سودانية',
+  libyan: 'ليبية', kuwaiti: 'كويتية', saudi: 'سعودية', emirati: 'إماراتية',
+  qatari: 'قطرية', bahraini: 'بحرينية', shami: 'شامية', levantine: 'شامية',
+  maghreb: 'مغاربية', pakistani: 'باكستانية', thai: 'تايلاندية',
+  mexican: 'مكسيكية', brazilian: 'برازيلية', italian: 'إيطالية', greek: 'يونانية',
   library: 'مكتبة', collections: 'مجموعات', collection: 'مجموعة',
-  classical: 'كلاسيكية', classic: 'كلاسيكية',
+  classical: 'كلاسيكية', classic: 'كلاسيكية', old: 'قديمة',
   live: 'مباشر', channels: 'قنوات', channel: 'قناة',
-  music: 'موسيقى', islamic: 'إسلامية', religion: 'دينية',
-  cooking: 'طبخ', family: 'عائلية', cartoon: 'كارتون', anime: 'أنمي',
+  music: 'موسيقى', islamic: 'إسلامية', religion: 'دينية', religious: 'دينية',
+  quran: 'القرآن الكريم', koran: 'القرآن الكريم', christian: 'مسيحية',
+  cooking: 'طبخ', food: 'طعام', family: 'عائلية', cartoon: 'كارتون', anime: 'أنمي',
   international: 'عالمية', world: 'عالمية', premium: 'مميزة',
-  popular: 'الأكثر مشاهدة', top: 'الأفضل', all: 'الكل'
+  popular: 'الأكثر مشاهدة', top: 'الأفضل', all: 'الكل',
+  dubbed: 'مدبلجة', subtitled: 'مترجمة', exclusive: 'حصرية', original: 'أصلية',
+  cinema: 'سينما', songs: 'أغاني', radio: 'راديو', educational: 'تعليمية',
+  entertainment: 'ترفيه', variety: 'منوعات', nature: 'طبيعة', travel: 'سفر',
+  health: 'صحة', business: 'أعمال', politics: 'سياسة', economy: 'اقتصاد',
+  culture: 'ثقافة', cultural: 'ثقافية', military: 'عسكرية', medical: 'طبية',
+  romantic: 'رومانسية', trending: 'الأكثر مشاهدة', recommended: 'مقترحة',
+  free: 'مجانية', vip: 'مميزة', hot: 'رائجة',
+  bein: 'بي إن', osn: 'أو إس إن', mbc: 'إم بي سي', shahid: 'شاهد',
+  netflix: 'نتفليكس', rotana: 'روتانا'
 };
+/* quality tags carry no meaning as category words — dropped in AR mode */
+var CAT_DROP = { hd: 1, fhd: 1, uhd: 1, sd: 1, '4k': 1, '8k': 1 };
+var CAT_GENRES = {
+  action: 'أكشن', comedy: 'كوميديا', drama: 'دراما', horror: 'رعب',
+  thriller: 'إثارة', romance: 'رومانسية', animation: 'رسوم متحركة',
+  fantasy: 'خيال', adventure: 'مغامرات', crime: 'جريمة', war: 'حرب',
+  western: 'غربي', family: 'عائلية', mystery: 'غموض', history: 'تاريخية',
+  music: 'موسيقية', documentary: 'وثائقية', biography: 'سيرة ذاتية',
+  'science fiction': 'خيال علمي', 'sci-fi': 'خيال علمي', 'sci fi': 'خيال علمي'
+};
+var CAT_NOUNS_AR = { movies: 'أفلام', movie: 'فيلم', films: 'أفلام', film: 'فيلم', series: 'مسلسلات', shows: 'برامج', show: 'برنامج' };
 /* word-by-word translation of one token group; null when NO token is
-   in the dictionary (the caller then keeps the original words) */
+   in the dictionary (the caller then keeps the original words).
+   Arabic noun phrases put the NOUN first («Action Movies» →
+   «أفلام أكشن»), so a content noun found after other words is
+   rotated to the front of the group. */
 function catWordsTranslate(g) {
-  var toks = g.split(/\s+/), out = [], matched = 0;
+  var toks = g.split(/\s+/), out = [], matched = 0, noun = null;
   for (var i = 0; i < toks.length; i++) {
-    var w = CAT_WORDS[toks[i].toLowerCase()];
+    var low = toks[i].toLowerCase();
+    if (CAT_DROP[low]) { matched++; continue; }
+    if (CAT_NOUNS_AR[low] && noun === null && i > 0) { noun = CAT_NOUNS_AR[low]; matched++; continue; }
+    var w = CAT_WORDS[low];
     if (w) { out.push(w); matched++; } else { out.push(toks[i]); }
   }
-  return matched ? out.join(' ') : null;
+  if (noun) out.unshift(noun);
+  return (matched && out.length) ? out.join(' ') : null;
 }
 function catGroupTranslate(g) {
   var i, m;
@@ -1384,10 +1441,19 @@ function catGroupTranslate(g) {
     if (CAT_PHRASES[i][0].test(g)) return g.replace(CAT_PHRASES[i][0], CAT_PHRASES[i][1]);
   }
   /* «Arabic Movies» shape: Arabic puts the noun BEFORE the adjective */
-  m = g.match(/^(arabic|ar|english|turkish|indian|korean|egyptian|gulf|khaleeji)\s+(movies?|series|shows?)$/i);
+  m = g.match(/^(arabic|ar|english|turkish|indian|korean|egyptian|gulf|khaleeji)\s+(movies?|series|shows?)(?:\s+(\d{4}))?$/i);
   if (m) {
     var noun = /^mov/i.test(m[2]) ? 'أفلام' : (/^ser/i.test(m[2]) ? 'مسلسلات' : 'برامج');
-    return noun + ' ' + CAT_NATIONS[m[1].toLowerCase()];
+    return noun + ' ' + CAT_NATIONS[m[1].toLowerCase()] + (m[3] ? ' ' + m[3] : '');
+  }
+  /* «Action Movies» / «Science Fiction Series 2024»: genre + noun */
+  m = g.match(/^([a-z][a-z\s-]*?)\s+(movies?|films?|series|shows?)(?:\s+(\d{4}))?$/i);
+  if (m) {
+    var gv = CAT_GENRES[m[1].toLowerCase().replace(/\s+/g, ' ')];
+    if (gv) {
+      var gn = /^mov|^film/i.test(m[2]) ? 'أفلام' : (/^ser/i.test(m[2]) ? 'مسلسلات' : 'برامج');
+      return gn + ' ' + gv + (m[3] ? ' ' + m[3] : '');
+    }
   }
   m = g.match(/^latest\s+(.+)$/i);
   if (m && !/^latest\b/i.test(m[1])) {
@@ -1401,23 +1467,142 @@ function catGroupTranslate(g) {
   }
   return catWordsTranslate(g);
 }
-function localizeCatName(name) {
-  var raw = String(name == null ? '' : name);
-  if (lang !== 'ar') return raw;
+function localizeCatNameAr(raw) {
   var s = raw.replace(/^\s+|\s+$/g, '');
   if (!s) return raw;
-  if (/[\u0600-\u06FF]/.test(s)) return raw;   /* already Arabic */
+  if (!/[A-Za-z]/.test(s)) return raw;   /* already Arabic: untouched */
+  var i;
+  for (i = 0; i < CAT_PHRASES.length; i++) {
+    if (CAT_PHRASES[i][0].test(s)) return s.replace(CAT_PHRASES[i][0], CAT_PHRASES[i][1]);
+  }
   /* names joined by | - _ / are translated group by group and joined
      with a plain space; a group with no known word stays as-is */
   var groups = s.split(/\s*[|/_-]\s*/);
   var out = [], any = false;
-  for (var i = 0; i < groups.length; i++) {
+  for (i = 0; i < groups.length; i++) {
     var g = groups[i].replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
     if (!g) continue;
     var tr = catGroupTranslate(g);
     if (tr) { out.push(tr); any = true; } else { out.push(g); }
   }
   return any ? out.join(' ') : raw;
+}
+/* ---------------- AR -> EN (English UI mode) ---------------- */
+var CAT_PHRASES_EN = [
+  [/^قرآن كريم$/, 'Holy Quran'],
+  [/^القرآن الكريم$/, 'Holy Quran'],
+  [/^قران كريم$/, 'Holy Quran'],
+  [/^رسوم متحركة$/, 'Cartoons'],
+  [/^أفلام رسوم متحركة$/, 'Animated Movies'],
+  [/^مسلسلات رسوم متحركة$/, 'Animated Series'],
+  [/^خيال علمي$/, 'Sci-Fi'],
+  [/^أفلام خيال علمي$/, 'Sci-Fi Movies'],
+  [/^سيرة ذاتية$/, 'Biography'],
+  [/^أفلام سيرة ذاتية$/, 'Biography Movies'],
+  [/^الأكثر مشاهدة$/, 'Most Watched'],
+  [/^قنوات رياضية$/, 'Sports Channels'],
+  [/^قنوات إخبارية$/, 'News Channels'],
+  [/^قنوات أطفال$/, 'Kids Channels'],
+  [/^أحدث الأفلام$/, 'Latest Movies'],
+  [/^أحدث المسلسلات$/, 'Latest Series'],
+  [/^أحدث الأفلام العربية$/, 'Latest Arabic Movies'],
+  [/^أحدث المسلسلات العربية$/, 'Latest Arabic Series'],
+  [/^أفلام عربية كلاسيكية$/, 'Classic Arabic Movies'],
+  [/^مجموعات الأفلام العربية$/, 'Arabic Movie Collections']
+];
+var CAT_WORDS_EN = {
+  'أفلام': 'Movies', 'افلام': 'Movies', 'فيلم': 'Movie',
+  'مسلسلات': 'Series', 'مسلسل': 'Series', 'برامج': 'Shows', 'برنامج': 'Show',
+  'قنوات': 'Channels', 'قناة': 'Channel',
+  'عربية': 'Arabic', 'عربي': 'Arabic', 'مصرية': 'Egyptian', 'مصري': 'Egyptian',
+  'خليجية': 'Gulf', 'خليجي': 'Gulf', 'تركية': 'Turkish', 'تركي': 'Turkish',
+  'هندية': 'Indian', 'كورية': 'Korean', 'أجنبية': 'Foreign', 'اجنبية': 'Foreign',
+  'قديمة': 'Classic', 'قديم': 'Classic', 'جديدة': 'New', 'جديد': 'New',
+  'أحدث': 'Latest', 'احدث': 'Latest',
+  'رياضة': 'Sports', 'رياضية': 'Sports', 'أخبار': 'News', 'اخبار': 'News', 'إخبارية': 'News',
+  'كارتون': 'Cartoons', 'أطفال': 'Kids', 'اطفال': 'Kids',
+  'إسلامية': 'Islamic', 'اسلامية': 'Islamic', 'دينية': 'Religious',
+  'قرآن': 'Quran', 'قران': 'Quran', 'كريم': 'Holy', 'رمضان': 'Ramadan',
+  'أكشن': 'Action', 'كوميديا': 'Comedy', 'دراما': 'Drama', 'رعب': 'Horror',
+  'إثارة': 'Thriller', 'اثارة': 'Thriller', 'رومانسية': 'Romance', 'رومانسي': 'Romance',
+  'خيال': 'Fantasy', 'علمي': 'Sci-Fi', 'مغامرات': 'Adventure', 'جريمة': 'Crime',
+  'حرب': 'War', 'تاريخي': 'History', 'تاريخية': 'History',
+  'موسيقى': 'Music', 'أغاني': 'Songs', 'اغاني': 'Songs', 'طبخ': 'Cooking',
+  'عائلية': 'Family', 'عائلي': 'Family', 'وثائقية': 'Documentary', 'وثائقي': 'Documentary',
+  'مباشر': 'Live', 'مكتبة': 'Library', 'مجموعات': 'Collections', 'مجموعة': 'Collection',
+  'كلاسيكية': 'Classic', 'عالمية': 'World', 'مميزة': 'Premium',
+  'مشاهدة': 'Watched', 'الأكثر': 'Most', 'الأفضل': 'Top', 'الكل': 'All',
+  'سورية': 'Syrian', 'لبنانية': 'Lebanese', 'مغربية': 'Moroccan',
+  'جزائرية': 'Algerian', 'تونسية': 'Tunisian', 'أردنية': 'Jordanian',
+  'فلسطينية': 'Palestinian', 'عراقية': 'Iraqi', 'سعودية': 'Saudi',
+  'كويتية': 'Kuwaiti', 'إماراتية': 'Emirati', 'قطرية': 'Qatari', 'شامية': 'Levantine',
+  'مدبلجة': 'Dubbed', 'مترجمة': 'Subtitled', 'حصرية': 'Exclusive', 'أصلية': 'Original',
+  'سينما': 'Cinema', 'مسرح': 'Theater', 'تعليمية': 'Educational', 'ثقافية': 'Cultural',
+  'ترفيه': 'Entertainment', 'منوعات': 'Variety', 'طبيعة': 'Nature', 'سفر': 'Travel',
+  'صحة': 'Health', 'أعمال': 'Business', 'سياسة': 'Politics', 'اقتصاد': 'Economy',
+  'ثقافة': 'Culture', 'غموض': 'Mystery'
+};
+var CAT_NOUNS_EN = { 'أفلام': 'Movies', 'افلام': 'Movies', 'فيلم': 'Movie', 'مسلسلات': 'Series', 'برامج': 'Shows', 'برنامج': 'Show', 'قنوات': 'Channels', 'قناة': 'Channel' };
+function catWordEn(tok) {
+  if (CAT_WORDS_EN[tok]) return CAT_WORDS_EN[tok];
+  /* try again without the definite article: الأفلام -> أفلام */
+  if (tok.indexOf('ال') === 0 && CAT_WORDS_EN[tok.slice(2)]) return CAT_WORDS_EN[tok.slice(2)];
+  return null;
+}
+function catNounEn(tok) {
+  if (CAT_NOUNS_EN[tok]) return true;
+  return tok.indexOf('ال') === 0 && !!CAT_NOUNS_EN[tok.slice(2)];
+}
+function catGroupTranslateEn(g) {
+  var i;
+  for (i = 0; i < CAT_PHRASES_EN.length; i++) {
+    if (CAT_PHRASES_EN[i][0].test(g)) return g.replace(CAT_PHRASES_EN[i][0], CAT_PHRASES_EN[i][1]);
+  }
+  var toks = g.split(/\s+/), out = [], matched = 0, nounIdx = -1;
+  for (i = 0; i < toks.length; i++) {
+    var w = catWordEn(toks[i]);
+    if (w) {
+      out.push(w); matched++;
+      if (nounIdx < 0 && catNounEn(toks[i])) nounIdx = out.length - 1;
+    } else { out.push(toks[i]); }
+  }
+  if (!matched) return null;
+  /* Arabic puts the noun BEFORE its adjectives («أفلام عربية»);
+     English puts it after («Arabic Movies»): rotate the noun to
+     the end, keeping a trailing year after it */
+  if (nounIdx >= 0 && nounIdx < out.length - 1) {
+    var noun = out.splice(nounIdx, 1)[0];
+    if (/^\d{4}$/.test(out[out.length - 1])) out.splice(out.length - 1, 0, noun);
+    else out.push(noun);
+  }
+  return out.join(' ');
+}
+function localizeCatNameEn(raw) {
+  var s = raw.replace(/^\s+|\s+$/g, '');
+  if (!s) return raw;
+  /* Arabic-Indic digits become Western digits in English mode */
+  s = s.replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x660); })
+       .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x6F0); });
+  if (!/[\u0600-\u06FF]/.test(s)) return raw;   /* no Arabic: untouched */
+  var i;
+  for (i = 0; i < CAT_PHRASES_EN.length; i++) {
+    if (CAT_PHRASES_EN[i][0].test(s)) return s.replace(CAT_PHRASES_EN[i][0], CAT_PHRASES_EN[i][1]);
+  }
+  var groups = s.split(/\s*[|/_-]\s*/);
+  var out = [], any = false;
+  for (i = 0; i < groups.length; i++) {
+    var g = groups[i].replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (!g) continue;
+    var tr = catGroupTranslateEn(g);
+    if (tr) { out.push(tr); any = true; } else { out.push(g); }
+  }
+  return any ? out.join(' ') : raw;
+}
+function localizeCatName(name) {
+  var raw = String(name == null ? '' : name);
+  if (lang === 'ar') return localizeCatNameAr(raw);
+  if (lang === 'en') return localizeCatNameEn(raw);
+  return raw;   /* fr/it/hi: category names stay as the server sent them */
 }
 /* === CAT-LOCALIZE END === */
 
@@ -1543,18 +1728,21 @@ function renderBrowse() {
   } else if (v === 'favs') {
     var favs = storeList(FAVS_KEY).filter(function (sn) { return sn.kind === browse.kind; });
     renderSnapTiles(gridEl, favs, 'favs');
+    restoreGridState(gridEl, favs);
   } else if (v === 'history') {
     /* v1.3.3 (addendum #7): Recently Watched renders EVERYTHING the
        account watched lately, newest first — the old per-section
        kind filter (live section -> live only, series section ->
        episodes only) made the view look empty whenever the recent
        plays were of another type, which is what the owner reported */
-    renderSnapTiles(gridEl, storeList(HIST_KEY), 'history');
+    var histItems = storeList(HIST_KEY);
+    renderSnapTiles(gridEl, histItems, 'history');
+    restoreGridState(gridEl, histItems);
   } else if (v === 'latest') {
     var latest = data.items.slice().sort(function (a, b) {
       return (Number(itemIdOf(b, browse.kind)) || 0) - (Number(itemIdOf(a, browse.kind)) || 0);
     });
-    if (latest.length) renderTiles(gridEl, latest, browse.kind);
+    if (latest.length) { renderTiles(gridEl, latest, browse.kind); restoreGridState(gridEl, latest); }
     else { delete pagers['browse-grid']; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>'; }
   } else if (String(browse.catId) === 'all') {
     /* «الكل»: whatever is loaded renders NOW; on external servers the
@@ -1565,7 +1753,7 @@ function renderBrowse() {
             String(browse.catId) === 'all') renderBrowse();
       });
     }
-    if (data.items.length) renderTiles(gridEl, data.items, browse.kind);
+    if (data.items.length) { renderTiles(gridEl, data.items, browse.kind); restoreGridState(gridEl, data.items); }
     else if (!cache.allLoaded[browse.kind]) {
       delete pagers['browse-grid'];
       gridEl.innerHTML = '<div class="grid-msg">' + esc(t('loading')) + '</div>';
@@ -1579,7 +1767,7 @@ function renderBrowse() {
     ensureCatItems(browse.kind, browse.catId);
   } else {
     var items = cache.byCat[browse.kind][String(browse.catId)] || [];
-    if (items.length) renderTiles(gridEl, items, browse.kind);   /* server default order — no sorting */
+    if (items.length) { renderTiles(gridEl, items, browse.kind); restoreGridState(gridEl, items); }   /* server default order — no sorting */
     else { delete pagers['browse-grid']; gridEl.innerHTML = '<div class="grid-msg">' + esc(t('no_items')) + '</div>'; }
   }
   refreshSb(sideEl);
@@ -1599,6 +1787,7 @@ function renderBrowse() {
 function onSideRowClick() {
   var view = this.getAttribute('data-view');
   if (view === 'search') { openSearch(); return; }
+  saveGridState($('browse-grid'));   /* remember where this grid was left */
   browse.view = view;
   if (view === 'cat') browse.catId = this.getAttribute('data-cat');
   renderBrowse();
@@ -1638,8 +1827,9 @@ function tileHtml(it, kind) {
    which is not part of the catalog arrays — it carries its own play URL) */
 function tileSnapHtml(snap, mode) {
   var poster = snap.kind !== 'live';
-  /* history tiles (addendum Q) carry a ✕ in the opposite top corner
-     INSTEAD of the type badge, which would sit in the same corner */
+  /* history tiles (addendum Q) carry a ✕ in the top inline-end
+     corner INSTEAD of the type badge, which sits in that same
+     corner since v1.3.4 (the heart took the inline-start corner) */
   var badge = (snap.kind === 'live' || mode === 'history') ? '' :
     '<div class="type-badge">' + (snap.kind === 'series' ? t('type_series') : (snap.kind === 'episode' ? t('type_episode') : t('type_movie'))) + '</div>';
   var xHtml = mode === 'history' ? '<div class="tile-x focusable" data-x="1">' + X_SVG + '</div>' : '';
@@ -1784,6 +1974,7 @@ function maybeGrowPager(el) {
   if (!p || p.container !== el.parentElement) return;
   var idx = Number(el.getAttribute('data-idx'));
   if (isNaN(idx)) return;
+  p.lastFocusIdx = idx;   /* v1.3.4: grid view-state anchor (item 2d) */
   if (idx >= p.end - GROW_MARGIN) growPagerDown(p);
   else if (idx <= p.start + GROW_MARGIN) growPagerUp(p);
 }
@@ -1924,6 +2115,42 @@ function pagerJump(p, idx) {
   growPagerDown(p);
   domGen++;
   focusTileAt(p, idx);
+}
+/* ---------------- grid view-state (v1.3.4, item 2d) ----------------
+   Re-entering a previously loaded category must paint INSTANTLY
+   from the in-memory cache: catLoaded already guarantees no
+   refetch, and this remembers each browse grid's pager window,
+   scroll offset and focused index per (kind|view|catId) so the
+   re-render lands exactly where the user left it instead of
+   restarting at tile 0. The items signature guards against
+   restoring into a list that changed underneath (favorites /
+   history edits, «الكل» still filling). */
+var gridState = {};
+function gridStateKey() { return browse.kind + '|' + browse.view + '|' + String(browse.catId); }
+function itemsSig(items) {
+  if (!items || !items.length) return '0';
+  function idOf(o) { return o.id != null ? o.id : (o.series_id != null ? o.series_id : o.stream_id); }
+  return items.length + '|' + idOf(items[0]) + '|' + idOf(items[items.length - 1]);
+}
+function saveGridState(container) {
+  if (!container || activeScreen !== 'screen-browse') return;
+  var p = pagers[container.id];
+  if (!p || !p.items.length) return;
+  /* anchor: the focused tile if focus is in the grid, else the last
+     tile that held focus here (focus legitimately sits elsewhere
+     after a player trip), else the window start */
+  var idx = focusedIndexIn(p);
+  if (idx < 0) idx = (typeof p.lastFocusIdx === 'number') ? p.lastFocusIdx : p.start;
+  gridState[gridStateKey()] = { sig: itemsSig(p.items),
+    idx: idx, scrollTop: container.scrollTop };
+}
+function restoreGridState(container, items) {
+  var p = pagers[container.id];
+  if (!p) return;
+  var st = gridState[gridStateKey()];
+  if (!st || st.sig !== itemsSig(items) || !st.idx) return;
+  pagerJump(p, Math.min(st.idx, items.length - 1));
+  container.scrollTop = st.scrollTop;
 }
 function sbCols(container) {
   var tiles = container.querySelectorAll('.tile');
@@ -2472,11 +2699,7 @@ function onSettingsOptClick() {
     return;
   }
   switch (act) {
-    case 'lang': {
-      var langOrder = ['ar', 'en', 'fr', 'it', 'hi'];
-      setLanguage(langOrder[(langOrder.indexOf(lang) + 1) % langOrder.length]);
-      break;
-    }
+    case 'lang': openLangMenu(); break;
     case 'sec-sport': settings.sport = !settings.sport; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); setFocus(this); break;
     case 'sec-movies': settings.movies = !settings.movies; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); setFocus(this); break;
     case 'sec-series': settings.series = !settings.series; saveSettingsObj(); applyHomeSections(); renderSettingsMain(); setFocus(this); break;
@@ -2683,13 +2906,21 @@ var resumeTarget = 0, resumeDone = true, lastResumeSave = 0;
 function isLiveCtx() { return playerCtx && (playerCtx.type === 'hls' || playerCtx.live === true); }
 function showPlayerBar() {
   var bar = $('player-bar');
+  if (!bar) return;
+  /* v1.3.4: the class flip and the auto-hide timer are set FIRST and
+     unconditionally, and the label refreshes are best-effort — on the
+     TV the bar hid and never came back, because the wake-up depended
+     on every label update in this function (and every branch of one
+     monolithic key handler) succeeding first. */
   bar.className = 'player-bar open' + (isLiveCtx() ? ' is-live' : '');
-  updateToggleLabel();
-  updateSeekLabels();
-  updateSpeedLabel();
-  updateProgress();
   if (barTimer) clearTimeout(barTimer);
   barTimer = setTimeout(hidePlayerBar, 4000);
+  try {
+    updateToggleLabel();
+    updateSeekLabels();
+    updateSpeedLabel();
+    updateProgress();
+  } catch (e) {}
 }
 function hidePlayerBar() {
   if (barTimer) { clearTimeout(barTimer); barTimer = null; }
@@ -2879,11 +3110,22 @@ function startPlayback(mode) {
       startLevel: -1
     };
     /* v1.3.3 (addendum J): live starts fast — hug the live edge with
-       a small start buffer; VOD keeps the deep buffer above */
+       a small start buffer; VOD keeps the deep buffer above.
+       v1.3.4: tighter still — catch up to the edge at up to 1.5x and
+       fail FAST on a slow source (2 retries, short delays) so the
+       watchdog's pipeline switch fires instead of a half-minute of
+       fragment retries behind an endless «جاري التحميل…». */
     if (isLiveCtx()) {
-      hlsCfg.maxBufferLength = 12;
+      hlsCfg.maxBufferLength = 10;
       hlsCfg.liveSyncDurationCount = 1;
-      hlsCfg.liveMaxLatencyDurationCount = 4;
+      hlsCfg.liveMaxLatencyDurationCount = 3;
+      hlsCfg.maxLiveSyncPlaybackRate = 1.5;
+      hlsCfg.manifestLoadingMaxRetry = 2;
+      hlsCfg.levelLoadingMaxRetry = 2;
+      hlsCfg.fragLoadingMaxRetry = 2;
+      hlsCfg.manifestLoadingRetryDelay = 500;
+      hlsCfg.levelLoadingRetryDelay = 500;
+      hlsCfg.fragLoadingRetryDelay = 500;
     }
     hls = new Hls(hlsCfg);
     hls.loadSource(playerCtx.url);
@@ -2959,12 +3201,13 @@ function watchdogTick() {
     }
   }
   /* v1.3.3 (addendum J): LIVE starts fast or fails visibly — no
-     endless «Loading...». Nothing playable ~7s into an attempt:
-     switch pipeline (or restart a native .ts stream once). ~15s
-     total with no picture on either pipeline: error + retry. */
+     endless «Loading...». v1.3.4: the first pipeline switch fires
+     at ~4s (was ~7s — the owner watched the loading line for far
+     too long on slow live/sports sources). ~15s total with no
+     picture on either pipeline: error + retry. */
   if (isLiveCtx() && video.videoWidth === 0 && video.readyState < 3) {
     var liveSince = now - (liveStartAt || playStartAt);
-    if (sinceStart > 7000 && liveSince <= 15000) {
+    if (sinceStart > 4000 && liveSince <= 15000) {
       if (playerMode === 'hls' && !stallSwitchDone) { switchToNative(); return; }
       if (playerMode === 'native' && !liveRetried) {
         liveRetried = true;
@@ -3028,6 +3271,58 @@ function onHomeTileClick() {
   else if (nav === 'settings') openSettings();
 }
 
+/* ---------------- language picker (v1.3.4) ----------------
+   The settings language row no longer CYCLES on every press (the
+   owner kept landing on the wrong language): it opens a menu listing
+   all five languages in their native names. Focus starts on the
+   current language, OK applies and closes, Back closes unchanged.
+   The settings row itself keeps showing the current language's name
+   (t('lang_value')). */
+var LANG_ORDER = ['ar', 'en', 'fr', 'it', 'hi'];
+var LANG_NAMES = { ar: 'العربية', en: 'English', fr: 'Français', it: 'Italiano', hi: 'हिन्दी' };
+var langMenuOpen = false;
+var langReturnFocus = null;
+function openLangMenu() {
+  if (langMenuOpen) return;
+  langMenuOpen = true;
+  langReturnFocus = focusedEl;
+  var html = '';
+  for (var i = 0; i < LANG_ORDER.length; i++) {
+    var code = LANG_ORDER[i];
+    html += '<div class="lang-opt focusable' + (code === lang ? ' current' : '') +
+      '" data-lang="' + code + '"><span class="lang-dot"></span>' + esc(LANG_NAMES[code]) + '</div>';
+  }
+  var list = $('lang-list');
+  list.innerHTML = html;
+  var rows = list.querySelectorAll('.lang-opt');
+  for (var j = 0; j < rows.length; j++) rows[j].addEventListener('click', onLangOptClick);
+  $('lang-dialog').className = 'dialog-overlay open';
+  var cur = list.querySelector('.lang-opt.current') || rows[0];
+  if (cur) setFocus(cur);
+}
+function closeLangMenu() {
+  if (!langMenuOpen) return;
+  langMenuOpen = false;
+  $('lang-dialog').className = 'dialog-overlay';
+  var main = $('set-main');
+  var row = main ? main.querySelector('.set-opt[data-act="lang"]') : null;
+  var tf = row || ((langReturnFocus && document.contains(langReturnFocus) &&
+    langReturnFocus.offsetParent !== null) ? langReturnFocus : firstContentFocusable(activeScreen));
+  langReturnFocus = null;
+  if (tf) setFocus(tf);
+}
+function onLangOptClick() {
+  var l = this.getAttribute('data-lang');
+  closeLangMenu();
+  if (l && l !== lang) {
+    setLanguage(l);
+    /* setLanguage re-rendered Settings — land back on the language row */
+    var main = $('set-main');
+    var row = main ? main.querySelector('.set-opt[data-act="lang"]') : null;
+    if (row) setFocus(row);
+  }
+}
+
 /* ---------------- language switching ---------------- */
 function setLanguage(l) {
   lang = (l === 'en' || l === 'fr' || l === 'it' || l === 'hi') ? l : 'ar';
@@ -3086,6 +3381,7 @@ function refreshEyeLabels() {
 function goBack() {
   if (exitDialogOpen) { closeExitDialog(); return; }
   if (confirmOpen) { closeConfirm(false); return; }
+  if (langMenuOpen) { closeLangMenu(); return; }
   /* an open combobox panel swallows Back: close it, stay on the screen */
   if (openPanel) {
     closePanel(openPanel === 'server' ? $('add-server') : $('add-name'));
@@ -3129,6 +3425,31 @@ window.addEventListener('keydown', function (ev) {
     else if (code === 37 || code === 39) setFocus(focusedEl === $('confirm-yes') ? $('confirm-no') : $('confirm-yes'));
     else if (code === 13) activate(focusedEl);
     return;
+  }
+  /* language menu open: trap input to its rows (Up/Down move, OK
+     applies, Back cancels with no change) */
+  if (langMenuOpen) {
+    ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    if (code === 461 || code === 10009 || code === 27) closeLangMenu();
+    else if (code === 38 || code === 40) {
+      var lrows = $('lang-list').querySelectorAll('.lang-opt');
+      var li = -1;
+      for (var ri = 0; ri < lrows.length; ri++) if (lrows[ri] === focusedEl) li = ri;
+      if (li < 0) li = 0;
+      var nx = code === 40 ? Math.min(lrows.length - 1, li + 1) : Math.max(0, li - 1);
+      if (lrows[nx]) setFocus(lrows[nx]);
+    }
+    else if (code === 13) activate(focusedEl);
+    return;
+  }
+  /* v1.3.4: the player bar wakes on ANY key while the player screen
+     is active — unconditionally, BEFORE the typing/popup branches
+     below can return early or throw (on the TV the bar hid after 4s
+     and no key brought it back). Back never wakes it: Back exits. */
+  if (activeScreen === 'screen-player' && playerCtx &&
+      code !== 461 && code !== 10009 && code !== 27) {
+    try { showPlayerBar(); } catch (e) {}
   }
   var ae = document.activeElement;
   var typing = ae && ae.tagName === 'INPUT' && activeScreen !== 'screen-player';
@@ -3262,11 +3583,108 @@ document.addEventListener('click', function (ev) {
   }
 });
 
+/* ---------------- pointer / mouse (v1.3.4, item 7) ----------------
+   The owner drives the TV with his phone remote app's mouse, and in
+   1.3.3 the pointer did almost nothing: no hover focus, the wheel
+   only worked over the thin scrollbar, drags did not scroll, and
+   moving the pointer never woke the player bar. Now:
+   - hovering any focusable tile/row/button focuses it (click then
+     activates it via its own handler, as before);
+   - the wheel steps focus over every scrollable content pane
+     (attachSbWheel, wired in init for grids, lists and settings);
+   - press-and-drag on a content pane scrolls the view; a press that
+     moves <6px is still a click, a real drag suppresses the click
+     that follows it so nothing plays/opens by accident;
+   - on the player, ANY pointer movement wakes the bottom bar, and
+     clicking the video toggles play/pause. */
+function focusableAncestor(el) {
+  while (el && el !== document.body) {
+    if (el.classList && (el.classList.contains('focusable') || el.classList.contains('home-tile') ||
+        el.classList.contains('cat-chip') || el.classList.contains('tile') || el.classList.contains('ep-row'))) return el;
+    el = el.parentElement;
+  }
+  return null;
+}
+document.addEventListener('mouseover', function (ev) {
+  if (dragState) return;              /* no focus churn mid-drag */
+  if (activeScreen === 'screen-player' && playerCtx) { try { showPlayerBar(); } catch (e) {} }
+  var el = focusableAncestor(ev.target);
+  if (!el || el === focusedEl) return;
+  /* only controls of the ACTIVE screen (or a dialog above it) take
+     hover focus — never a tile of a screen underneath an overlay.
+     (No visibility check needed: a real pointer can only hover
+     elements that are actually rendered.) */
+  var scr = el.parentElement;
+  while (scr && !(scr.classList && scr.classList.contains('screen'))) scr = scr.parentElement;
+  if (scr && scr.id !== activeScreen) return;
+  setFocus(el);
+});
+document.addEventListener('mousemove', function () {
+  if (activeScreen === 'screen-player' && playerCtx) { try { showPlayerBar(); } catch (e) {} }
+});
+/* ---- drag-to-scroll ---- */
+var dragState = null;      /* {container, y, scrollTop, moved} */
+var suppressClick = false;
+var DRAG_PANES = ['browse-grid', 'browse-side', 'ep-list', 'search-grid', 'set-main', 'set-side', 'accounts-list'];
+function paneAncestor(el) {
+  while (el && el !== document.body) {
+    if (el.id && DRAG_PANES.indexOf(el.id) >= 0) return el;
+    el = el.parentElement;
+  }
+  return null;
+}
+document.addEventListener('mousedown', function (ev) {
+  if (typeof ev.button === 'number' && ev.button !== 0) return;
+  var c = paneAncestor(ev.target);
+  if (!c) return;
+  dragState = { container: c, y: ev.clientY, scrollTop: c.scrollTop, moved: false };
+});
+document.addEventListener('mousemove', function (ev) {
+  if (!dragState) return;
+  var dy = ev.clientY - dragState.y;
+  if (!dragState.moved && Math.abs(dy) < 6) return;   /* <6px: still a click */
+  dragState.moved = true;
+  dragState.container.scrollTop = dragState.scrollTop - dy;
+});
+document.addEventListener('mouseup', function () {
+  if (!dragState) return;
+  var ds = dragState;
+  dragState = null;
+  if (ds.moved) {
+    suppressClick = true;
+    settleDragFocus(ds.container);
+    setTimeout(function () { suppressClick = false; }, 80);
+  }
+});
+/* a drag ends with a click event on whatever sits under the pointer —
+   swallow exactly that one (capture phase, before any tile handler) */
+document.addEventListener('click', function (ev) {
+  if (!suppressClick) return;
+  suppressClick = false;
+  ev.preventDefault();
+  if (ev.stopPropagation) ev.stopPropagation();
+}, true);
+function settleDragFocus(container) {
+  /* pager grids: focus is deliberately LEFT where it was — settling
+     it onto a tile at the viewport edge made ensureVisible pull the
+     view back up by the focused tile's context margin, undoing most
+     of the drag. The next pointer move re-focuses by hover anyway.
+     Plain row lists settle on their first visible row (short rows,
+     no meaningful pull-back). */
+  if (pagers[container.id]) return;
+  sbSettleFocus(container);
+}
+
 /* ---------------- boot ---------------- */
 function init() {
   video = $('video');
   video.addEventListener('playing', function () {
-    if (video.videoWidth > 0) setPlayerStatus('');
+    /* v1.3.4: the loading overlay clears on the 'playing' event
+       itself — the first frame (or first sound, for audio-first
+       channels). v1.3.3 waited for videoWidth > 0, so live channels
+       whose picture arrives late sat on «جاري التحميل…» long after
+       they were already playing. */
+    setPlayerStatus('');
     applySpeed();          /* the chosen rate survives pipeline switches */
     updateToggleLabel();
   });
@@ -3320,6 +3738,15 @@ function init() {
   sbBars['ep-list'] = $('ep-sb');
   attachSbPointer('browse-grid'); attachSbPointer('browse-side'); attachSbPointer('ep-list');
   attachSbWheel('browse-grid'); attachSbWheel('browse-side'); attachSbWheel('ep-list');
+  /* v1.3.4 (item 7): the wheel also steps focus over the SEARCH
+     grid, the settings panes and the accounts list — in 1.3.3 it
+     only worked over the three scrollbar panes, so scrolling with
+     the phone-app mouse did nothing on those screens */
+  attachSbWheel('search-grid'); attachSbWheel('set-main'); attachSbWheel('set-side'); attachSbWheel('accounts-list');
+  /* clicking the picture itself toggles play/pause (item 7) */
+  video.addEventListener('click', function () {
+    if (playerCtx) { togglePlay(); showPlayerBar(); }
+  });
   $('browse-grid').addEventListener('scroll', function () { refreshSb(this); });
   $('browse-side').addEventListener('scroll', function () { refreshSb(this); });
   $('ep-list').addEventListener('scroll', function () { refreshSb(this); });
