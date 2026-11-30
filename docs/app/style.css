@@ -950,65 +950,32 @@ html[dir="ltr"] .acc-del { margin-left: 22px; }
 #screen-detail { padding: 0; background: #0b1220; overflow: hidden; }
 .detail-backdrop {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  object-fit: cover; opacity: 0.55;
+  object-fit: cover; opacity: 0.9;
 }
-/* v1.3.22: when the only artwork is a PORTRAIT poster (the server
-   sent no wide backdrop), cover-cropping it to screen width cut
-   the people out of the frame in the owner's photo («الاشخاص مش
-   باينين»). Two-layer recipe: this FILL layer — the same image,
-   cover-fit, blurred and dimmed — fills the whole screen so no
-   empty bars show, while the main layer switches to contain
-   (.is-portrait below) and shows the WHOLE picture. An engine
-   without CSS filter support (a Chromium 53 risk) simply paints
-   the dimmed cover fill unblurred — still correct. The slight
-   scale hides the blur's transparent edge fringe.
-   v1.3.23 (addendum): the owner accepted the mechanics but
-   rejected the LOOK — at opacity 0.5 under the old 0.55–0.88
-   shade the fill read at ~10% strength, so the background area
-   still looked like empty dark space around the poster («الصورة
-   في المساحة دي اللي هي الخلفية» — the background area must BE
-   the picture, edge to edge). The fill now paints at 0.85 with
-   a lighter 12px blur (the picture itself, softly out of focus,
-   not a smudge), and the portrait shade below is lightened to
-   match; the scale bleed stays. */
-.detail-backdrop-fill {
-  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  object-fit: cover; opacity: 0.85;
-  -webkit-filter: blur(12px); filter: blur(12px);
-  transform: scale(1.08);
-}
-/* the portrait treatment for the MAIN layer: the whole picture,
-   centered, people complete and large */
-.detail-backdrop.is-portrait { object-fit: contain; }
+/* v1.3.24: the owner rejected BOTH earlier portrait treatments
+   on his TV — v1.3.22's contain letterbox (the picture floating
+   in the middle of dark empty sides) and its blurred cover FILL
+   copy, strengthened in v1.3.23 (the blur read to him as «الصورة
+   مخفية» — the picture hidden). His final spec: ONE backdrop
+   picture only, spanning the FULL SCREEN WIDTH as a real
+   background in the empty area away from the poster card, with
+   the FIGURES VISIBLE. So the two-layer machinery is GONE: the
+   single layer stays cover-fit for every image, and a PORTRAIT
+   image (poster-only artwork) is anchored to the TOP — poster
+   faces live in the top third, so the cover crop keeps heads
+   and upper bodies in frame instead of cutting them. */
+.detail-backdrop.is-portrait { object-position: 50% 0%; }
 .detail-shade {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
   background: linear-gradient(180deg, rgba(11, 18, 32, 0.55) 0%, rgba(11, 18, 32, 0.88) 78%, #0b1220 100%);
 }
-/* v1.3.23 (addendum): the PORTRAIT treatment's shade — scoped by
-   the main layer's .is-portrait class (the shade is its following
-   sibling), so the WIDE treatment keeps the shade above exactly.
-   Two layers: a light vertical veil (the picture reads through
-   it across the whole screen) and a stronger plateau anchored
-   at the TEXT side — the info column's side, away from the
-   poster card (left in RTL, right in LTR; physical gradients
-   keyed off html[dir] like everything else in this file) —
-   fading out before the poster-card strip, so the text keeps a
-   backing comparable to the old veil where it actually sits
-   while the rest of the screen is the picture. The plain-text
-   blocks (genre/cast/plot) also gain a text shadow in this
-   treatment only: paint-only, no geometry moves. */
-#detail-backdrop.is-portrait ~ .detail-shade {
-  background:
-    linear-gradient(90deg, rgba(11, 18, 32, 0.42) 0%, rgba(11, 18, 32, 0.42) 58%, rgba(11, 18, 32, 0) 88%),
-    linear-gradient(180deg, rgba(11, 18, 32, 0.30) 0%, rgba(11, 18, 32, 0.30) 45%, rgba(11, 18, 32, 0.52) 80%, rgba(11, 18, 32, 0.92) 100%);
-}
-html[dir="ltr"] #detail-backdrop.is-portrait ~ .detail-shade {
-  background:
-    linear-gradient(270deg, rgba(11, 18, 32, 0.42) 0%, rgba(11, 18, 32, 0.42) 58%, rgba(11, 18, 32, 0) 88%),
-    linear-gradient(180deg, rgba(11, 18, 32, 0.30) 0%, rgba(11, 18, 32, 0.30) 45%, rgba(11, 18, 32, 0.52) 80%, rgba(11, 18, 32, 0.92) 100%);
-}
-#detail-backdrop.is-portrait ~ .detail-body .detail-line,
-#detail-backdrop.is-portrait ~ .detail-body .detail-plot {
+/* v1.3.24: with the two-layer treatment gone there is ONE shade
+   for every detail page — the wide-backdrop veil above (0.55 at
+   the top deepening to solid at the bottom), no portrait split.
+   The plain-text blocks (genre/cast/plot) keep the text-shadow
+   insurance the 1.3.23 portrait treatment introduced, now for
+   all detail pages: paint-only, no geometry moves. */
+.detail-body .detail-line, .detail-body .detail-plot {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.65);
 }
 .detail-body {

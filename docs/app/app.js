@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.23';
+var APP_VERSION = '1.3.24';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -5695,21 +5695,21 @@ function detailFocusPrimary() {
     setFocus(primary);
   }
 }
-/* v1.3.22: the detail backdrop's aspect gate — a PORTRAIT image
-   (naturalHeight > naturalWidth) becomes the two-layer treatment:
-   the main layer contain-fits the WHOLE picture (people complete)
-   over the blurred cover fill; a wide image hides the fill and
-   keeps the single cover layer. Runs on the image's load event
+/* v1.3.24: the detail backdrop's aspect gate — ONE layer only
+   (the owner rejected the v1.3.22/1.3.23 two-layer contain +
+   blurred-fill treatment: the blur read as «the picture hidden»).
+   The single layer is cover-fit for every image; a PORTRAIT
+   image (naturalHeight > naturalWidth — the poster-only case)
+   only gains .is-portrait, which anchors the cover crop to the
+   TOP so faces stay in frame. Runs on the image's load event
    and once synchronously for fully cached images. */
 function fitDetailBackdrop() {
-  var bd = $('detail-backdrop'), bdFill = $('detail-backdrop-fill');
-  if (!bd || !bdFill) return;
+  var bd = $('detail-backdrop');
+  if (!bd) return;
   if (bd.naturalWidth > 0 && bd.naturalHeight > bd.naturalWidth) {
     bd.classList.add('is-portrait');
-    bdFill.style.display = '';
   } else {
     bd.classList.remove('is-portrait');
-    bdFill.style.display = 'none';
   }
 }
 function renderDetail() {
@@ -5736,34 +5736,29 @@ function renderDetail() {
      the screen under the shade (most VOD info payloads carry no
      backdrop at all, and the page sat on flat navy without one) */
   var bd = $('detail-backdrop');
-  var bdFill = $('detail-backdrop-fill');
   var backdrop = info.backdrop_path || '';
   if (Object.prototype.toString.call(backdrop) === '[object Array]') backdrop = backdrop[0] || '';
   if (!backdrop) backdrop = rawImg || '';
-  /* reset the v1.3.22 portrait treatment before the new image
+  /* reset the v1.3.24 portrait anchor before the new image
      loads, so a previous item's fit never flashes on this one */
   bd.classList.remove('is-portrait');
-  bdFill.style.display = 'none';
   if (backdrop) {
-    /* v1.3.22: aspect gating on load — a PORTRAIT backdrop (the
-       poster-only case: no wide backdrop on the server) gets the
-       two-layer treatment so the people stay in frame; a wide
-       one keeps the single cover layer exactly as before */
+    /* v1.3.24: aspect gating on load — a PORTRAIT backdrop (the
+       poster-only case: no wide backdrop on the server) gets
+       the top-anchored cover crop so the figures stay in
+       frame; a wide one keeps the plain cover exactly as
+       before. One layer, one image. */
     bd.onerror = function () {
       bd.style.display = 'none';
       bd.classList.remove('is-portrait');
-      bdFill.style.display = 'none';
     };
     bd.onload = function () { fitDetailBackdrop(); };
-    bdFill.onerror = function () { bdFill.style.display = 'none'; };
-    bdFill.src = backdrop;
     bd.src = backdrop;
     bd.style.display = '';
     /* a fully cached image may never fire load — gate now */
     if (bd.complete && bd.naturalWidth > 0) fitDetailBackdrop();
   } else {
     bd.removeAttribute('src'); bd.style.display = 'none';
-    bdFill.removeAttribute('src'); bdFill.style.display = 'none';
   }
   var poster = $('detail-poster'), nt = $('detail-poster-nt');
   nt.innerHTML = '<span class="nt-txt">' + esc(dispName) + '</span>';
