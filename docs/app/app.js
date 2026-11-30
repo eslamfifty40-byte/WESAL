@@ -2137,7 +2137,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.16';
+var APP_VERSION = '1.3.17';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2931,6 +2931,45 @@ var WHATSAPP_LINK = 'https://wa.me/201027503464';
 function isWebOS() {
   var ua = (window.navigator && window.navigator.userAgent) || '';
   return !!window.webOS || /webOS/i.test(ua);
+}
+/* v1.3.17: touch mode — the SAME app on a phone (the Android APK,
+   or the browser build on a phone) is driven by taps + a soft
+   keyboard, not a remote. Three TV mechanisms fight the phone's
+   IME there, so they are gated off in touch mode (the keydown
+   passthrough, the form blur net, the click handler's input
+   focus, and the combo panel's CSS via the .touch class):
+   detection is the Android UA (the WebView always carries it)
+   or a coarse primary pointer / touch points on a non-desktop
+   UA. webOS is NEVER touch mode — the TV keeps the exact remote
+   behavior. A real touchstart upgrades the flag too (wired in
+   init), in case a client spoofs a desktop UA. */
+var touchMode = false;
+function detectTouchMode() {
+  if (isWebOS()) return false;
+  var ua = (window.navigator && window.navigator.userAgent) || '';
+  if (/Android/i.test(ua)) return true;
+  if (/Windows NT|Macintosh|X11|CrOS/i.test(ua)) return false;
+  try {
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true;
+    if (window.navigator && typeof window.navigator.maxTouchPoints === 'number' &&
+        window.navigator.maxTouchPoints > 0) return true;
+  } catch (e) {}
+  return false;
+}
+/* v1.3.17: touch-mode LIGHT focus for text fields — swap the
+   visual focus only: no ensureVisible scroll, no pager/scrollbar
+   side effects. On the phone the tap already gave the field DOM
+   focus and opened the keyboard; a programmatic scroll from the
+   full setFocus() at that exact moment can make the WebView drop
+   the IME's input connection mid-typing. DOM focus is asserted
+   only if the tap somehow missed it. */
+function lightInputFocus(el) {
+  try { if (document.activeElement !== el) el.focus(); } catch (e) {}
+  if (el === focusedEl) { el.classList.add('focused'); return; }
+  if (focusedEl) focusedEl.classList.remove('focused');
+  focusedEl = el;
+  el.classList.add('focused');
+  lastFocus[activeScreen] = el;
 }
 function onWhatsAppClick() {
   if (isWebOS()) return;
@@ -7263,6 +7302,19 @@ window.addEventListener('keydown', function (ev) {
      yields to the keys for 1.5s after any of them (see the mouseover
      handler in the pointer section) */
   lastKeyAt = Date.now();
+  /* v1.3.17: touch mode — IME traffic passes through UNTOUCHED.
+     An Android soft keyboard delivers composition keydowns with
+     keyCode 229 (and isComposing events); the text itself commits
+     through the input connection, not the key stream. If any app
+     branch below preventDefaults or reroutes one of these — or
+     the event arrives while the typing detection momentarily
+     sees no focused input (the WebView can drop DOM focus
+     mid-composition) — the composition dies and the keystrokes
+     never land (the owner's «مش عارف اضيفه» on his phone). In
+     touch mode a composition key is never the app's business.
+     (229 is never a remote key, so the dialog traps below lose
+     nothing by this early return.) */
+  if (touchMode && (code === 229 || ev.isComposing === true)) return;
   /* exit dialog open: trap ALL input to its two buttons */
   if (exitDialogOpen) {
     ev.preventDefault();
@@ -7333,6 +7385,12 @@ window.addEventListener('keydown', function (ev) {
   var inputEl = (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) ? ae
     : ((tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA')) ? tgt : null);
   var typing = !!inputEl && activeScreen !== 'screen-player';
+  /* v1.3.17: touch mode — a key event aimed at a text field is
+     the keyboard's, full stop: printable keys and caret arrows
+     are never the spatial navigation's. Back / Enter / Escape
+     keep the shared semantics handled below (Back blurs, Enter
+     advances the form chain, Escape blurs). */
+  if (touchMode && inputEl && code !== 461 && code !== 10009 && code !== 13 && code !== 27) return;
   if (code === 461 || code === 10009) {
     ev.preventDefault();
     if (ev.stopPropagation) ev.stopPropagation();
@@ -7493,10 +7551,29 @@ window.addEventListener('keydown', function (ev) {
 /* pointer parity (magic remote): moving/clicking an item focuses it;
    the item's own click listener performs the action. */
 document.addEventListener('click', function (ev) {
+  /* v1.3.17: touch mode — a tap anywhere outside an open combo
+     panel (and not on the panel's own field or arrow) dismisses
+     it: on the phone there is no remote Back to close it with,
+     and an open panel must never strand the fields it sits over.
+     Runs before the focus walk below; the tapped element's own
+     handler (an option pick, the arrow's toggle) already ran. */
+  if (touchMode && openPanel) {
+    var pn = $(openPanel === 'server' ? 'server-panel' : 'name-panel');
+    var ow = $(openPanel === 'server' ? 'add-server' : 'add-name');
+    var ar = $(openPanel === 'server' ? 'server-arrow' : 'name-arrow');
+    var tg = ev.target;
+    if (pn && !pn.contains(tg) && !(ow && ow.contains(tg)) && !(ar && ar.contains(tg))) hidePanels();
+  }
   var el = ev.target;
   while (el && el !== document.body) {
     if (el.classList && (el.classList.contains('focusable') || el.classList.contains('home-tile') ||
         el.classList.contains('cat-chip') || el.classList.contains('tile') || el.classList.contains('ep-row'))) {
+      /* v1.3.17: touch mode — a tapped TEXT FIELD takes the light
+         focus path (visual class + DOM focus only, no scroll):
+         the full setFocus() would scroll the form at the exact
+         moment the soft keyboard is opening, which can drop the
+         IME's input connection on Android. */
+      if (touchMode && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) { lightInputFocus(el); return; }
       /* This runs AFTER the element's own click handler. Skip elements
          that manage their own focus (combobox arrows), and elements the
          handler just hid (screen changed / panel closed) — refocusing
@@ -7662,6 +7739,20 @@ function settleDragFocus(container) {
 
 /* ---------------- boot ---------------- */
 function init() {
+  /* v1.3.17: touch mode (phones) — detected once at boot; the
+     .touch class switches the combo panels to in-flow layout,
+     and the flag gates the IME-hostile TV mechanisms (see
+     detectTouchMode). A real touchstart upgrades the flag if
+     detection missed it (a client spoofing a desktop UA) —
+     never on webOS. */
+  touchMode = detectTouchMode();
+  if (touchMode) document.documentElement.classList.add('touch');
+  document.addEventListener('touchstart', function () {
+    if (!touchMode && !isWebOS()) {
+      touchMode = true;
+      document.documentElement.classList.add('touch');
+    }
+  }, false);
   video = $('video');
   video.addEventListener('playing', function () {
     /* v1.3.8 (item 10): the paused state wins over every async
@@ -7854,6 +7945,13 @@ function init() {
     (function (inp) {
       if (!inp) return;
       inp.addEventListener('blur', function () {
+        /* v1.3.17: touch mode — the net stays OFF. On the phone a
+           blur is a normal part of keyboard show/hide and field
+           hopping; re-asserting focus (and the scroll that rides
+           with it) from a timer races the IME and can drop its
+           input connection mid-typing. Native tap focus needs
+           no net. */
+        if (touchMode) return;
         setTimeout(function () {
           var ae = document.activeElement;
           if (ae && ae !== document.body) return;   /* focus moved somewhere real */

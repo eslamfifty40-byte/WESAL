@@ -3,6 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1920, initial-scale=1.0">
+<!-- v1.3.17: Android fit. The static meta above pins
+     initial-scale=1.0 — on the TV (1920px stage) that is exactly
+     right, but an explicit initial-scale OVERRIDES the Android
+     WebView's fit-zoom (loadWithOverviewMode) and phone browsers'
+     shrink-to-fit, so on a phone the app opened at 100% on a
+     cropped slice of the canvas (the owner's photo: a giant QR
+     filling the screen; he had to pinch out before anything was
+     usable). This guarded rewrite runs during <head> parsing,
+     BEFORE first layout, and only on Android: it drops the pin
+     (keeping width=1920), letting the engine fit the whole canvas
+     to the screen. webOS/TV and desktop never see a change — the
+     meta they read is byte-identical to before. -->
+<script>(function(){try{var ua=(window.navigator&&window.navigator.userAgent)||'';if(/Android/i.test(ua)&&!/webOS/i.test(ua)){var m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute('content','width=1920');}}catch(e){}})();</script>
 <title>Wesal TV</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">

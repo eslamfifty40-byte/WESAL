@@ -505,6 +505,17 @@ html[dir="ltr"] .combo-arrow { right: 0; border-left: 2px solid #3b4f7d; border-
 }
 .combo-panel.open { display: block; }
 .combo-panel::-webkit-scrollbar { display: none; }
+/* v1.3.17: touch mode (phones) — an open combo panel flows IN the
+   form instead of overlaying it. The absolute panel (top:100%+8,
+   z-index 30) covers the server label + field completely — the
+   owner's phone photo: the server row simply GONE under the open
+   name panel — and on a phone there is no remote Back to dismiss
+   it. In-flow, the panel pushes the fields below it down inside
+   the scrolling .form-fields area, so every field stays visible
+   and reachable. The .touch class is set only by the touch
+   detection in app.js (never on webOS), so TV rendering is
+   unchanged. */
+html.touch .combo-panel { position: static; margin-top: 8px; }
 .combo-opt { padding: 13px 18px; border-radius: 8px; cursor: pointer; }
 .combo-opt .opt-label { display: block; font-size: 25px; font-weight: 700; color: #e7edf8; }
 .combo-opt .opt-url {
