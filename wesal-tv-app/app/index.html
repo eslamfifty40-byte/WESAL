@@ -224,10 +224,17 @@
     <div id="pb-vol" class="pb-btn focusable self-focus" data-i18n="volume">الصوت</div>
     <div id="pb-bright" class="pb-btn focusable self-focus" data-i18n="brightness">الإضاءة</div>
   </div>
-  <!-- slider popup (volume / brightness), sits above the bar -->
+  <!-- slider popup (volume / brightness), sits above the bar.
+       v1.3.5: visible − / + buttons flank the slider — DOM order
+       minus, slider, plus puts minus on the decrease end and plus on
+       the increase end in BOTH directions (the flex row and the fill
+       anchor flip together under dir=rtl). ASCII glyphs only: the TV
+       font turns fancier symbols into tofu. -->
   <div id="pb-popup" class="pb-popup">
     <div id="pb-pop-label" class="pb-pop-label" data-i18n="volume">الصوت</div>
+    <div id="pb-pop-minus" class="pb-btn pb-pop-step focusable self-focus">-</div>
     <div id="pb-pop-slider" class="pb-slider focusable"><div id="pb-pop-fill" class="pb-pop-fill"></div></div>
+    <div id="pb-pop-plus" class="pb-btn pb-pop-step focusable self-focus">+</div>
     <div id="pb-pop-value" class="pb-pop-value">100</div>
     <div id="pb-pop-reset" class="pb-btn focusable self-focus" data-i18n="reset">إعادة</div>
   </div>

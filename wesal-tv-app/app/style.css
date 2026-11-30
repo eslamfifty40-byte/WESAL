@@ -647,6 +647,7 @@ html[dir="rtl"] .pb-pop-fill, html[dir="rtl"] .pb-buffered, html[dir="rtl"] .pb-
 html[dir="ltr"] .pb-pop-fill, html[dir="ltr"] .pb-buffered, html[dir="ltr"] .pb-played { left: 0; }
 .pb-pop-value { font-size: 25px; font-weight: 700; color: #a78bfa; min-width: 64px; text-align: center; direction: ltr; }
 .pb-popup .pb-btn { padding: 10px 20px; font-size: 22px; }
+.pb-pop-step { min-width: 58px; text-align: center; font-size: 30px; font-weight: 800; line-height: 1; direction: ltr; }
 #pb-pop-reset { display: none; }
 .pb-popup.is-bright #pb-pop-reset { display: block; }
 
@@ -669,8 +670,12 @@ html[dir="ltr"] .pb-pop-fill, html[dir="ltr"] .pb-buffered, html[dir="ltr"] .pb-
 }
 #exit-yes { background: linear-gradient(90deg, #b91c1c, #7f1d1d); border-color: transparent; }
 /* ---------- language picker (v1.3.4) ---------- */
-.lang-list { display: flex; flex-direction: column; gap: 12px; min-width: 340px; }
+/* v1.3.5: 30 languages — the list is a scrollable pane (D-pad focus
+   scrolls it via ensureVisible; wheel and drag are wired like every
+   other pane); rows never shrink below their content height */
+.lang-list { display: flex; flex-direction: column; gap: 12px; min-width: 340px; max-height: 58vh; overflow-y: auto; padding: 4px; }
 .lang-opt {
+  flex: 0 0 auto;
   display: flex; align-items: center; gap: 14px; padding: 14px 22px;
   font-size: 27px; font-weight: 700; color: #e7edf8; cursor: pointer;
   background: #1a2745; border: 2px solid #2b3a5c; border-radius: 12px;

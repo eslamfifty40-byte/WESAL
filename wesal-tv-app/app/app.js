@@ -23,9 +23,23 @@ var LS_KEY = 'wesaltv_session_v1';
    dynamic strings go through t(). */
 var LANG_KEY = 'wesaltv_lang';
 var lang = 'ar';
+/* v1.3.5: THIRTY UI languages. RTL_LANGS render right-to-left; every
+   other language is LTR. Category names are display-translated only
+   for ar/en (localizeCatName); all other languages show server names. */
+var LANG_CODES = ['ar', 'en', 'fr', 'it', 'hi', 'es', 'de', 'tr', 'ru', 'pt', 'ur',
+  'zh', 'ja', 'ko', 'id', 'vi', 'th', 'pl', 'nl', 'sv', 'uk', 'el', 'ro', 'hu',
+  'cs', 'da', 'fi', 'he', 'fa', 'bn'];
+var RTL_LANGS = { ar: 1, ur: 1, he: 1, fa: 1 };
+/* home-clock locale per UI language (best effort; updateClock falls
+   back to a plain HH:MM rendering when a locale is unavailable) */
+var LANG_LOCALES = { ar: 'ar-EG', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', hi: 'hi-IN',
+  es: 'es-ES', de: 'de-DE', tr: 'tr-TR', ru: 'ru-RU', pt: 'pt-PT', ur: 'ur-PK',
+  zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR', id: 'id-ID', vi: 'vi-VN', th: 'th-TH',
+  pl: 'pl-PL', nl: 'nl-NL', sv: 'sv-SE', uk: 'uk-UA', el: 'el-GR', ro: 'ro-RO',
+  hu: 'hu-HU', cs: 'cs-CZ', da: 'da-DK', fi: 'fi-FI', he: 'he-IL', fa: 'fa-IR', bn: 'bn-BD' };
 try {
   var savedLang = localStorage.getItem(LANG_KEY);
-  if (savedLang === 'en' || savedLang === 'fr' || savedLang === 'it' || savedLang === 'hi') lang = savedLang;
+  if (savedLang && LANG_CODES.indexOf(savedLang) >= 0) lang = savedLang;
 } catch (e) {}
 var STRINGS = {
 ar: {
@@ -281,7 +295,1287 @@ hi: {
   done: 'हो गया', show_data: 'जानकारी दिखाएँ', hide_data: 'जानकारी छिपाएँ', saved_note: 'सेव हो गया',
   edit_creds: 'यूज़रनेम और पासवर्ड बदलें', exit_app: 'ऐप से बाहर निकलें',
   logout: 'साइन आउट', expiry_label: 'सदस्यता समाप्ति', account_label: 'अकाउंट'
+},
+es: {
+  loading: 'Cargando…', verifying: 'Verificando la suscripción…', checking: 'Comprobando…',
+  accounts_sub: 'Elige una cuenta para iniciar sesión o añade una nueva',
+  add_account: '+ Añadir cuenta', no_accounts: 'No hay cuentas guardadas — añade tu primera cuenta con el botón de abajo',
+  qr_caption: 'Escanea para descargar la app', add_account_title: 'Añadir una cuenta nueva',
+  edit_account_title: 'Editar datos de acceso', acc_name: 'Nombre de la cuenta', server: 'Servidor',
+  username: 'Usuario', password: 'Contraseña', name_ph: 'Ej.: Xtream',
+  show: 'Mostrar', hide: 'Ocultar', save_enter: 'Guardar e iniciar sesión', save: 'Guardar',
+  fill_all: 'Completa todos los campos',
+  name_lock_error: 'El nombre de la cuenta debe ser exactamente «Wesal TV» para abrir nuestro servidor',
+  net_error: 'No se pudo contactar con el servidor — comprueba tu conexión e inténtalo de nuevo',
+  auth_error: 'Datos de acceso incorrectos o suscripción caducada',
+  net_error_short: 'No se pudo contactar con el servidor — comprueba tu conexión',
+  del: 'Eliminar', back: '‹ Atrás',
+  home_live: 'En directo', home_movies: 'Películas', home_series: 'Series', home_sport: 'Deportes',
+  search: 'Buscar', accounts: 'Cuentas', settings: 'Ajustes',
+  account_colon: 'Cuenta: ', expires_colon: 'Caduca: ',
+  lifetime: 'Suscripción de por vida', lifetime_short: 'De por vida',
+  side_search_in: 'Buscar en ', side_favs: 'Favoritos', side_history: 'Visto recientemente',
+  side_latest: 'Lo último', side_all: 'Todo',
+  no_items: 'Sin elementos', no_items_here: 'No hay nada aquí',
+  load_error: 'No se pudieron cargar las listas — comprueba la conexión', retry: 'Reintentar',
+  type_movie: 'Película', type_series: 'Serie', type_episode: 'Episodio',
+  episodes: 'Episodios', episode_n: 'Episodio ', no_episodes: 'No hay episodios disponibles',
+  season: 'Temporada ', ep_count_suffix: ' episodios',
+  eps_loading: 'Cargando episodios…', eps_error: 'No se pudieron cargar los episodios — comprueba la conexión',
+  search_ph: 'Escribe el nombre de un canal, película o serie…',
+  search_prompt: 'Escribe una palabra para buscar entre canales, películas y series',
+  search_loading: 'Cargando listas…', search_partial: 'La búsqueda solo cubre las secciones cargadas — abre «Todo» para cargar el resto', no_results: 'Sin resultados',
+  no_saved_yet: 'Aún no hay cuentas guardadas',
+  exit_q: '¿Quieres salir de Wesal TV?', yes: 'Sí', no: 'No', confirm: 'Confirmar',
+  player_hint: 'Atrás para salir del reproductor',
+  play_error: 'No se pudo reproducir este contenido — pulsa Atrás e inténtalo de nuevo',
+  audio_only: 'Canal de audio — sonido sin imagen',
+  live: 'EN DIRECTO', play: 'Reproducir', pause: 'Pausa',
+  volume: 'Volumen', brightness: 'Brillo', speed: 'Velocidad', reset: 'Restablecer',
+  resumed_from: 'Continuado desde ',
+  set_general: 'General', set_player: 'Reproductor', set_playlist: 'Listas', set_account: 'Cuenta',
+  language: 'Idioma', lang_value: 'Español',
+  sections_visibility: 'Mostrar / ocultar secciones de inicio',
+  vis_on: 'Visible', vis_off: 'Oculta', on: 'Activado', off: 'Desactivado',
+  skip_interval: 'Intervalo de avance / retroceso', seconds_word: 'segundos',
+  resume_watch: 'Continuar viendo', history_enable: 'Historial de visualización',
+  clear_history: 'Borrar el historial', clear_favs: 'Borrar favoritos', reset_app: 'Restablecer la app',
+  confirm_clear_history: '¿Borrar todo el historial de visualización?',
+  confirm_clear_favs: '¿Quitar todo de favoritos?',
+  confirm_reset: '¿Restablecer la app? Se eliminarán todas las cuentas y datos guardados en este dispositivo',
+  done: 'Hecho', show_data: 'Mostrar datos', hide_data: 'Ocultar datos', saved_note: 'Guardado',
+  edit_creds: 'Editar usuario y contraseña', exit_app: 'Salir de la app',
+  logout: 'Cerrar sesión', expiry_label: 'Fin de la suscripción', account_label: 'Cuenta'
+},
+de: {
+  loading: 'Wird geladen…', verifying: 'Abonnement wird geprüft…', checking: 'Wird geprüft…',
+  accounts_sub: 'Wähle ein Konto zum Anmelden oder füge ein neues hinzu',
+  add_account: '+ Konto hinzufügen', no_accounts: 'Keine gespeicherten Konten — füge dein erstes Konto über die Schaltfläche unten hinzu',
+  qr_caption: 'Scannen, um die App herunterzuladen', add_account_title: 'Neues Konto hinzufügen',
+  edit_account_title: 'Zugangsdaten bearbeiten', acc_name: 'Kontoname', server: 'Server',
+  username: 'Benutzername', password: 'Passwort', name_ph: 'z. B. Xtream',
+  show: 'Zeigen', hide: 'Ausblenden', save_enter: 'Speichern & anmelden', save: 'Speichern',
+  fill_all: 'Bitte alle Felder ausfüllen',
+  name_lock_error: 'Der Kontoname muss genau „Wesal TV“ lauten, um unseren Server zu öffnen',
+  net_error: 'Server nicht erreichbar — prüfe deine Internetverbindung und versuche es erneut',
+  auth_error: 'Falsche Zugangsdaten oder abgelaufenes Abonnement',
+  net_error_short: 'Server nicht erreichbar — prüfe deine Internetverbindung',
+  del: 'Löschen', back: '‹ Zurück',
+  home_live: 'Live', home_movies: 'Filme', home_series: 'Serien', home_sport: 'Sport',
+  search: 'Suche', accounts: 'Konten', settings: 'Einstellungen',
+  account_colon: 'Konto: ', expires_colon: 'Endet: ',
+  lifetime: 'Lebenslanges Abonnement', lifetime_short: 'Lebenslang',
+  side_search_in: 'Suchen in ', side_favs: 'Favoriten', side_history: 'Zuletzt gesehen',
+  side_latest: 'Neueste', side_all: 'Alle',
+  no_items: 'Keine Einträge', no_items_here: 'Hier ist nichts',
+  load_error: 'Listen konnten nicht geladen werden — prüfe die Verbindung', retry: 'Erneut versuchen',
+  type_movie: 'Film', type_series: 'Serie', type_episode: 'Folge',
+  episodes: 'Folgen', episode_n: 'Folge ', no_episodes: 'Keine Folgen verfügbar',
+  season: 'Staffel ', ep_count_suffix: ' Folgen',
+  eps_loading: 'Folgen werden geladen…', eps_error: 'Folgen konnten nicht geladen werden — prüfe die Verbindung',
+  search_ph: 'Name eines Senders, Films oder einer Serie eingeben…',
+  search_prompt: 'Ein Wort eingeben, um Sender, Filme und Serien zu durchsuchen',
+  search_loading: 'Listen werden geladen…', search_partial: 'Es werden nur geladene Bereiche durchsucht — öffne „Alle“, um den Rest zu laden', no_results: 'Keine Treffer',
+  no_saved_yet: 'Noch keine Konten gespeichert',
+  exit_q: 'Möchtest du Wesal TV beenden?', yes: 'Ja', no: 'Nein', confirm: 'Bestätigen',
+  player_hint: 'Zurück, um den Player zu verlassen',
+  play_error: 'Dieser Inhalt konnte nicht abgespielt werden — drücke Zurück und versuche es erneut',
+  audio_only: 'Audiokanal — Ton ohne Bild',
+  live: 'LIVE', play: 'Abspielen', pause: 'Pause',
+  volume: 'Lautstärke', brightness: 'Helligkeit', speed: 'Tempo', reset: 'Zurücksetzen',
+  resumed_from: 'Fortgesetzt ab ',
+  set_general: 'Allgemein', set_player: 'Player', set_playlist: 'Listen', set_account: 'Konto',
+  language: 'Sprache', lang_value: 'Deutsch',
+  sections_visibility: 'Startbereiche ein- / ausblenden',
+  vis_on: 'Sichtbar', vis_off: 'Ausgeblendet', on: 'Ein', off: 'Aus',
+  skip_interval: 'Sprungintervall vor / zurück', seconds_word: 'Sekunden',
+  resume_watch: 'Weiter ansehen', history_enable: 'Verlauf',
+  clear_history: 'Verlauf löschen', clear_favs: 'Favoriten löschen', reset_app: 'App zurücksetzen',
+  confirm_clear_history: 'Den gesamten Verlauf löschen?',
+  confirm_clear_favs: 'Alles aus den Favoriten entfernen?',
+  confirm_reset: 'App zurücksetzen? Alle gespeicherten Konten und Daten auf diesem Gerät werden gelöscht',
+  done: 'Fertig', show_data: 'Daten zeigen', hide_data: 'Daten ausblenden', saved_note: 'Gespeichert',
+  edit_creds: 'Benutzername & Passwort bearbeiten', exit_app: 'App beenden',
+  logout: 'Abmelden', expiry_label: 'Abo-Ende', account_label: 'Konto'
+},
+tr: {
+  loading: 'Yükleniyor…', verifying: 'Abonelik doğrulanıyor…', checking: 'Kontrol ediliyor…',
+  accounts_sub: 'Giriş yapmak için bir hesap seçin veya yeni bir hesap ekleyin',
+  add_account: '+ Hesap ekle', no_accounts: 'Kayıtlı hesap yok — ilk hesabınızı aşağıdaki düğmeden ekleyin',
+  qr_caption: 'Uygulamayı indirmek için tarayın', add_account_title: 'Yeni hesap ekle',
+  edit_account_title: 'Giriş bilgilerini düzenle', acc_name: 'Hesap adı', server: 'Sunucu',
+  username: 'Kullanıcı adı', password: 'Şifre', name_ph: 'Örn.: Xtream',
+  show: 'Göster', hide: 'Gizle', save_enter: 'Kaydet ve giriş yap', save: 'Kaydet',
+  fill_all: 'Lütfen tüm alanları doldurun',
+  name_lock_error: 'Sunucumuzu açmak için hesap adı tam olarak «Wesal TV» olmalıdır',
+  net_error: 'Sunucuya ulaşılamadı — internetinizi kontrol edip tekrar deneyin',
+  auth_error: 'Giriş bilgileri yanlış veya abonelik süresi dolmuş',
+  net_error_short: 'Sunucuya ulaşılamadı — internetinizi kontrol edin',
+  del: 'Sil', back: '‹ Geri',
+  home_live: 'Canlı', home_movies: 'Filmler', home_series: 'Diziler', home_sport: 'Spor',
+  search: 'Ara', accounts: 'Hesaplar', settings: 'Ayarlar',
+  account_colon: 'Hesap: ', expires_colon: 'Bitiş: ',
+  lifetime: 'Ömür boyu abonelik', lifetime_short: 'Ömür boyu',
+  side_search_in: 'Burada ara: ', side_favs: 'Favoriler', side_history: 'Son izlenenler',
+  side_latest: 'En yeniler', side_all: 'Tümü',
+  no_items: 'Öğe yok', no_items_here: 'Burada bir şey yok',
+  load_error: 'Listeler yüklenemedi — bağlantıyı kontrol edin', retry: 'Tekrar dene',
+  type_movie: 'Film', type_series: 'Dizi', type_episode: 'Bölüm',
+  episodes: 'Bölümler', episode_n: 'Bölüm ', no_episodes: 'Kullanılabilir bölüm yok',
+  season: 'Sezon ', ep_count_suffix: ' bölüm',
+  eps_loading: 'Bölümler yükleniyor…', eps_error: 'Bölümler yüklenemedi — bağlantıyı kontrol edin',
+  search_ph: 'Bir kanal, film veya dizi adı yazın…',
+  search_prompt: 'Kanallarda, filmlerde ve dizilerde aramak için bir kelime yazın',
+  search_loading: 'Listeler yükleniyor…', search_partial: 'Arama yalnızca yüklü bölümlerde yapılıyor — kalanını yüklemek için «Tümü»nü açın', no_results: 'Sonuç yok',
+  no_saved_yet: 'Henüz kayıtlı hesap yok',
+  exit_q: 'Wesal TV’den çıkmak istiyor musunuz?', yes: 'Evet', no: 'Hayır', confirm: 'Onayla',
+  player_hint: 'Oynatıcıdan çıkmak için Geri',
+  play_error: 'Bu içerik oynatılamadı — Geri’ye basıp tekrar deneyin',
+  audio_only: 'Ses kanalı — görüntüsüz ses',
+  live: 'CANLI', play: 'Oynat', pause: 'Duraklat',
+  volume: 'Ses', brightness: 'Parlaklık', speed: 'Hız', reset: 'Sıfırla',
+  resumed_from: 'Şuradan devam edildi: ',
+  set_general: 'Genel', set_player: 'Oynatıcı', set_playlist: 'Listeler', set_account: 'Hesap',
+  language: 'Dil', lang_value: 'Türkçe',
+  sections_visibility: 'Ana bölümleri göster / gizle',
+  vis_on: 'Görünür', vis_off: 'Gizli', on: 'Açık', off: 'Kapalı',
+  skip_interval: 'İleri / geri atlama aralığı', seconds_word: 'saniye',
+  resume_watch: 'İzlemeye devam et', history_enable: 'İzleme geçmişi',
+  clear_history: 'Geçmişi temizle', clear_favs: 'Favorileri temizle', reset_app: 'Uygulamayı sıfırla',
+  confirm_clear_history: 'Tüm izleme geçmişi temizlensin mi?',
+  confirm_clear_favs: 'Favorilerdeki her şey kaldırılsın mı?',
+  confirm_reset: 'Uygulama sıfırlansın mı? Bu cihazdaki tüm kayıtlı hesaplar ve veriler silinir',
+  done: 'Tamam', show_data: 'Bilgileri göster', hide_data: 'Bilgileri gizle', saved_note: 'Kaydedildi',
+  edit_creds: 'Kullanıcı adı ve şifreyi düzenle', exit_app: 'Uygulamadan çık',
+  logout: 'Çıkış yap', expiry_label: 'Abonelik bitişi', account_label: 'Hesap'
+},
+ru: {
+  loading: 'Загрузка…', verifying: 'Проверка подписки…', checking: 'Проверка…',
+  accounts_sub: 'Выберите аккаунт для входа или добавьте новый',
+  add_account: '+ Добавить аккаунт', no_accounts: 'Нет сохранённых аккаунтов — добавьте первый с помощью кнопки ниже',
+  qr_caption: 'Отсканируйте, чтобы скачать приложение', add_account_title: 'Добавить аккаунт',
+  edit_account_title: 'Изменить данные входа', acc_name: 'Имя аккаунта', server: 'Сервер',
+  username: 'Имя пользователя', password: 'Пароль', name_ph: 'Напр.: Xtream',
+  show: 'Показать', hide: 'Скрыть', save_enter: 'Сохранить и войти', save: 'Сохранить',
+  fill_all: 'Заполните все поля',
+  name_lock_error: 'Имя аккаунта должно быть точно «Wesal TV», чтобы открыть наш сервер',
+  net_error: 'Не удалось связаться с сервером — проверьте интернет и попробуйте снова',
+  auth_error: 'Неверные данные входа или подписка истекла',
+  net_error_short: 'Не удалось связаться с сервером — проверьте интернет',
+  del: 'Удалить', back: '‹ Назад',
+  home_live: 'ТВ', home_movies: 'Фильмы', home_series: 'Сериалы', home_sport: 'Спорт',
+  search: 'Поиск', accounts: 'Аккаунты', settings: 'Настройки',
+  account_colon: 'Аккаунт: ', expires_colon: 'Истекает: ',
+  lifetime: 'Пожизненная подписка', lifetime_short: 'Пожизненно',
+  side_search_in: 'Поиск в ', side_favs: 'Избранное', side_history: 'Недавно просмотренное',
+  side_latest: 'Новейшее', side_all: 'Всё',
+  no_items: 'Нет элементов', no_items_here: 'Здесь пусто',
+  load_error: 'Не удалось загрузить списки — проверьте соединение', retry: 'Повторить',
+  type_movie: 'Фильм', type_series: 'Сериал', type_episode: 'Серия',
+  episodes: 'Серии', episode_n: 'Серия ', no_episodes: 'Нет доступных серий',
+  season: 'Сезон ', ep_count_suffix: ' серий',
+  eps_loading: 'Загрузка серий…', eps_error: 'Не удалось загрузить серии — проверьте соединение',
+  search_ph: 'Введите название канала, фильма или сериала…',
+  search_prompt: 'Введите слово для поиска по каналам, фильмам и сериалам',
+  search_loading: 'Загрузка списков…', search_partial: 'Поиск идёт только по загруженным разделам — откройте «Всё», чтобы загрузить остальные', no_results: 'Нет совпадений',
+  no_saved_yet: 'Пока нет сохранённых аккаунтов',
+  exit_q: 'Выйти из Wesal TV?', yes: 'Да', no: 'Нет', confirm: 'Подтвердить',
+  player_hint: 'Назад — выйти из плеера',
+  play_error: 'Не удалось воспроизвести этот контент — нажмите «Назад» и попробуйте снова',
+  audio_only: 'Аудиоканал — звук без изображения',
+  live: 'ЭФИР', play: 'Играть', pause: 'Пауза',
+  volume: 'Громкость', brightness: 'Яркость', speed: 'Скорость', reset: 'Сброс',
+  resumed_from: 'Продолжено с ',
+  set_general: 'Общие', set_player: 'Плеер', set_playlist: 'Списки', set_account: 'Аккаунт',
+  language: 'Язык', lang_value: 'Русский',
+  sections_visibility: 'Показать / скрыть разделы главного экрана',
+  vis_on: 'Показан', vis_off: 'Скрыт', on: 'Вкл.', off: 'Выкл.',
+  skip_interval: 'Интервал перемотки', seconds_word: 'секунд',
+  resume_watch: 'Продолжить просмотр', history_enable: 'История просмотра',
+  clear_history: 'Очистить историю', clear_favs: 'Очистить избранное', reset_app: 'Сбросить приложение',
+  confirm_clear_history: 'Очистить всю историю просмотра?',
+  confirm_clear_favs: 'Удалить всё из избранного?',
+  confirm_reset: 'Сбросить приложение? Все сохранённые аккаунты и данные на этом устройстве будут удалены',
+  done: 'Готово', show_data: 'Показать данные', hide_data: 'Скрыть данные', saved_note: 'Сохранено',
+  edit_creds: 'Изменить имя пользователя и пароль', exit_app: 'Выйти из приложения',
+  logout: 'Выйти', expiry_label: 'Окончание подписки', account_label: 'Аккаунт'
+},
+pt: {
+  loading: 'A carregar…', verifying: 'A verificar a subscrição…', checking: 'A verificar…',
+  accounts_sub: 'Escolha uma conta para iniciar sessão ou adicione uma nova',
+  add_account: '+ Adicionar conta', no_accounts: 'Sem contas guardadas — adicione a sua primeira conta com o botão abaixo',
+  qr_caption: 'Leia o código para transferir a app', add_account_title: 'Adicionar nova conta',
+  edit_account_title: 'Editar dados de acesso', acc_name: 'Nome da conta', server: 'Servidor',
+  username: 'Nome de utilizador', password: 'Palavra-passe', name_ph: 'Ex.: Xtream',
+  show: 'Mostrar', hide: 'Ocultar', save_enter: 'Guardar e iniciar sessão', save: 'Guardar',
+  fill_all: 'Preencha todos os campos',
+  name_lock_error: 'O nome da conta tem de ser exatamente «Wesal TV» para abrir o nosso servidor',
+  net_error: 'Não foi possível contactar o servidor — verifique a sua ligação e tente novamente',
+  auth_error: 'Dados de acesso incorretos ou subscrição expirada',
+  net_error_short: 'Não foi possível contactar o servidor — verifique a sua ligação',
+  del: 'Eliminar', back: '‹ Voltar',
+  home_live: 'Direto', home_movies: 'Filmes', home_series: 'Séries', home_sport: 'Desporto',
+  search: 'Pesquisar', accounts: 'Contas', settings: 'Definições',
+  account_colon: 'Conta: ', expires_colon: 'Expira: ',
+  lifetime: 'Subscrição vitalícia', lifetime_short: 'Vitalícia',
+  side_search_in: 'Pesquisar em ', side_favs: 'Favoritos', side_history: 'Visto recentemente',
+  side_latest: 'Mais recentes', side_all: 'Tudo',
+  no_items: 'Sem itens', no_items_here: 'Nada aqui',
+  load_error: 'Não foi possível carregar as listas — verifique a ligação', retry: 'Tentar novamente',
+  type_movie: 'Filme', type_series: 'Série', type_episode: 'Episódio',
+  episodes: 'Episódios', episode_n: 'Episódio ', no_episodes: 'Sem episódios disponíveis',
+  season: 'Temporada ', ep_count_suffix: ' episódios',
+  eps_loading: 'A carregar episódios…', eps_error: 'Não foi possível carregar os episódios — verifique a ligação',
+  search_ph: 'Escreva o nome de um canal, filme ou série…',
+  search_prompt: 'Escreva uma palavra para pesquisar canais, filmes e séries',
+  search_loading: 'A carregar listas…', search_partial: 'A pesquisa cobre apenas as secções carregadas — abra «Tudo» para carregar o resto', no_results: 'Sem resultados',
+  no_saved_yet: 'Ainda não há contas guardadas',
+  exit_q: 'Quer sair do Wesal TV?', yes: 'Sim', no: 'Não', confirm: 'Confirmar',
+  player_hint: 'Voltar para sair do leitor',
+  play_error: 'Não foi possível reproduzir este conteúdo — prima Voltar e tente novamente',
+  audio_only: 'Canal de áudio — som sem imagem',
+  live: 'DIRETO', play: 'Reproduzir', pause: 'Pausa',
+  volume: 'Volume', brightness: 'Brilho', speed: 'Velocidade', reset: 'Repor',
+  resumed_from: 'Retomado de ',
+  set_general: 'Geral', set_player: 'Leitor', set_playlist: 'Listas', set_account: 'Conta',
+  language: 'Idioma', lang_value: 'Português',
+  sections_visibility: 'Mostrar / ocultar secções do início',
+  vis_on: 'Visível', vis_off: 'Oculta', on: 'Ligado', off: 'Desligado',
+  skip_interval: 'Intervalo de avanço / retrocesso', seconds_word: 'segundos',
+  resume_watch: 'Continuar a ver', history_enable: 'Histórico de visualização',
+  clear_history: 'Limpar histórico', clear_favs: 'Limpar favoritos', reset_app: 'Repor a app',
+  confirm_clear_history: 'Limpar todo o histórico de visualização?',
+  confirm_clear_favs: 'Remover tudo dos favoritos?',
+  confirm_reset: 'Repor a app? Todas as contas e dados guardados neste dispositivo serão eliminados',
+  done: 'Concluído', show_data: 'Mostrar dados', hide_data: 'Ocultar dados', saved_note: 'Guardado',
+  edit_creds: 'Editar utilizador e palavra-passe', exit_app: 'Sair da app',
+  logout: 'Terminar sessão', expiry_label: 'Fim da subscrição', account_label: 'Conta'
 }
+,
+ur: {
+  loading: 'لوڈ ہو رہا ہے…', verifying: 'سبسکرپشن کی تصدیق ہو رہی ہے…', checking: 'جانچ ہو رہی ہے…',
+  accounts_sub: 'سائن ان کرنے کے لیے ایک اکاؤنٹ منتخب کریں، یا نیا شامل کریں',
+  add_account: '+ اکاؤنٹ شامل کریں', no_accounts: 'کوئی محفوظ اکاؤنٹ نہیں — نیچے والے بٹن سے اپنا پہلا اکاؤنٹ شامل کریں',
+  qr_caption: 'ایپ ڈاؤن لوڈ کرنے کے لیے اسکین کریں', add_account_title: 'نیا اکاؤنٹ شامل کریں',
+  edit_account_title: 'لاگ ان تفصیلات میں ترمیم کریں', acc_name: 'اکاؤنٹ کا نام', server: 'سرور',
+  username: 'صارف نام', password: 'پاس ورڈ', name_ph: 'مثلاً: Xtream',
+  show: 'دکھائیں', hide: 'چھپائیں', save_enter: 'محفوظ کریں اور سائن ان کریں', save: 'محفوظ کریں',
+  fill_all: 'براہ کرم تمام خانے پُر کریں',
+  name_lock_error: 'ہمارا سرور کھولنے کے لیے اکاؤنٹ کا نام بالکل «Wesal TV» ہونا چاہیے',
+  net_error: 'سرور سے رابطہ نہیں ہو سکا — اپنا انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں',
+  auth_error: 'لاگ ان تفصیلات غلط ہیں یا سبسکرپشن ختم ہو گئی ہے',
+  net_error_short: 'سرور سے رابطہ نہیں ہو سکا — اپنا انٹرنیٹ چیک کریں',
+  del: 'حذف کریں', back: '‹ واپس',
+  home_live: 'براہ راست', home_movies: 'فلمیں', home_series: 'سیریز', home_sport: 'کھیل',
+  search: 'تلاش', accounts: 'اکاؤنٹس', settings: 'ترتیبات',
+  account_colon: 'اکاؤنٹ: ', expires_colon: 'ختم: ',
+  lifetime: 'تاحیات سبسکرپشن', lifetime_short: 'تاحیات',
+  side_search_in: 'یہاں تلاش کریں: ', side_favs: 'پسندیدہ', side_history: 'حالیہ دیکھی گئی',
+  side_latest: 'تازہ ترین', side_all: 'تمام',
+  no_items: 'کوئی آئٹم نہیں', no_items_here: 'یہاں کچھ نہیں',
+  load_error: 'فہرستیں لوڈ نہیں ہو سکیں — کنکشن چیک کریں', retry: 'دوبارہ کوشش',
+  type_movie: 'فلم', type_series: 'سیریز', type_episode: 'قسط',
+  episodes: 'اقساط', episode_n: 'قسط ', no_episodes: 'کوئی قسط دستیاب نہیں',
+  season: 'سیزن ', ep_count_suffix: ' اقساط',
+  eps_loading: 'اقساط لوڈ ہو رہی ہیں…', eps_error: 'اقساط لوڈ نہیں ہو سکیں — کنکشن چیک کریں',
+  search_ph: 'چینل، فلم یا سیریز کا نام لکھیں…',
+  search_prompt: 'چینلز، فلموں اور سیریز میں تلاش کے لیے ایک لفظ لکھیں',
+  search_loading: 'فہرستیں لوڈ ہو رہی ہیں…', search_partial: 'تلاش صرف لوڈ شدہ حصوں میں ہو رہی ہے — باقی کے لیے «تمام» کھولیں', no_results: 'کوئی نتیجہ نہیں',
+  no_saved_yet: 'ابھی کوئی اکاؤنٹ محفوظ نہیں',
+  exit_q: 'کیا آپ Wesal TV سے باہر نکلنا چاہتے ہیں؟', yes: 'ہاں', no: 'نہیں', confirm: 'تصدیق',
+  player_hint: 'پلیئر سے نکلنے کے لیے واپس دبائیں',
+  play_error: 'یہ مواد نہیں چل سکا — واپس دبائیں اور دوبارہ کوشش کریں',
+  audio_only: 'آڈیو چینل — تصویر کے بغیر آواز',
+  live: 'براہ راست', play: 'چلائیں', pause: 'روکیں',
+  volume: 'آواز', brightness: 'روشنی', speed: 'رفتار', reset: 'ری سیٹ',
+  resumed_from: 'یہاں سے دوبارہ شروع: ',
+  set_general: 'عام', set_player: 'پلیئر', set_playlist: 'فہرستیں', set_account: 'اکاؤنٹ',
+  language: 'زبان', lang_value: 'اردو',
+  sections_visibility: 'ہوم سیکشن دکھائیں / چھپائیں',
+  vis_on: 'ظاہر', vis_off: 'پوشیدہ', on: 'آن', off: 'آف',
+  skip_interval: 'آگے / پیچھے کا وقفہ', seconds_word: 'سیکنڈ',
+  resume_watch: 'دیکھنا جاری رکھیں', history_enable: 'دیکھنے کی تاریخ',
+  clear_history: 'تاریخ صاف کریں', clear_favs: 'پسندیدہ صاف کریں', reset_app: 'ایپ ری سیٹ کریں',
+  confirm_clear_history: 'تمام دیکھنے کی تاریخ صاف کر دیں؟',
+  confirm_clear_favs: 'پسندیدہ سے سب کچھ ہٹا دیں؟',
+  confirm_reset: 'ایپ ری سیٹ کریں؟ اس آلے کے تمام محفوظ اکاؤنٹس اور ڈیٹا حذف ہو جائے گا',
+  done: 'ہو گیا', show_data: 'تفصیلات دکھائیں', hide_data: 'تفصیلات چھپائیں', saved_note: 'محفوظ ہو گیا',
+  edit_creds: 'صارف نام اور پاس ورڈ میں ترمیم کریں', exit_app: 'ایپ سے باہر نکلیں',
+  logout: 'سائن آؤٹ', expiry_label: 'سبسکرپشن کا اختتام', account_label: 'اکاؤنٹ'
+},
+zh: {
+  loading: '加载中…', verifying: '正在验证订阅…', checking: '检查中…',
+  accounts_sub: '选择一个账户登录，或添加新账户',
+  add_account: '+ 添加账户', no_accounts: '没有已保存的账户 — 点击下方按钮添加第一个账户',
+  qr_caption: '扫码下载应用', add_account_title: '添加新账户',
+  edit_account_title: '编辑登录信息', acc_name: '账户名称', server: '服务器',
+  username: '用户名', password: '密码', name_ph: '例如：Xtream',
+  show: '显示', hide: '隐藏', save_enter: '保存并登录', save: '保存',
+  fill_all: '请填写所有字段',
+  name_lock_error: '账户名称必须准确为「Wesal TV」才能打开我们的服务器',
+  net_error: '无法连接服务器 — 请检查网络后重试',
+  auth_error: '登录信息错误或订阅已过期',
+  net_error_short: '无法连接服务器 — 请检查网络',
+  del: '删除', back: '‹ 返回',
+  home_live: '直播', home_movies: '电影', home_series: '剧集', home_sport: '体育',
+  search: '搜索', accounts: '账户', settings: '设置',
+  account_colon: '账户：', expires_colon: '到期：',
+  lifetime: '终身订阅', lifetime_short: '终身',
+  side_search_in: '在此搜索：', side_favs: '收藏', side_history: '最近观看',
+  side_latest: '最新', side_all: '全部',
+  no_items: '没有内容', no_items_here: '这里什么都没有',
+  load_error: '无法加载列表 — 请检查连接', retry: '重试',
+  type_movie: '电影', type_series: '剧集', type_episode: '集',
+  episodes: '剧集列表', episode_n: '第 ', no_episodes: '没有可用的剧集',
+  season: '第 ', ep_count_suffix: ' 集',
+  eps_loading: '正在加载剧集…', eps_error: '无法加载剧集 — 请检查连接',
+  search_ph: '输入频道、电影或剧集名称…',
+  search_prompt: '输入关键词搜索频道、电影和剧集',
+  search_loading: '正在加载列表…', search_partial: '仅搜索已加载的部分 — 打开「全部」加载其余内容', no_results: '没有匹配的结果',
+  no_saved_yet: '尚未保存任何账户',
+  exit_q: '要退出 Wesal TV 吗？', yes: '是', no: '否', confirm: '确认',
+  player_hint: '按返回退出播放器',
+  play_error: '无法播放此内容 — 请按返回后重试',
+  audio_only: '音频频道 — 只有声音，没有画面',
+  live: '直播', play: '播放', pause: '暂停',
+  volume: '音量', brightness: '亮度', speed: '速度', reset: '重置',
+  resumed_from: '已从此处继续：',
+  set_general: '通用', set_player: '播放器', set_playlist: '列表', set_account: '账户',
+  language: '语言', lang_value: '中文',
+  sections_visibility: '显示 / 隐藏主页分区',
+  vis_on: '显示', vis_off: '隐藏', on: '开', off: '关',
+  skip_interval: '快进 / 快退间隔', seconds_word: '秒',
+  resume_watch: '继续播放', history_enable: '观看历史',
+  clear_history: '清除观看历史', clear_favs: '清除收藏', reset_app: '重置应用',
+  confirm_clear_history: '要清除全部观看历史吗？',
+  confirm_clear_favs: '要从收藏中移除全部内容吗？',
+  confirm_reset: '要重置应用吗？此设备上保存的所有账户和数据都将被删除',
+  done: '完成', show_data: '显示信息', hide_data: '隐藏信息', saved_note: '已保存',
+  edit_creds: '编辑用户名和密码', exit_app: '退出应用',
+  logout: '退出登录', expiry_label: '订阅到期', account_label: '账户'
+},
+ja: {
+  loading: '読み込み中…', verifying: 'サブスクリプションを確認中…', checking: '確認中…',
+  accounts_sub: 'ログインするアカウントを選ぶか、新しく追加してください',
+  add_account: '+ アカウントを追加', no_accounts: '保存されたアカウントがありません — 下のボタンから最初のアカウントを追加してください',
+  qr_caption: 'スキャンしてアプリをダウンロード', add_account_title: '新しいアカウントを追加',
+  edit_account_title: 'ログイン情報を編集', acc_name: 'アカウント名', server: 'サーバー',
+  username: 'ユーザー名', password: 'パスワード', name_ph: '例：Xtream',
+  show: '表示', hide: '非表示', save_enter: '保存してログイン', save: '保存',
+  fill_all: 'すべての項目を入力してください',
+  name_lock_error: '当社のサーバーを開くには、アカウント名が正確に「Wesal TV」である必要があります',
+  net_error: 'サーバーに接続できませんでした — 接続を確認して再試行してください',
+  auth_error: 'ログイン情報が正しくないか、サブスクリプションの期限が切れています',
+  net_error_short: 'サーバーに接続できませんでした — 接続を確認してください',
+  del: '削除', back: '‹ 戻る',
+  home_live: 'ライブ', home_movies: '映画', home_series: 'シリーズ', home_sport: 'スポーツ',
+  search: '検索', accounts: 'アカウント', settings: '設定',
+  account_colon: 'アカウント：', expires_colon: '有効期限：',
+  lifetime: '生涯サブスクリプション', lifetime_short: '生涯',
+  side_search_in: 'ここで検索：', side_favs: 'お気に入り', side_history: '最近見たもの',
+  side_latest: '最新', side_all: 'すべて',
+  no_items: 'アイテムがありません', no_items_here: 'ここには何もありません',
+  load_error: 'リストを読み込めませんでした — 接続を確認してください', retry: '再試行',
+  type_movie: '映画', type_series: 'シリーズ', type_episode: 'エピソード',
+  episodes: 'エピソード', episode_n: 'エピソード ', no_episodes: '利用できるエピソードがありません',
+  season: 'シーズン ', ep_count_suffix: ' 話',
+  eps_loading: 'エピソードを読み込み中…', eps_error: 'エピソードを読み込めませんでした — 接続を確認してください',
+  search_ph: 'チャンネル、映画、シリーズの名前を入力…',
+  search_prompt: 'チャンネル、映画、シリーズを検索する語句を入力',
+  search_loading: 'リストを読み込み中…', search_partial: '読み込み済みのセクションのみ検索しています — 残りを読み込むには「すべて」を開いてください', no_results: '一致する結果がありません',
+  no_saved_yet: '保存されたアカウントはまだありません',
+  exit_q: 'Wesal TV を終了しますか？', yes: 'はい', no: 'いいえ', confirm: '確認',
+  player_hint: '戻るボタンでプレーヤーを終了',
+  play_error: 'このコンテンツを再生できませんでした — 戻るボタンを押して再試行してください',
+  audio_only: '音声チャンネル — 画像なしの音声のみ',
+  live: 'ライブ', play: '再生', pause: '一時停止',
+  volume: '音量', brightness: '明るさ', speed: '速度', reset: 'リセット',
+  resumed_from: 'ここから再開しました：',
+  set_general: '一般', set_player: 'プレーヤー', set_playlist: 'リスト', set_account: 'アカウント',
+  language: '言語', lang_value: '日本語',
+  sections_visibility: 'ホームのセクションを表示 / 非表示',
+  vis_on: '表示', vis_off: '非表示', on: 'オン', off: 'オフ',
+  skip_interval: 'スキップ間隔', seconds_word: '秒',
+  resume_watch: '再生を再開', history_enable: '視聴履歴',
+  clear_history: '視聴履歴を消去', clear_favs: 'お気に入りを消去', reset_app: 'アプリをリセット',
+  confirm_clear_history: '視聴履歴をすべて消去しますか？',
+  confirm_clear_favs: 'お気に入りからすべて削除しますか？',
+  confirm_reset: 'アプリをリセットしますか？このデバイスに保存されたすべてのアカウントとデータが削除されます',
+  done: '完了', show_data: '情報を表示', hide_data: '情報を非表示', saved_note: '保存しました',
+  edit_creds: 'ユーザー名とパスワードを編集', exit_app: 'アプリを終了',
+  logout: 'ログアウト', expiry_label: 'サブスクリプション有効期限', account_label: 'アカウント'
+},
+ko: {
+  loading: '로딩 중…', verifying: '구독 확인 중…', checking: '확인 중…',
+  accounts_sub: '로그인할 계정을 선택하거나 새 계정을 추가하세요',
+  add_account: '+ 계정 추가', no_accounts: '저장된 계정이 없습니다 — 아래 버튼으로 첫 계정을 추가하세요',
+  qr_caption: '스캔하여 앱 다운로드', add_account_title: '새 계정 추가',
+  edit_account_title: '로그인 정보 편집', acc_name: '계정 이름', server: '서버',
+  username: '사용자 이름', password: '비밀번호', name_ph: '예: Xtream',
+  show: '표시', hide: '숨기기', save_enter: '저장하고 로그인', save: '저장',
+  fill_all: '모든 항목을 입력하세요',
+  name_lock_error: '저희 서버를 열려면 계정 이름이 정확히 «Wesal TV»여야 합니다',
+  net_error: '서버에 연결할 수 없습니다 — 인터넷을 확인하고 다시 시도하세요',
+  auth_error: '로그인 정보가 잘못되었거나 구독이 만료되었습니다',
+  net_error_short: '서버에 연결할 수 없습니다 — 인터넷을 확인하세요',
+  del: '삭제', back: '‹ 뒤로',
+  home_live: '라이브', home_movies: '영화', home_series: '시리즈', home_sport: '스포츠',
+  search: '검색', accounts: '계정', settings: '설정',
+  account_colon: '계정: ', expires_colon: '만료: ',
+  lifetime: '평생 구독', lifetime_short: '평생',
+  side_search_in: '여기에서 검색: ', side_favs: '즐겨찾기', side_history: '최근 시청',
+  side_latest: '최신', side_all: '전체',
+  no_items: '항목 없음', no_items_here: '여기에 아무것도 없습니다',
+  load_error: '목록을 불러올 수 없습니다 — 연결을 확인하세요', retry: '다시 시도',
+  type_movie: '영화', type_series: '시리즈', type_episode: '에피소드',
+  episodes: '에피소드', episode_n: '에피소드 ', no_episodes: '사용 가능한 에피소드가 없습니다',
+  season: '시즌 ', ep_count_suffix: '개 에피소드',
+  eps_loading: '에피소드 로딩 중…', eps_error: '에피소드를 불러올 수 없습니다 — 연결을 확인하세요',
+  search_ph: '채널, 영화 또는 시리즈 이름을 입력하세요…',
+  search_prompt: '채널, 영화, 시리즈를 검색할 단어를 입력하세요',
+  search_loading: '목록 로딩 중…', search_partial: '로드된 섹션에서만 검색 중입니다 — 나머지를 로드하려면 «전체»를 여세요', no_results: '일치하는 결과 없음',
+  no_saved_yet: '아직 저장된 계정이 없습니다',
+  exit_q: 'Wesal TV를 종료하시겠습니까?', yes: '예', no: '아니요', confirm: '확인',
+  player_hint: '뒤로 버튼을 눌러 플레이어 종료',
+  play_error: '이 콘텐츠를 재생할 수 없습니다 — 뒤로를 누르고 다시 시도하세요',
+  audio_only: '오디오 채널 — 화면 없이 소리만 재생됩니다',
+  live: '라이브', play: '재생', pause: '일시정지',
+  volume: '음량', brightness: '밝기', speed: '속도', reset: '초기화',
+  resumed_from: '이어서 재생: ',
+  set_general: '일반', set_player: '플레이어', set_playlist: '목록', set_account: '계정',
+  language: '언어', lang_value: '한국어',
+  sections_visibility: '홈 섹션 표시 / 숨기기',
+  vis_on: '표시됨', vis_off: '숨겨짐', on: '켬', off: '끔',
+  skip_interval: '건너뛰기 간격', seconds_word: '초',
+  resume_watch: '이어서 재생', history_enable: '시청 기록',
+  clear_history: '시청 기록 지우기', clear_favs: '즐겨찾기 지우기', reset_app: '앱 초기화',
+  confirm_clear_history: '시청 기록을 모두 지우시겠습니까?',
+  confirm_clear_favs: '즐겨찾기에서 모두 제거하시겠습니까?',
+  confirm_reset: '앱을 초기화하시겠습니까? 이 기기에 저장된 모든 계정과 데이터가 삭제됩니다',
+  done: '완료', show_data: '정보 표시', hide_data: '정보 숨기기', saved_note: '저장됨',
+  edit_creds: '사용자 이름과 비밀번호 편집', exit_app: '앱 종료',
+  logout: '로그아웃', expiry_label: '구독 만료', account_label: '계정'
+},
+id: {
+  loading: 'Memuat…', verifying: 'Memeriksa langganan…', checking: 'Memeriksa…',
+  accounts_sub: 'Pilih akun untuk masuk, atau tambahkan akun baru',
+  add_account: '+ Tambah akun', no_accounts: 'Tidak ada akun tersimpan — tambahkan akun pertama Anda dari tombol di bawah',
+  qr_caption: 'Pindai untuk mengunduh aplikasi', add_account_title: 'Tambah akun baru',
+  edit_account_title: 'Ubah detail masuk', acc_name: 'Nama akun', server: 'Server',
+  username: 'Nama pengguna', password: 'Kata sandi', name_ph: 'cth.: Xtream',
+  show: 'Tampilkan', hide: 'Sembunyikan', save_enter: 'Simpan & masuk', save: 'Simpan',
+  fill_all: 'Isi semua kolom',
+  name_lock_error: 'Nama akun harus persis «Wesal TV» untuk membuka server kami',
+  net_error: 'Tidak dapat menghubungi server — periksa internet Anda dan coba lagi',
+  auth_error: 'Detail masuk salah atau langganan berakhir',
+  net_error_short: 'Tidak dapat menghubungi server — periksa internet Anda',
+  del: 'Hapus', back: '‹ Kembali',
+  home_live: 'Langsung', home_movies: 'Film', home_series: 'Serial', home_sport: 'Olahraga',
+  search: 'Cari', accounts: 'Akun', settings: 'Pengaturan',
+  account_colon: 'Akun: ', expires_colon: 'Berakhir: ',
+  lifetime: 'Langganan seumur hidup', lifetime_short: 'Seumur hidup',
+  side_search_in: 'Cari di ', side_favs: 'Favorit', side_history: 'Baru ditonton',
+  side_latest: 'Terbaru', side_all: 'Semua',
+  no_items: 'Tidak ada item', no_items_here: 'Tidak ada apa-apa di sini',
+  load_error: 'Tidak dapat memuat daftar — periksa koneksi', retry: 'Coba lagi',
+  type_movie: 'Film', type_series: 'Serial', type_episode: 'Episode',
+  episodes: 'Episode', episode_n: 'Episode ', no_episodes: 'Tidak ada episode tersedia',
+  season: 'Musim ', ep_count_suffix: ' episode',
+  eps_loading: 'Memuat episode…', eps_error: 'Tidak dapat memuat episode — periksa koneksi',
+  search_ph: 'Ketik nama saluran, film, atau serial…',
+  search_prompt: 'Ketik kata untuk mencari saluran, film, dan serial',
+  search_loading: 'Memuat daftar…', search_partial: 'Pencarian hanya mencakup bagian yang sudah dimuat — buka «Semua» untuk memuat sisanya', no_results: 'Tidak ada hasil',
+  no_saved_yet: 'Belum ada akun tersimpan',
+  exit_q: 'Keluar dari Wesal TV?', yes: 'Ya', no: 'Tidak', confirm: 'Konfirmasi',
+  player_hint: 'Kembali untuk keluar dari pemutar',
+  play_error: 'Konten ini tidak dapat diputar — tekan Kembali dan coba lagi',
+  audio_only: 'Saluran audio — suara tanpa gambar',
+  live: 'LANGSUNG', play: 'Putar', pause: 'Jeda',
+  volume: 'Volume', brightness: 'Kecerahan', speed: 'Kecepatan', reset: 'Atur ulang',
+  resumed_from: 'Dilanjutkan dari ',
+  set_general: 'Umum', set_player: 'Pemutar', set_playlist: 'Daftar', set_account: 'Akun',
+  language: 'Bahasa', lang_value: 'Bahasa Indonesia',
+  sections_visibility: 'Tampilkan / sembunyikan bagian beranda',
+  vis_on: 'Ditampilkan', vis_off: 'Disembunyikan', on: 'Aktif', off: 'Nonaktif',
+  skip_interval: 'Interval lewati maju / mundur', seconds_word: 'detik',
+  resume_watch: 'Lanjutkan menonton', history_enable: 'Riwayat tontonan',
+  clear_history: 'Hapus riwayat', clear_favs: 'Hapus favorit', reset_app: 'Atur ulang aplikasi',
+  confirm_clear_history: 'Hapus seluruh riwayat tontonan?',
+  confirm_clear_favs: 'Hapus semuanya dari favorit?',
+  confirm_reset: 'Atur ulang aplikasi? Semua akun dan data tersimpan di perangkat ini akan dihapus',
+  done: 'Selesai', show_data: 'Tampilkan detail', hide_data: 'Sembunyikan detail', saved_note: 'Tersimpan',
+  edit_creds: 'Ubah nama pengguna & kata sandi', exit_app: 'Keluar dari aplikasi',
+  logout: 'Keluar', expiry_label: 'Akhir langganan', account_label: 'Akun'
+}
+,
+vi: {
+  loading: 'Đang tải…', verifying: 'Đang kiểm tra gói đăng ký…', checking: 'Đang kiểm tra…',
+  accounts_sub: 'Chọn một tài khoản để đăng nhập, hoặc thêm tài khoản mới',
+  add_account: '+ Thêm tài khoản', no_accounts: 'Chưa có tài khoản đã lưu — thêm tài khoản đầu tiên bằng nút bên dưới',
+  qr_caption: 'Quét để tải ứng dụng', add_account_title: 'Thêm tài khoản mới',
+  edit_account_title: 'Sửa thông tin đăng nhập', acc_name: 'Tên tài khoản', server: 'Máy chủ',
+  username: 'Tên người dùng', password: 'Mật khẩu', name_ph: 'VD: Xtream',
+  show: 'Hiện', hide: 'Ẩn', save_enter: 'Lưu & đăng nhập', save: 'Lưu',
+  fill_all: 'Vui lòng điền vào mọi ô',
+  name_lock_error: 'Tên tài khoản phải chính xác là «Wesal TV» để mở máy chủ của chúng tôi',
+  net_error: 'Không liên lạc được với máy chủ — kiểm tra internet và thử lại',
+  auth_error: 'Thông tin đăng nhập sai hoặc gói đăng ký đã hết hạn',
+  net_error_short: 'Không liên lạc được với máy chủ — kiểm tra internet',
+  del: 'Xóa', back: '‹ Quay lại',
+  home_live: 'Trực tiếp', home_movies: 'Phim', home_series: 'Phim bộ', home_sport: 'Thể thao',
+  search: 'Tìm kiếm', accounts: 'Tài khoản', settings: 'Cài đặt',
+  account_colon: 'Tài khoản: ', expires_colon: 'Hết hạn: ',
+  lifetime: 'Đăng ký trọn đời', lifetime_short: 'Trọn đời',
+  side_search_in: 'Tìm trong ', side_favs: 'Yêu thích', side_history: 'Đã xem gần đây',
+  side_latest: 'Mới nhất', side_all: 'Tất cả',
+  no_items: 'Không có mục nào', no_items_here: 'Không có gì ở đây',
+  load_error: 'Không tải được danh sách — kiểm tra kết nối', retry: 'Thử lại',
+  type_movie: 'Phim', type_series: 'Phim bộ', type_episode: 'Tập',
+  episodes: 'Các tập', episode_n: 'Tập ', no_episodes: 'Không có tập nào',
+  season: 'Mùa ', ep_count_suffix: ' tập',
+  eps_loading: 'Đang tải các tập…', eps_error: 'Không tải được các tập — kiểm tra kết nối',
+  search_ph: 'Nhập tên kênh, phim hoặc phim bộ…',
+  search_prompt: 'Nhập một từ để tìm kênh, phim và phim bộ',
+  search_loading: 'Đang tải danh sách…', search_partial: 'Tìm kiếm chỉ trong các mục đã tải — mở «Tất cả» để tải phần còn lại', no_results: 'Không có kết quả',
+  no_saved_yet: 'Chưa có tài khoản đã lưu',
+  exit_q: 'Bạn có muốn thoát Wesal TV không?', yes: 'Có', no: 'Không', confirm: 'Xác nhận',
+  player_hint: 'Quay lại để thoát trình phát',
+  play_error: 'Không phát được nội dung này — nhấn Quay lại và thử lại',
+  audio_only: 'Kênh âm thanh — chỉ có tiếng, không có hình',
+  live: 'TRỰC TIẾP', play: 'Phát', pause: 'Tạm dừng',
+  volume: 'Âm lượng', brightness: 'Độ sáng', speed: 'Tốc độ', reset: 'Đặt lại',
+  resumed_from: 'Đã tiếp tục từ ',
+  set_general: 'Chung', set_player: 'Trình phát', set_playlist: 'Danh sách', set_account: 'Tài khoản',
+  language: 'Ngôn ngữ', lang_value: 'Tiếng Việt',
+  sections_visibility: 'Hiện / ẩn các mục ở trang chủ',
+  vis_on: 'Đang hiện', vis_off: 'Đã ẩn', on: 'Bật', off: 'Tắt',
+  skip_interval: 'Khoảng tua tới / lui', seconds_word: 'giây',
+  resume_watch: 'Tiếp tục xem', history_enable: 'Lịch sử xem',
+  clear_history: 'Xóa lịch sử xem', clear_favs: 'Xóa yêu thích', reset_app: 'Đặt lại ứng dụng',
+  confirm_clear_history: 'Xóa toàn bộ lịch sử xem?',
+  confirm_clear_favs: 'Xóa mọi thứ khỏi mục yêu thích?',
+  confirm_reset: 'Đặt lại ứng dụng? Mọi tài khoản và dữ liệu đã lưu trên thiết bị này sẽ bị xóa',
+  done: 'Xong', show_data: 'Hiện chi tiết', hide_data: 'Ẩn chi tiết', saved_note: 'Đã lưu',
+  edit_creds: 'Sửa tên người dùng & mật khẩu', exit_app: 'Thoát ứng dụng',
+  logout: 'Đăng xuất', expiry_label: 'Ngày hết hạn đăng ký', account_label: 'Tài khoản'
+},
+th: {
+  loading: 'กำลังโหลด…', verifying: 'กำลังตรวจสอบการสมัครสมาชิก…', checking: 'กำลังตรวจสอบ…',
+  accounts_sub: 'เลือกบัญชีเพื่อเข้าสู่ระบบ หรือเพิ่มบัญชีใหม่',
+  add_account: '+ เพิ่มบัญชี', no_accounts: 'ไม่มีบัญชีที่บันทึกไว้ — เพิ่มบัญชีแรกของคุณจากปุ่มด้านล่าง',
+  qr_caption: 'สแกนเพื่อดาวน์โหลดแอป', add_account_title: 'เพิ่มบัญชีใหม่',
+  edit_account_title: 'แก้ไขข้อมูลเข้าสู่ระบบ', acc_name: 'ชื่อบัญชี', server: 'เซิร์ฟเวอร์',
+  username: 'ชื่อผู้ใช้', password: 'รหัสผ่าน', name_ph: 'เช่น Xtream',
+  show: 'แสดง', hide: 'ซ่อน', save_enter: 'บันทึก & เข้าสู่ระบบ', save: 'บันทึก',
+  fill_all: 'กรุณากรอกทุกช่อง',
+  name_lock_error: 'ชื่อบัญชีต้องเป็น «Wesal TV» พอดีจึงจะเปิดเซิร์ฟเวอร์ของเราได้',
+  net_error: 'ติดต่อเซิร์ฟเวอร์ไม่ได้ — ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง',
+  auth_error: 'ข้อมูลเข้าสู่ระบบไม่ถูกต้องหรือการสมัครสมาชิกหมดอายุ',
+  net_error_short: 'ติดต่อเซิร์ฟเวอร์ไม่ได้ — ตรวจสอบอินเทอร์เน็ต',
+  del: 'ลบ', back: '‹ กลับ',
+  home_live: 'ถ่ายทอดสด', home_movies: 'ภาพยนตร์', home_series: 'ซีรีส์', home_sport: 'กีฬา',
+  search: 'ค้นหา', accounts: 'บัญชี', settings: 'การตั้งค่า',
+  account_colon: 'บัญชี: ', expires_colon: 'หมดอายุ: ',
+  lifetime: 'สมาชิกตลอดชีพ', lifetime_short: 'ตลอดชีพ',
+  side_search_in: 'ค้นหาใน ', side_favs: 'รายการโปรด', side_history: 'ดูล่าสุด',
+  side_latest: 'ล่าสุด', side_all: 'ทั้งหมด',
+  no_items: 'ไม่มีรายการ', no_items_here: 'ไม่มีอะไรที่นี่',
+  load_error: 'โหลดรายการไม่ได้ — ตรวจสอบการเชื่อมต่อ', retry: 'ลองอีกครั้ง',
+  type_movie: 'ภาพยนตร์', type_series: 'ซีรีส์', type_episode: 'ตอน',
+  episodes: 'ตอนทั้งหมด', episode_n: 'ตอนที่ ', no_episodes: 'ไม่มีตอนที่พร้อมให้ชม',
+  season: 'ซีซัน ', ep_count_suffix: ' ตอน',
+  eps_loading: 'กำลังโหลดตอน…', eps_error: 'โหลดตอนไม่ได้ — ตรวจสอบการเชื่อมต่อ',
+  search_ph: 'พิมพ์ชื่อช่อง ภาพยนตร์ หรือซีรีส์…',
+  search_prompt: 'พิมพ์คำเพื่อค้นหาช่อง ภาพยนตร์ และซีรีส์',
+  search_loading: 'กำลังโหลดรายการ…', search_partial: 'ค้นหาเฉพาะส่วนที่โหลดแล้ว — เปิด «ทั้งหมด» เพื่อโหลดส่วนที่เหลือ', no_results: 'ไม่พบผลลัพธ์',
+  no_saved_yet: 'ยังไม่มีบัญชีที่บันทึกไว้',
+  exit_q: 'ต้องการออกจาก Wesal TV หรือไม่?', yes: 'ใช่', no: 'ไม่', confirm: 'ยืนยัน',
+  player_hint: 'กดกลับเพื่อออกจากเครื่องเล่น',
+  play_error: 'เล่นเนื้อหานี้ไม่ได้ — กดกลับแล้วลองอีกครั้ง',
+  audio_only: 'ช่องเสียง — มีเสียงโดยไม่มีภาพ',
+  live: 'สด', play: 'เล่น', pause: 'หยุดชั่วคราว',
+  volume: 'ระดับเสียง', brightness: 'ความสว่าง', speed: 'ความเร็ว', reset: 'รีเซ็ต',
+  resumed_from: 'เล่นต่อจาก ',
+  set_general: 'ทั่วไป', set_player: 'เครื่องเล่น', set_playlist: 'รายการ', set_account: 'บัญชี',
+  language: 'ภาษา', lang_value: 'ไทย',
+  sections_visibility: 'แสดง / ซ่อนส่วนของหน้าแรก',
+  vis_on: 'แสดงอยู่', vis_off: 'ซ่อนอยู่', on: 'เปิด', off: 'ปิด',
+  skip_interval: 'ช่วงข้ามไปข้างหน้า / ถอยหลัง', seconds_word: 'วินาที',
+  resume_watch: 'ดูต่อจากเดิม', history_enable: 'ประวัติการดู',
+  clear_history: 'ล้างประวัติการดู', clear_favs: 'ล้างรายการโปรด', reset_app: 'รีเซ็ตแอป',
+  confirm_clear_history: 'ล้างประวัติการดูทั้งหมด?',
+  confirm_clear_favs: 'ลบทุกอย่างออกจากรายการโปรด?',
+  confirm_reset: 'รีเซ็ตแอป? บัญชีและข้อมูลที่บันทึกไว้ทั้งหมดในอุปกรณ์นี้จะถูกลบ',
+  done: 'เสร็จ', show_data: 'แสดงรายละเอียด', hide_data: 'ซ่อนรายละเอียด', saved_note: 'บันทึกแล้ว',
+  edit_creds: 'แก้ไขชื่อผู้ใช้และรหัสผ่าน', exit_app: 'ออกจากแอป',
+  logout: 'ออกจากระบบ', expiry_label: 'วันสิ้นสุดสมาชิก', account_label: 'บัญชี'
+},
+pl: {
+  loading: 'Ładowanie…', verifying: 'Sprawdzanie subskrypcji…', checking: 'Sprawdzanie…',
+  accounts_sub: 'Wybierz konto, aby się zalogować, lub dodaj nowe',
+  add_account: '+ Dodaj konto', no_accounts: 'Brak zapisanych kont — dodaj pierwsze konto przyciskiem poniżej',
+  qr_caption: 'Zeskanuj, aby pobrać aplikację', add_account_title: 'Dodaj nowe konto',
+  edit_account_title: 'Edytuj dane logowania', acc_name: 'Nazwa konta', server: 'Serwer',
+  username: 'Nazwa użytkownika', password: 'Hasło', name_ph: 'np. Xtream',
+  show: 'Pokaż', hide: 'Ukryj', save_enter: 'Zapisz i zaloguj', save: 'Zapisz',
+  fill_all: 'Wypełnij wszystkie pola',
+  name_lock_error: 'Nazwa konta musi brzmieć dokładnie „Wesal TV”, aby otworzyć nasz serwer',
+  net_error: 'Nie można połączyć się z serwerem — sprawdź internet i spróbuj ponownie',
+  auth_error: 'Błędne dane logowania lub wygasła subskrypcja',
+  net_error_short: 'Nie można połączyć się z serwerem — sprawdź internet',
+  del: 'Usuń', back: '‹ Wstecz',
+  home_live: 'Na żywo', home_movies: 'Filmy', home_series: 'Seriale', home_sport: 'Sport',
+  search: 'Szukaj', accounts: 'Konta', settings: 'Ustawienia',
+  account_colon: 'Konto: ', expires_colon: 'Wygasa: ',
+  lifetime: 'Subskrypcja dożywotnia', lifetime_short: 'Dożywotnia',
+  side_search_in: 'Szukaj w ', side_favs: 'Ulubione', side_history: 'Ostatnio oglądane',
+  side_latest: 'Najnowsze', side_all: 'Wszystkie',
+  no_items: 'Brak elementów', no_items_here: 'Nic tu nie ma',
+  load_error: 'Nie udało się wczytać list — sprawdź połączenie', retry: 'Spróbuj ponownie',
+  type_movie: 'Film', type_series: 'Serial', type_episode: 'Odcinek',
+  episodes: 'Odcinki', episode_n: 'Odcinek ', no_episodes: 'Brak dostępnych odcinków',
+  season: 'Sezon ', ep_count_suffix: ' odcinków',
+  eps_loading: 'Wczytywanie odcinków…', eps_error: 'Nie udało się wczytać odcinków — sprawdź połączenie',
+  search_ph: 'Wpisz nazwę kanału, filmu lub serialu…',
+  search_prompt: 'Wpisz słowo, aby przeszukać kanały, filmy i seriale',
+  search_loading: 'Wczytywanie list…', search_partial: 'Przeszukiwane są tylko wczytane sekcje — otwórz „Wszystkie”, aby wczytać resztę', no_results: 'Brak wyników',
+  no_saved_yet: 'Brak zapisanych kont',
+  exit_q: 'Czy chcesz wyjść z Wesal TV?', yes: 'Tak', no: 'Nie', confirm: 'Potwierdź',
+  player_hint: 'Wstecz, aby wyjść z odtwarzacza',
+  play_error: 'Nie udało się odtworzyć tej treści — naciśnij Wstecz i spróbuj ponownie',
+  audio_only: 'Kanał audio — dźwięk bez obrazu',
+  live: 'NA ŻYWO', play: 'Odtwórz', pause: 'Pauza',
+  volume: 'Głośność', brightness: 'Jasność', speed: 'Prędkość', reset: 'Resetuj',
+  resumed_from: 'Wznowiono od ',
+  set_general: 'Ogólne', set_player: 'Odtwarzacz', set_playlist: 'Listy', set_account: 'Konto',
+  language: 'Język', lang_value: 'Polski',
+  sections_visibility: 'Pokaż / ukryj sekcje ekranu głównego',
+  vis_on: 'Widoczna', vis_off: 'Ukryta', on: 'Wł.', off: 'Wył.',
+  skip_interval: 'Interwał przewijania', seconds_word: 'sekund',
+  resume_watch: 'Wznów odtwarzanie', history_enable: 'Historia oglądania',
+  clear_history: 'Wyczyść historię', clear_favs: 'Wyczyść ulubione', reset_app: 'Zresetuj aplikację',
+  confirm_clear_history: 'Wyczyścić całą historię oglądania?',
+  confirm_clear_favs: 'Usunąć wszystko z ulubionych?',
+  confirm_reset: 'Zresetować aplikację? Wszystkie zapisane konta i dane na tym urządzeniu zostaną usunięte',
+  done: 'Gotowe', show_data: 'Pokaż dane', hide_data: 'Ukryj dane', saved_note: 'Zapisano',
+  edit_creds: 'Edytuj nazwę użytkownika i hasło', exit_app: 'Wyjdź z aplikacji',
+  logout: 'Wyloguj', expiry_label: 'Koniec subskrypcji', account_label: 'Konto'
+},
+nl: {
+  loading: 'Laden…', verifying: 'Abonnement controleren…', checking: 'Controleren…',
+  accounts_sub: 'Kies een account om in te loggen, of voeg een nieuw account toe',
+  add_account: '+ Account toevoegen', no_accounts: 'Geen opgeslagen accounts — voeg je eerste account toe met de knop hieronder',
+  qr_caption: 'Scan om de app te downloaden', add_account_title: 'Nieuw account toevoegen',
+  edit_account_title: 'Inloggegevens bewerken', acc_name: 'Accountnaam', server: 'Server',
+  username: 'Gebruikersnaam', password: 'Wachtwoord', name_ph: 'bijv. Xtream',
+  show: 'Tonen', hide: 'Verbergen', save_enter: 'Opslaan & inloggen', save: 'Opslaan',
+  fill_all: 'Vul alle velden in',
+  name_lock_error: 'De accountnaam moet precies „Wesal TV” zijn om onze server te openen',
+  net_error: 'Kan de server niet bereiken — controleer je internet en probeer opnieuw',
+  auth_error: 'Onjuiste inloggegevens of verlopen abonnement',
+  net_error_short: 'Kan de server niet bereiken — controleer je internet',
+  del: 'Verwijderen', back: '‹ Terug',
+  home_live: 'Live', home_movies: 'Films', home_series: 'Series', home_sport: 'Sport',
+  search: 'Zoeken', accounts: 'Accounts', settings: 'Instellingen',
+  account_colon: 'Account: ', expires_colon: 'Verloopt: ',
+  lifetime: 'Levenslang abonnement', lifetime_short: 'Levenslang',
+  side_search_in: 'Zoeken in ', side_favs: 'Favorieten', side_history: 'Recent bekeken',
+  side_latest: 'Nieuwste', side_all: 'Alles',
+  no_items: 'Geen items', no_items_here: 'Hier is niets',
+  load_error: 'Kon de lijsten niet laden — controleer de verbinding', retry: 'Opnieuw proberen',
+  type_movie: 'Film', type_series: 'Serie', type_episode: 'Aflevering',
+  episodes: 'Afleveringen', episode_n: 'Aflevering ', no_episodes: 'Geen afleveringen beschikbaar',
+  season: 'Seizoen ', ep_count_suffix: ' afleveringen',
+  eps_loading: 'Afleveringen laden…', eps_error: 'Kon de afleveringen niet laden — controleer de verbinding',
+  search_ph: 'Typ de naam van een kanaal, film of serie…',
+  search_prompt: 'Typ een woord om kanalen, films en series te doorzoeken',
+  search_loading: 'Lijsten laden…', search_partial: 'Er wordt alleen in geladen secties gezocht — open „Alles” om de rest te laden', no_results: 'Geen resultaten',
+  no_saved_yet: 'Nog geen accounts opgeslagen',
+  exit_q: 'Wil je Wesal TV afsluiten?', yes: 'Ja', no: 'Nee', confirm: 'Bevestigen',
+  player_hint: 'Terug om de speler te verlaten',
+  play_error: 'Kon deze inhoud niet afspelen — druk op Terug en probeer opnieuw',
+  audio_only: 'Audiokanaal — geluid zonder beeld',
+  live: 'LIVE', play: 'Afspelen', pause: 'Pauze',
+  volume: 'Volume', brightness: 'Helderheid', speed: 'Snelheid', reset: 'Resetten',
+  resumed_from: 'Hervat vanaf ',
+  set_general: 'Algemeen', set_player: 'Speler', set_playlist: 'Lijsten', set_account: 'Account',
+  language: 'Taal', lang_value: 'Nederlands',
+  sections_visibility: 'Home-secties tonen / verbergen',
+  vis_on: 'Zichtbaar', vis_off: 'Verborgen', on: 'Aan', off: 'Uit',
+  skip_interval: 'Interval vooruit / achteruit', seconds_word: 'seconden',
+  resume_watch: 'Verder kijken', history_enable: 'Kijkgeschiedenis',
+  clear_history: 'Geschiedenis wissen', clear_favs: 'Favorieten wissen', reset_app: 'App resetten',
+  confirm_clear_history: 'De hele kijkgeschiedenis wissen?',
+  confirm_clear_favs: 'Alles uit favorieten verwijderen?',
+  confirm_reset: 'App resetten? Alle opgeslagen accounts en gegevens op dit apparaat worden verwijderd',
+  done: 'Klaar', show_data: 'Gegevens tonen', hide_data: 'Gegevens verbergen', saved_note: 'Opgeslagen',
+  edit_creds: 'Gebruikersnaam & wachtwoord bewerken', exit_app: 'App afsluiten',
+  logout: 'Uitloggen', expiry_label: 'Einde abonnement', account_label: 'Account'
+},
+sv: {
+  loading: 'Laddar…', verifying: 'Kontrollerar prenumerationen…', checking: 'Kontrollerar…',
+  accounts_sub: 'Välj ett konto att logga in med, eller lägg till ett nytt',
+  add_account: '+ Lägg till konto', no_accounts: 'Inga sparade konton — lägg till ditt första konto med knappen nedan',
+  qr_caption: 'Skanna för att ladda ner appen', add_account_title: 'Lägg till nytt konto',
+  edit_account_title: 'Redigera inloggningsuppgifter', acc_name: 'Kontonamn', server: 'Server',
+  username: 'Användarnamn', password: 'Lösenord', name_ph: 't.ex. Xtream',
+  show: 'Visa', hide: 'Dölj', save_enter: 'Spara & logga in', save: 'Spara',
+  fill_all: 'Fyll i alla fält',
+  name_lock_error: 'Kontonamnet måste vara exakt ”Wesal TV” för att öppna vår server',
+  net_error: 'Kunde inte nå servern — kontrollera din anslutning och försök igen',
+  auth_error: 'Fel inloggningsuppgifter eller utgången prenumeration',
+  net_error_short: 'Kunde inte nå servern — kontrollera din anslutning',
+  del: 'Ta bort', back: '‹ Tillbaka',
+  home_live: 'Live', home_movies: 'Filmer', home_series: 'Serier', home_sport: 'Sport',
+  search: 'Sök', accounts: 'Konton', settings: 'Inställningar',
+  account_colon: 'Konto: ', expires_colon: 'Upphör: ',
+  lifetime: 'Livstidsprenumeration', lifetime_short: 'Livstid',
+  side_search_in: 'Sök i ', side_favs: 'Favoriter', side_history: 'Senast tittat',
+  side_latest: 'Senaste', side_all: 'Alla',
+  no_items: 'Inga objekt', no_items_here: 'Ingenting här',
+  load_error: 'Kunde inte ladda listorna — kontrollera anslutningen', retry: 'Försök igen',
+  type_movie: 'Film', type_series: 'Serie', type_episode: 'Avsnitt',
+  episodes: 'Avsnitt', episode_n: 'Avsnitt ', no_episodes: 'Inga avsnitt tillgängliga',
+  season: 'Säsong ', ep_count_suffix: ' avsnitt',
+  eps_loading: 'Laddar avsnitt…', eps_error: 'Kunde inte ladda avsnitten — kontrollera anslutningen',
+  search_ph: 'Skriv namnet på en kanal, film eller serie…',
+  search_prompt: 'Skriv ett ord för att söka bland kanaler, filmer och serier',
+  search_loading: 'Laddar listor…', search_partial: 'Söker bara i laddade avsnitt — öppna ”Alla” för att ladda resten', no_results: 'Inga träffar',
+  no_saved_yet: 'Inga sparade konton ännu',
+  exit_q: 'Vill du avsluta Wesal TV?', yes: 'Ja', no: 'Nej', confirm: 'Bekräfta',
+  player_hint: 'Tillbaka för att lämna spelaren',
+  play_error: 'Kunde inte spela upp det här innehållet — tryck på Tillbaka och försök igen',
+  audio_only: 'Ljudkanal — ljud utan bild',
+  live: 'LIVE', play: 'Spela', pause: 'Paus',
+  volume: 'Volym', brightness: 'Ljusstyrka', speed: 'Hastighet', reset: 'Återställ',
+  resumed_from: 'Återupptog från ',
+  set_general: 'Allmänt', set_player: 'Spelare', set_playlist: 'Listor', set_account: 'Konto',
+  language: 'Språk', lang_value: 'Svenska',
+  sections_visibility: 'Visa / dölj sektioner på startskärmen',
+  vis_on: 'Visas', vis_off: 'Dold', on: 'På', off: 'Av',
+  skip_interval: 'Hoppintervall framåt / bakåt', seconds_word: 'sekunder',
+  resume_watch: 'Fortsätt titta', history_enable: 'Tittarhistorik',
+  clear_history: 'Rensa historik', clear_favs: 'Rensa favoriter', reset_app: 'Återställ appen',
+  confirm_clear_history: 'Rensa hela tittarhistoriken?',
+  confirm_clear_favs: 'Ta bort allt från favoriter?',
+  confirm_reset: 'Återställ appen? Alla sparade konton och data på den här enheten raderas',
+  done: 'Klart', show_data: 'Visa uppgifter', hide_data: 'Dölj uppgifter', saved_note: 'Sparat',
+  edit_creds: 'Redigera användarnamn & lösenord', exit_app: 'Avsluta appen',
+  logout: 'Logga ut', expiry_label: 'Prenumerationens slut', account_label: 'Konto'
+}
+,
+uk: {
+  loading: 'Завантаження…', verifying: 'Перевірка підписки…', checking: 'Перевірка…',
+  accounts_sub: 'Виберіть обліковий запис для входу або додайте новий',
+  add_account: '+ Додати запис', no_accounts: 'Немає збережених записів — додайте перший за допомогою кнопки нижче',
+  qr_caption: 'Відскануйте, щоб завантажити застосунок', add_account_title: 'Додати обліковий запис',
+  edit_account_title: 'Змінити дані входу', acc_name: 'Назва запису', server: 'Сервер',
+  username: 'Ім’я користувача', password: 'Пароль', name_ph: 'Напр.: Xtream',
+  show: 'Показати', hide: 'Приховати', save_enter: 'Зберегти й увійти', save: 'Зберегти',
+  fill_all: 'Заповніть усі поля',
+  name_lock_error: 'Назва запису має бути точно «Wesal TV», щоб відкрити наш сервер',
+  net_error: 'Не вдалося зв’язатися із сервером — перевірте інтернет і спробуйте ще раз',
+  auth_error: 'Невірні дані входу або підписка завершилася',
+  net_error_short: 'Не вдалося зв’язатися із сервером — перевірте інтернет',
+  del: 'Видалити', back: '‹ Назад',
+  home_live: 'ТБ наживо', home_movies: 'Фільми', home_series: 'Серіали', home_sport: 'Спорт',
+  search: 'Пошук', accounts: 'Записи', settings: 'Налаштування',
+  account_colon: 'Запис: ', expires_colon: 'Завершується: ',
+  lifetime: 'Довічна підписка', lifetime_short: 'Довічно',
+  side_search_in: 'Пошук у ', side_favs: 'Обране', side_history: 'Нещодавно переглянуте',
+  side_latest: 'Найновіше', side_all: 'Усе',
+  no_items: 'Немає елементів', no_items_here: 'Тут порожньо',
+  load_error: 'Не вдалося завантажити списки — перевірте з’єднання', retry: 'Повторити',
+  type_movie: 'Фільм', type_series: 'Серіал', type_episode: 'Серія',
+  episodes: 'Серії', episode_n: 'Серія ', no_episodes: 'Немає доступних серій',
+  season: 'Сезон ', ep_count_suffix: ' серій',
+  eps_loading: 'Завантаження серій…', eps_error: 'Не вдалося завантажити серії — перевірте з’єднання',
+  search_ph: 'Введіть назву каналу, фільму або серіалу…',
+  search_prompt: 'Введіть слово для пошуку каналів, фільмів і серіалів',
+  search_loading: 'Завантаження списків…', search_partial: 'Пошук лише в завантажених розділах — відкрийте «Усе», щоб завантажити решту', no_results: 'Немає збігів',
+  no_saved_yet: 'Ще немає збережених записів',
+  exit_q: 'Вийти з Wesal TV?', yes: 'Так', no: 'Ні', confirm: 'Підтвердити',
+  player_hint: 'Назад — вийти з плеєра',
+  play_error: 'Не вдалося відтворити цей вміст — натисніть «Назад» і спробуйте ще раз',
+  audio_only: 'Аудіоканал — звук без зображення',
+  live: 'НАЖИВО', play: 'Грати', pause: 'Пауза',
+  volume: 'Гучність', brightness: 'Яскравість', speed: 'Швидкість', reset: 'Скинути',
+  resumed_from: 'Продовжено з ',
+  set_general: 'Загальні', set_player: 'Плеєр', set_playlist: 'Списки', set_account: 'Запис',
+  language: 'Мова', lang_value: 'Українська',
+  sections_visibility: 'Показати / приховати розділи головного екрана',
+  vis_on: 'Показано', vis_off: 'Приховано', on: 'Увімк.', off: 'Вимк.',
+  skip_interval: 'Інтервал перемотування', seconds_word: 'секунд',
+  resume_watch: 'Продовжити перегляд', history_enable: 'Історія перегляду',
+  clear_history: 'Очистити історію', clear_favs: 'Очистити обране', reset_app: 'Скинути застосунок',
+  confirm_clear_history: 'Очистити всю історію перегляду?',
+  confirm_clear_favs: 'Видалити все з обраного?',
+  confirm_reset: 'Скинути застосунок? Усі збережені записи й дані на цьому пристрої буде видалено',
+  done: 'Готово', show_data: 'Показати дані', hide_data: 'Приховати дані', saved_note: 'Збережено',
+  edit_creds: 'Змінити ім’я користувача й пароль', exit_app: 'Вийти із застосунку',
+  logout: 'Вийти', expiry_label: 'Кінець підписки', account_label: 'Запис'
+},
+el: {
+  loading: 'Φόρτωση…', verifying: 'Επαλήθευση συνδρομής…', checking: 'Έλεγχος…',
+  accounts_sub: 'Επιλέξτε έναν λογαριασμό για σύνδεση ή προσθέστε νέο',
+  add_account: '+ Προσθήκη λογαριασμού', no_accounts: 'Δεν υπάρχουν αποθηκευμένοι λογαριασμοί — προσθέστε τον πρώτο σας από το κουμπί παρακάτω',
+  qr_caption: 'Σαρώστε για λήψη της εφαρμογής', add_account_title: 'Προσθήκη νέου λογαριασμού',
+  edit_account_title: 'Επεξεργασία στοιχείων σύνδεσης', acc_name: 'Όνομα λογαριασμού', server: 'Διακομιστής',
+  username: 'Όνομα χρήστη', password: 'Κωδικός', name_ph: 'π.χ. Xtream',
+  show: 'Εμφάνιση', hide: 'Απόκρυψη', save_enter: 'Αποθήκευση & σύνδεση', save: 'Αποθήκευση',
+  fill_all: 'Συμπληρώστε όλα τα πεδία',
+  name_lock_error: 'Το όνομα λογαριασμού πρέπει να είναι ακριβώς «Wesal TV» για να ανοίξει ο διακομιστής μας',
+  net_error: 'Δεν ήταν δυνατή η επικοινωνία με τον διακομιστή — ελέγξτε το διαδίκτυο και δοκιμάστε ξανά',
+  auth_error: 'Λάθος στοιχεία σύνδεσης ή ληγμένη συνδρομή',
+  net_error_short: 'Δεν ήταν δυνατή η επικοινωνία με τον διακομιστή — ελέγξτε το διαδίκτυο',
+  del: 'Διαγραφή', back: '‹ Πίσω',
+  home_live: 'Ζωντανά', home_movies: 'Ταινίες', home_series: 'Σειρές', home_sport: 'Αθλητικά',
+  search: 'Αναζήτηση', accounts: 'Λογαριασμοί', settings: 'Ρυθμίσεις',
+  account_colon: 'Λογαριασμός: ', expires_colon: 'Λήγει: ',
+  lifetime: 'Συνδρομή εφ’ όρου ζωής', lifetime_short: 'Εφ’ όρου ζωής',
+  side_search_in: 'Αναζήτηση σε ', side_favs: 'Αγαπημένα', side_history: 'Πρόσφατα',
+  side_latest: 'Νεότερα', side_all: 'Όλα',
+  no_items: 'Δεν υπάρχουν στοιχεία', no_items_here: 'Δεν υπάρχει τίποτα εδώ',
+  load_error: 'Δεν ήταν δυνατή η φόρτωση των λιστών — ελέγξτε τη σύνδεση', retry: 'Δοκιμή ξανά',
+  type_movie: 'Ταινία', type_series: 'Σειρά', type_episode: 'Επεισόδιο',
+  episodes: 'Επεισόδια', episode_n: 'Επεισόδιο ', no_episodes: 'Δεν υπάρχουν διαθέσιμα επεισόδια',
+  season: 'Σεζόν ', ep_count_suffix: ' επεισόδια',
+  eps_loading: 'Φόρτωση επεισοδίων…', eps_error: 'Δεν ήταν δυνατή η φόρτωση επεισοδίων — ελέγξτε τη σύνδεση',
+  search_ph: 'Πληκτρολογήστε όνομα καναλιού, ταινίας ή σειράς…',
+  search_prompt: 'Πληκτρολογήστε μια λέξη για αναζήτηση σε κανάλια, ταινίες και σειρές',
+  search_loading: 'Φόρτωση λιστών…', search_partial: 'Η αναζήτηση καλύπτει μόνο τις φορτωμένες ενότητες — ανοίξτε «Όλα» για να φορτώσετε τις υπόλοιπες', no_results: 'Δεν υπάρχουν αποτελέσματα',
+  no_saved_yet: 'Δεν υπάρχουν ακόμη αποθηκευμένοι λογαριασμοί',
+  exit_q: 'Θέλετε να βγείτε από το Wesal TV;', yes: 'Ναι', no: 'Όχι', confirm: 'Επιβεβαίωση',
+  player_hint: 'Πίσω για έξοδο από το πρόγραμμα αναπαραγωγής',
+  play_error: 'Δεν ήταν δυνατή η αναπαραγωγή αυτού του περιεχομένου — πατήστε Πίσω και δοκιμάστε ξανά',
+  audio_only: 'Κανάλι ήχου — ήχος χωρίς εικόνα',
+  live: 'ΖΩΝΤΑΝΑ', play: 'Αναπαραγωγή', pause: 'Παύση',
+  volume: 'Ένταση', brightness: 'Φωτεινότητα', speed: 'Ταχύτητα', reset: 'Επαναφορά',
+  resumed_from: 'Συνέχεια από ',
+  set_general: 'Γενικά', set_player: 'Αναπαραγωγή', set_playlist: 'Λίστες', set_account: 'Λογαριασμός',
+  language: 'Γλώσσα', lang_value: 'Ελληνικά',
+  sections_visibility: 'Εμφάνιση / απόκρυψη ενοτήτων αρχικής',
+  vis_on: 'Εμφανής', vis_off: 'Κρυφή', on: 'Ενεργό', off: 'Ανενεργό',
+  skip_interval: 'Διάστημα παράλειψης', seconds_word: 'δευτερόλεπτα',
+  resume_watch: 'Συνέχιση αναπαραγωγής', history_enable: 'Ιστορικό παρακολούθησης',
+  clear_history: 'Εκκαθάριση ιστορικού', clear_favs: 'Εκκαθάριση αγαπημένων', reset_app: 'Επαναφορά εφαρμογής',
+  confirm_clear_history: 'Εκκαθάριση όλου του ιστορικού παρακολούθησης;',
+  confirm_clear_favs: 'Αφαίρεση όλων από τα αγαπημένα;',
+  confirm_reset: 'Επαναφορά εφαρμογής; Όλοι οι αποθηκευμένοι λογαριασμοί και τα δεδομένα σε αυτή τη συσκευή θα διαγραφούν',
+  done: 'Έγινε', show_data: 'Εμφάνιση στοιχείων', hide_data: 'Απόκρυψη στοιχείων', saved_note: 'Αποθηκεύτηκε',
+  edit_creds: 'Επεξεργασία ονόματος χρήστη & κωδικού', exit_app: 'Έξοδος από την εφαρμογή',
+  logout: 'Αποσύνδεση', expiry_label: 'Λήξη συνδρομής', account_label: 'Λογαριασμός'
+},
+ro: {
+  loading: 'Se încarcă…', verifying: 'Se verifică abonamentul…', checking: 'Se verifică…',
+  accounts_sub: 'Alegeți un cont pentru autentificare sau adăugați unul nou',
+  add_account: '+ Adaugă cont', no_accounts: 'Niciun cont salvat — adăugați primul cont cu butonul de mai jos',
+  qr_caption: 'Scanați pentru a descărca aplicația', add_account_title: 'Adaugă un cont nou',
+  edit_account_title: 'Editați datele de autentificare', acc_name: 'Numele contului', server: 'Server',
+  username: 'Nume de utilizator', password: 'Parolă', name_ph: 'Ex.: Xtream',
+  show: 'Arată', hide: 'Ascunde', save_enter: 'Salvează & autentifică-te', save: 'Salvează',
+  fill_all: 'Completați toate câmpurile',
+  name_lock_error: 'Numele contului trebuie să fie exact „Wesal TV” pentru a deschide serverul nostru',
+  net_error: 'Serverul nu poate fi contactat — verificați internetul și încercați din nou',
+  auth_error: 'Date de autentificare greșite sau abonament expirat',
+  net_error_short: 'Serverul nu poate fi contactat — verificați internetul',
+  del: 'Șterge', back: '‹ Înapoi',
+  home_live: 'Live', home_movies: 'Filme', home_series: 'Seriale', home_sport: 'Sport',
+  search: 'Căutare', accounts: 'Conturi', settings: 'Setări',
+  account_colon: 'Cont: ', expires_colon: 'Expiră: ',
+  lifetime: 'Abonament pe viață', lifetime_short: 'Pe viață',
+  side_search_in: 'Caută în ', side_favs: 'Favorite', side_history: 'Vizionate recent',
+  side_latest: 'Cele mai noi', side_all: 'Toate',
+  no_items: 'Niciun element', no_items_here: 'Nimic aici',
+  load_error: 'Listele nu au putut fi încărcate — verificați conexiunea', retry: 'Încercați din nou',
+  type_movie: 'Film', type_series: 'Serial', type_episode: 'Episod',
+  episodes: 'Episoade', episode_n: 'Episodul ', no_episodes: 'Niciun episod disponibil',
+  season: 'Sezonul ', ep_count_suffix: ' episoade',
+  eps_loading: 'Se încarcă episoadele…', eps_error: 'Episoadele nu au putut fi încărcate — verificați conexiunea',
+  search_ph: 'Scrieți numele unui canal, film sau serial…',
+  search_prompt: 'Scrieți un cuvânt pentru a căuta în canale, filme și seriale',
+  search_loading: 'Se încarcă listele…', search_partial: 'Căutarea acoperă doar secțiunile încărcate — deschideți „Toate” pentru restul', no_results: 'Niciun rezultat',
+  no_saved_yet: 'Niciun cont salvat încă',
+  exit_q: 'Doriți să ieșiți din Wesal TV?', yes: 'Da', no: 'Nu', confirm: 'Confirmă',
+  player_hint: 'Înapoi pentru a ieși din player',
+  play_error: 'Acest conținut nu a putut fi redat — apăsați Înapoi și încercați din nou',
+  audio_only: 'Canal audio — sunet fără imagine',
+  live: 'LIVE', play: 'Redă', pause: 'Pauză',
+  volume: 'Volum', brightness: 'Luminozitate', speed: 'Viteză', reset: 'Resetează',
+  resumed_from: 'Reluat de la ',
+  set_general: 'General', set_player: 'Player', set_playlist: 'Liste', set_account: 'Cont',
+  language: 'Limbă', lang_value: 'Română',
+  sections_visibility: 'Arată / ascunde secțiunile de acasă',
+  vis_on: 'Vizibilă', vis_off: 'Ascunsă', on: 'Pornit', off: 'Oprit',
+  skip_interval: 'Interval de salt înainte / înapoi', seconds_word: 'secunde',
+  resume_watch: 'Continuă vizionarea', history_enable: 'Istoric vizionări',
+  clear_history: 'Șterge istoricul', clear_favs: 'Șterge favoritele', reset_app: 'Resetează aplicația',
+  confirm_clear_history: 'Ștergeți tot istoricul de vizionare?',
+  confirm_clear_favs: 'Eliminați totul din favorite?',
+  confirm_reset: 'Resetați aplicația? Toate conturile și datele salvate pe acest dispozitiv vor fi șterse',
+  done: 'Gata', show_data: 'Arată detaliile', hide_data: 'Ascunde detaliile', saved_note: 'Salvat',
+  edit_creds: 'Editați utilizatorul și parola', exit_app: 'Ieși din aplicație',
+  logout: 'Deconectare', expiry_label: 'Sfârșitul abonamentului', account_label: 'Cont'
+},
+hu: {
+  loading: 'Betöltés…', verifying: 'Előfizetés ellenőrzése…', checking: 'Ellenőrzés…',
+  accounts_sub: 'Válasszon fiókot a bejelentkezéshez, vagy adjon hozzá újat',
+  add_account: '+ Fiók hozzáadása', no_accounts: 'Nincsenek mentett fiókok — adja hozzá az elsőt az alábbi gombbal',
+  qr_caption: 'Olvassa be az alkalmazás letöltéséhez', add_account_title: 'Új fiók hozzáadása',
+  edit_account_title: 'Bejelentkezési adatok szerkesztése', acc_name: 'Fiók neve', server: 'Szerver',
+  username: 'Felhasználónév', password: 'Jelszó', name_ph: 'Pl.: Xtream',
+  show: 'Mutat', hide: 'Elrejt', save_enter: 'Mentés & bejelentkezés', save: 'Mentés',
+  fill_all: 'Töltse ki az összes mezőt',
+  name_lock_error: 'A fiók nevének pontosan „Wesal TV”-nek kell lennie a szerverünk megnyitásához',
+  net_error: 'A szerver nem érhető el — ellenőrizze az internetet, és próbálja újra',
+  auth_error: 'Hibás bejelentkezési adatok vagy lejárt előfizetés',
+  net_error_short: 'A szerver nem érhető el — ellenőrizze az internetet',
+  del: 'Törlés', back: '‹ Vissza',
+  home_live: 'Élő', home_movies: 'Filmek', home_series: 'Sorozatok', home_sport: 'Sport',
+  search: 'Keresés', accounts: 'Fiókok', settings: 'Beállítások',
+  account_colon: 'Fiók: ', expires_colon: 'Lejár: ',
+  lifetime: 'Élethosszig tartó előfizetés', lifetime_short: 'Élethosszig',
+  side_search_in: 'Keresés itt: ', side_favs: 'Kedvencek', side_history: 'Nemrég nézett',
+  side_latest: 'Legújabb', side_all: 'Összes',
+  no_items: 'Nincsenek elemek', no_items_here: 'Itt nincs semmi',
+  load_error: 'A listák nem tölthetők be — ellenőrizze a kapcsolatot', retry: 'Újra',
+  type_movie: 'Film', type_series: 'Sorozat', type_episode: 'Epizód',
+  episodes: 'Epizódok', episode_n: 'Epizód ', no_episodes: 'Nincsenek elérhető epizódok',
+  season: 'Évad ', ep_count_suffix: ' epizód',
+  eps_loading: 'Epizódok betöltése…', eps_error: 'Az epizódok nem tölthetők be — ellenőrizze a kapcsolatot',
+  search_ph: 'Írja be egy csatorna, film vagy sorozat nevét…',
+  search_prompt: 'Írjon be egy szót a csatornák, filmek és sorozatok kereséséhez',
+  search_loading: 'Listák betöltése…', search_partial: 'A keresés csak a betöltött részekre terjed ki — a többihez nyissa meg az „Összes” részt', no_results: 'Nincs találat',
+  no_saved_yet: 'Még nincsenek mentett fiókok',
+  exit_q: 'Ki szeretne lépni a Wesal TV-ből?', yes: 'Igen', no: 'Nem', confirm: 'Megerősítés',
+  player_hint: 'Vissza a lejátszóból való kilépéshez',
+  play_error: 'Ez a tartalom nem játszható le — nyomja meg a Vissza gombot, és próbálja újra',
+  audio_only: 'Hangcsatorna — hang kép nélkül',
+  live: 'ÉLŐ', play: 'Lejátszás', pause: 'Szünet',
+  volume: 'Hangerő', brightness: 'Fényerő', speed: 'Sebesség', reset: 'Visszaállítás',
+  resumed_from: 'Folytatva innen: ',
+  set_general: 'Általános', set_player: 'Lejátszó', set_playlist: 'Listák', set_account: 'Fiók',
+  language: 'Nyelv', lang_value: 'Magyar',
+  sections_visibility: 'Kezdőrészek mutatása / elrejtése',
+  vis_on: 'Látható', vis_off: 'Rejtett', on: 'Be', off: 'Ki',
+  skip_interval: 'Ugrási időköz előre / hátra', seconds_word: 'másodperc',
+  resume_watch: 'Nézás folytatása', history_enable: 'Nézési előzmények',
+  clear_history: 'Előzmények törlése', clear_favs: 'Kedvencek törlése', reset_app: 'Alkalmazás visszaállítása',
+  confirm_clear_history: 'Törli az összes nézesi előzményt?',
+  confirm_clear_favs: 'Eltávolít mindent a kedvencekből?',
+  confirm_reset: 'Visszaállítja az alkalmazást? Az eszközön mentett összes fiók és adat törlődik',
+  done: 'Kész', show_data: 'Adatok mutatása', hide_data: 'Adatok elrejtése', saved_note: 'Mentve',
+  edit_creds: 'Felhasználónév és jelszó szerkesztése', exit_app: 'Kilépés az alkalmazásból',
+  logout: 'Kijelentkezés', expiry_label: 'Előfizetés vége', account_label: 'Fiók'
+},
+cs: {
+  loading: 'Načítání…', verifying: 'Ověřování předplatného…', checking: 'Kontrola…',
+  accounts_sub: 'Vyberte účet k přihlášení, nebo přidejte nový',
+  add_account: '+ Přidat účet', no_accounts: 'Žádné uložené účty — přidejte první účet tlačítkem níže',
+  qr_caption: 'Naskenujte pro stažení aplikace', add_account_title: 'Přidat nový účet',
+  edit_account_title: 'Upravit přihlašovací údaje', acc_name: 'Název účtu', server: 'Server',
+  username: 'Uživatelské jméno', password: 'Heslo', name_ph: 'např. Xtream',
+  show: 'Zobrazit', hide: 'Skrýt', save_enter: 'Uložit a přihlásit se', save: 'Uložit',
+  fill_all: 'Vyplňte všechna pole',
+  name_lock_error: 'Název účtu musí být přesně „Wesal TV”, aby se otevřel náš server',
+  net_error: 'Server se nepodařilo kontaktovat — zkontrolujte internet a zkuste to znovu',
+  auth_error: 'Nesprávné přihlašovací údaje nebo vypršelé předplatné',
+  net_error_short: 'Server se nepodařilo kontaktovat — zkontrolujte internet',
+  del: 'Smazat', back: '‹ Zpět',
+  home_live: 'Živě', home_movies: 'Filmy', home_series: 'Seriály', home_sport: 'Sport',
+  search: 'Hledat', accounts: 'Účty', settings: 'Nastavení',
+  account_colon: 'Účet: ', expires_colon: 'Vyprší: ',
+  lifetime: 'Doživotní předplatné', lifetime_short: 'Doživotní',
+  side_search_in: 'Hledat v ', side_favs: 'Oblíbené', side_history: 'Nedávno sledované',
+  side_latest: 'Nejnovější', side_all: 'Vše',
+  no_items: 'Žádné položky', no_items_here: 'Tady nic není',
+  load_error: 'Seznamy se nepodařilo načíst — zkontrolujte připojení', retry: 'Zkusit znovu',
+  type_movie: 'Film', type_series: 'Seriál', type_episode: 'Epizoda',
+  episodes: 'Epizody', episode_n: 'Epizoda ', no_episodes: 'Žádné dostupné epizody',
+  season: 'Série ', ep_count_suffix: ' epizod',
+  eps_loading: 'Načítání epizod…', eps_error: 'Epizody se nepodařilo načíst — zkontrolujte připojení',
+  search_ph: 'Zadejte název kanálu, filmu nebo seriálu…',
+  search_prompt: 'Zadejte slovo pro hledání v kanálech, filmech a seriálech',
+  search_loading: 'Načítání seznamů…', search_partial: 'Hledá se jen v načtených částech — otevřete „Vše” pro načtení zbytku', no_results: 'Žádné výsledky',
+  no_saved_yet: 'Zatím žádné uložené účty',
+  exit_q: 'Chcete ukončit Wesal TV?', yes: 'Ano', no: 'Ne', confirm: 'Potvrdit',
+  player_hint: 'Zpět pro ukončení přehrávače',
+  play_error: 'Tento obsah se nepodařilo přehrát — stiskněte Zpět a zkuste to znovu',
+  audio_only: 'Zvukový kanál — zvuk bez obrazu',
+  live: 'ŽIVĚ', play: 'Přehrát', pause: 'Pauza',
+  volume: 'Hlasitost', brightness: 'Jas', speed: 'Rychlost', reset: 'Resetovat',
+  resumed_from: 'Pokračuje od ',
+  set_general: 'Obecné', set_player: 'Přehrávač', set_playlist: 'Seznamy', set_account: 'Účet',
+  language: 'Jazyk', lang_value: 'Čeština',
+  sections_visibility: 'Zobrazit / skrýt části domovské obrazovky',
+  vis_on: 'Zobrazená', vis_off: 'Skrytá', on: 'Zapnuto', off: 'Vypnuto',
+  skip_interval: 'Interval přeskakování', seconds_word: 'sekund',
+  resume_watch: 'Pokračovat v přehrávání', history_enable: 'Historie sledování',
+  clear_history: 'Vymazat historii', clear_favs: 'Vymazat oblíbené', reset_app: 'Resetovat aplikaci',
+  confirm_clear_history: 'Vymazat celou historii sledování?',
+  confirm_clear_favs: 'Odebrat vše z oblíbených?',
+  confirm_reset: 'Resetovat aplikaci? Všechny uložené účty a data v tomto zařízení budou smazány',
+  done: 'Hotovo', show_data: 'Zobrazit údaje', hide_data: 'Skrýt údaje', saved_note: 'Uloženo',
+  edit_creds: 'Upravit jméno a heslo', exit_app: 'Ukončit aplikaci',
+  logout: 'Odhlásit se', expiry_label: 'Konec předplatného', account_label: 'Účet'
+}
+,
+da: {
+  loading: 'Indlæser…', verifying: 'Kontrollerer abonnement…', checking: 'Kontrollerer…',
+  accounts_sub: 'Vælg en konto for at logge ind, eller tilføj en ny',
+  add_account: '+ Tilføj konto', no_accounts: 'Ingen gemte konti — tilføj din første konto med knappen nedenfor',
+  qr_caption: 'Scan for at downloade appen', add_account_title: 'Tilføj ny konto',
+  edit_account_title: 'Rediger loginoplysninger', acc_name: 'Kontonavn', server: 'Server',
+  username: 'Brugernavn', password: 'Adgangskode', name_ph: 'f.eks. Xtream',
+  show: 'Vis', hide: 'Skjul', save_enter: 'Gem & log ind', save: 'Gem',
+  fill_all: 'Udfyld alle felter',
+  name_lock_error: 'Kontonavnet skal være præcis „Wesal TV” for at åbne vores server',
+  net_error: 'Kunne ikke kontakte serveren — tjek din internetforbindelse og prøv igen',
+  auth_error: 'Forkerte loginoplysninger eller udløbet abonnement',
+  net_error_short: 'Kunne ikke kontakte serveren — tjek din internetforbindelse',
+  del: 'Slet', back: '‹ Tilbage',
+  home_live: 'Live', home_movies: 'Film', home_series: 'Serier', home_sport: 'Sport',
+  search: 'Søg', accounts: 'Konti', settings: 'Indstillinger',
+  account_colon: 'Konto: ', expires_colon: 'Udløber: ',
+  lifetime: 'Livstidsabonnement', lifetime_short: 'Livstid',
+  side_search_in: 'Søg i ', side_favs: 'Favoritter', side_history: 'Senest set',
+  side_latest: 'Nyeste', side_all: 'Alle',
+  no_items: 'Ingen elementer', no_items_here: 'Intet her',
+  load_error: 'Kunne ikke indlæse listerne — tjek forbindelsen', retry: 'Prøv igen',
+  type_movie: 'Film', type_series: 'Serie', type_episode: 'Afsnit',
+  episodes: 'Afsnit', episode_n: 'Afsnit ', no_episodes: 'Ingen tilgængelige afsnit',
+  season: 'Sæson ', ep_count_suffix: ' afsnit',
+  eps_loading: 'Indlæser afsnit…', eps_error: 'Kunne ikke indlæse afsnittene — tjek forbindelsen',
+  search_ph: 'Skriv navnet på en kanal, film eller serie…',
+  search_prompt: 'Skriv et ord for at søge i kanaler, film og serier',
+  search_loading: 'Indlæser lister…', search_partial: 'Der søges kun i de indlæste afsnit — åbn „Alle” for at indlæse resten', no_results: 'Ingen resultater',
+  no_saved_yet: 'Ingen gemte konti endnu',
+  exit_q: 'Vil du afslutte Wesal TV?', yes: 'Ja', no: 'Nej', confirm: 'Bekræft',
+  player_hint: 'Tilbage for at forlade afspilleren',
+  play_error: 'Kunne ikke afspille dette indhold — tryk på Tilbage og prøv igen',
+  audio_only: 'Lydkanal — lyd uden billede',
+  live: 'LIVE', play: 'Afspil', pause: 'Pause',
+  volume: 'Lydstyrke', brightness: 'Lysstyrke', speed: 'Hastighed', reset: 'Nulstil',
+  resumed_from: 'Genoptaget fra ',
+  set_general: 'Generelt', set_player: 'Afspiller', set_playlist: 'Lister', set_account: 'Konto',
+  language: 'Sprog', lang_value: 'Dansk',
+  sections_visibility: 'Vis / skjul sektioner på startskærmen',
+  vis_on: 'Vist', vis_off: 'Skjult', on: 'Til', off: 'Fra',
+  skip_interval: 'Springinterval frem / tilbage', seconds_word: 'sekunder',
+  resume_watch: 'Fortsæt afspilning', history_enable: 'Afspilningshistorik',
+  clear_history: 'Ryd historik', clear_favs: 'Ryd favoritter', reset_app: 'Nulstil appen',
+  confirm_clear_history: 'Ryd hele afspilningshistorikken?',
+  confirm_clear_favs: 'Fjern alt fra favoritter?',
+  confirm_reset: 'Nulstil appen? Alle gemte konti og data på denne enhed slettes',
+  done: 'Færdig', show_data: 'Vis oplysninger', hide_data: 'Skjul oplysninger', saved_note: 'Gemt',
+  edit_creds: 'Rediger brugernavn & adgangskode', exit_app: 'Afslut appen',
+  logout: 'Log ud', expiry_label: 'Abonnementets slutning', account_label: 'Konto'
+},
+fi: {
+  loading: 'Ladataan…', verifying: 'Tarkistetaan tilausta…', checking: 'Tarkistetaan…',
+  accounts_sub: 'Valitse tili kirjautuaksesi tai lisää uusi',
+  add_account: '+ Lisää tili', no_accounts: 'Ei tallennettuja tilejä — lisää ensimmäinen tilisi alla olevalla painikkeella',
+  qr_caption: 'Skannaa ladataksesi sovelluksen', add_account_title: 'Lisää uusi tili',
+  edit_account_title: 'Muokkaa kirjautumistietoja', acc_name: 'Tilin nimi', server: 'Palvelin',
+  username: 'Käyttäjänimi', password: 'Salasana', name_ph: 'esim. Xtream',
+  show: 'Näytä', hide: 'Piilota', save_enter: 'Tallenna & kirjaudu', save: 'Tallenna',
+  fill_all: 'Täytä kaikki kentät',
+  name_lock_error: 'Tilin nimen on oltava täsmälleen ”Wesal TV”, jotta palvelimemme avautuu',
+  net_error: 'Palvelimeen ei saatu yhteyttä — tarkista internet ja yritä uudelleen',
+  auth_error: 'Väärät kirjautumistiedot tai tilaus on päättynyt',
+  net_error_short: 'Palvelimeen ei saatu yhteyttä — tarkista internet',
+  del: 'Poista', back: '‹ Takaisin',
+  home_live: 'Live', home_movies: 'Elokuvat', home_series: 'Sarjat', home_sport: 'Urheilu',
+  search: 'Haku', accounts: 'Tilit', settings: 'Asetukset',
+  account_colon: 'Tili: ', expires_colon: 'Päättyy: ',
+  lifetime: 'Elinikäinen tilaus', lifetime_short: 'Elinikäinen',
+  side_search_in: 'Hae täältä: ', side_favs: 'Suosikit', side_history: 'Viimeksi katsotut',
+  side_latest: 'Uusimmat', side_all: 'Kaikki',
+  no_items: 'Ei kohteita', no_items_here: 'Täällä ei ole mitään',
+  load_error: 'Listoja ei voitu ladata — tarkista yhteys', retry: 'Yritä uudelleen',
+  type_movie: 'Elokuva', type_series: 'Sarja', type_episode: 'Jakso',
+  episodes: 'Jaksot', episode_n: 'Jakso ', no_episodes: 'Ei saatavilla olevia jaksoja',
+  season: 'Kausi ', ep_count_suffix: ' jaksoa',
+  eps_loading: 'Ladataan jaksoja…', eps_error: 'Jaksoja ei voitu ladata — tarkista yhteys',
+  search_ph: 'Kirjoita kanavan, elokuvan tai sarjan nimi…',
+  search_prompt: 'Kirjoita sana hakeaksesi kanavista, elokuvista ja sarjoista',
+  search_loading: 'Ladataan listoja…', search_partial: 'Haku kattaa vain ladatut osiot — avaa ”Kaikki” ladataksesi loput', no_results: 'Ei tuloksia',
+  no_saved_yet: 'Ei vielä tallennettuja tilejä',
+  exit_q: 'Haluatko poistua Wesal TV:stä?', yes: 'Kyllä', no: 'Ei', confirm: 'Vahvista',
+  player_hint: 'Takaisin poistuu soittimesta',
+  play_error: 'Tätä sisältöä ei voitu toistaa — paina Takaisin ja yritä uudelleen',
+  audio_only: 'Äänikanava — ääni ilman kuvaa',
+  live: 'LIVE', play: 'Toista', pause: 'Tauko',
+  volume: 'Äänenvoimakkuus', brightness: 'Kirkkaus', speed: 'Nopeus', reset: 'Nollaa',
+  resumed_from: 'Jatkettiin kohdasta ',
+  set_general: 'Yleiset', set_player: 'Soitin', set_playlist: 'Listat', set_account: 'Tili',
+  language: 'Kieli', lang_value: 'Suomi',
+  sections_visibility: 'Näytä / piilota aloituksen osiot',
+  vis_on: 'Näkyvissä', vis_off: 'Piilotettu', on: 'Päällä', off: 'Pois',
+  skip_interval: 'Ohitusväli eteen / taakse', seconds_word: 'sekuntia',
+  resume_watch: 'Jatka toistoa', history_enable: 'Katseluhistoria',
+  clear_history: 'Tyhjennä historia', clear_favs: 'Tyhjennä suosikit', reset_app: 'Nollaa sovellus',
+  confirm_clear_history: 'Tyhjennetäänkö koko katseluhistoria?',
+  confirm_clear_favs: 'Poistetaanko kaikki suosikeista?',
+  confirm_reset: 'Nollataanko sovellus? Kaikki tälle laitteelle tallennetut tilit ja tiedot poistetaan',
+  done: 'Valmis', show_data: 'Näytä tiedot', hide_data: 'Piilota tiedot', saved_note: 'Tallennettu',
+  edit_creds: 'Muokkaa käyttäjänimeä & salasanaa', exit_app: 'Poistu sovelluksesta',
+  logout: 'Kirjaudu ulos', expiry_label: 'Tilauksen päättyminen', account_label: 'Tili'
+},
+he: {
+  loading: 'טוען…', verifying: 'מאמת את המנוי…', checking: 'בודק…',
+  accounts_sub: 'בחרו חשבון להתחברות, או הוסיפו חשבון חדש',
+  add_account: '+ הוספת חשבון', no_accounts: 'אין חשבונות שמורים — הוסיפו את החשבון הראשון מהכפתור למטה',
+  qr_caption: 'סרקו כדי להוריד את האפליקציה', add_account_title: 'הוספת חשבון חדש',
+  edit_account_title: 'עריכת פרטי ההתחברות', acc_name: 'שם החשבון', server: 'שרת',
+  username: 'שם משתמש', password: 'סיסמה', name_ph: 'לדוגמה: Xtream',
+  show: 'הצגה', hide: 'הסתרה', save_enter: 'שמירה והתחברות', save: 'שמירה',
+  fill_all: 'מלאו את כל השדות',
+  name_lock_error: 'שם החשבון חייב להיות בדיוק «Wesal TV» כדי לפתוח את השרת שלנו',
+  net_error: 'לא ניתן ליצור קשר עם השרת — בדקו את האינטרנט ונסו שוב',
+  auth_error: 'פרטי התחברות שגויים או שהמנוי פג',
+  net_error_short: 'לא ניתן ליצור קשר עם השרת — בדקו את האינטרנט',
+  del: 'מחיקה', back: '‹ חזרה',
+  home_live: 'שידור חי', home_movies: 'סרטים', home_series: 'סדרות', home_sport: 'ספורט',
+  search: 'חיפוש', accounts: 'חשבונות', settings: 'הגדרות',
+  account_colon: 'חשבון: ', expires_colon: 'מסתיים: ',
+  lifetime: 'מנוי לכל החיים', lifetime_short: 'לכל החיים',
+  side_search_in: 'חיפוש ב', side_favs: 'מועדפים', side_history: 'נצפה לאחרונה',
+  side_latest: 'החדשים ביותר', side_all: 'הכול',
+  no_items: 'אין פריטים', no_items_here: 'אין כאן כלום',
+  load_error: 'לא ניתן לטעון את הרשימות — בדקו את החיבור', retry: 'נסו שוב',
+  type_movie: 'סרט', type_series: 'סדרה', type_episode: 'פרק',
+  episodes: 'פרקים', episode_n: 'פרק ', no_episodes: 'אין פרקים זמינים',
+  season: 'עונה ', ep_count_suffix: ' פרקים',
+  eps_loading: 'טוען פרקים…', eps_error: 'לא ניתן לטעון פרקים — בדקו את החיבור',
+  search_ph: 'הקלידו שם של ערוץ, סרט או סדרה…',
+  search_prompt: 'הקלידו מילה כדי לחפש בערוצים, בסרטים ובסדרות',
+  search_loading: 'טוען רשימות…', search_partial: 'החיפוש מכסה רק את החלקים שנטענו — פתחו «הכול» כדי לטעון את השאר', no_results: 'אין תוצאות תואמות',
+  no_saved_yet: 'אין עדיין חשבונות שמורים',
+  exit_q: 'לצאת מ-Wesal TV?', yes: 'כן', no: 'לא', confirm: 'אישור',
+  player_hint: 'חזרה כדי לצאת מהנגן',
+  play_error: 'לא ניתן לנגן תוכן זה — לחצו על חזרה ונסו שוב',
+  audio_only: 'ערוץ שמע — קול ללא תמונה',
+  live: 'חי', play: 'ניגון', pause: 'השהיה',
+  volume: 'עוצמת קול', brightness: 'בהירות', speed: 'מהירות', reset: 'איפוס',
+  resumed_from: 'המשיך מ',
+  set_general: 'כללי', set_player: 'נגן', set_playlist: 'רשימות', set_account: 'חשבון',
+  language: 'שפה', lang_value: 'עברית',
+  sections_visibility: 'הצגה / הסתרה של חלקי הבית',
+  vis_on: 'מוצג', vis_off: 'מוסתר', on: 'פעיל', off: 'כבוי',
+  skip_interval: 'מרווח דילוג קדימה / אחורה', seconds_word: 'שניות',
+  resume_watch: 'המשך צפייה', history_enable: 'היסטוריית צפייה',
+  clear_history: 'ניקוי היסטוריית הצפייה', clear_favs: 'ניקוי מועדפים', reset_app: 'איפוס האפליקציה',
+  confirm_clear_history: 'לנקות את כל היסטוריית הצפייה?',
+  confirm_clear_favs: 'להסיר הכול מהמועדפים?',
+  confirm_reset: 'לאפס את האפליקציה? כל החשבונות והנתונים השמורים במכשיר זה יימחקו',
+  done: 'בוצע', show_data: 'הצגת פרטים', hide_data: 'הסתרת פרטים', saved_note: 'נשמר',
+  edit_creds: 'עריכת שם משתמש וסיסמה', exit_app: 'יציאה מהאפליקציה',
+  logout: 'התנתקות', expiry_label: 'סיום המנוי', account_label: 'חשבון'
+},
+fa: {
+  loading: 'در حال بارگذاری…', verifying: 'در حال بررسی اشتراک…', checking: 'در حال بررسی…',
+  accounts_sub: 'یک حساب برای ورود انتخاب کنید، یا حساب تازه‌ای اضافه کنید',
+  add_account: '+ افزودن حساب', no_accounts: 'حساب ذخیره‌شده‌ای نیست — نخستین حسابتان را از دکمهٔ پایین اضافه کنید',
+  qr_caption: 'برای دانلود برنامه اسکن کنید', add_account_title: 'افزودن حساب تازه',
+  edit_account_title: 'ویرایش اطلاعات ورود', acc_name: 'نام حساب', server: 'سرور',
+  username: 'نام کاربری', password: 'گذرواژه', name_ph: 'مثال: Xtream',
+  show: 'نمایش', hide: 'پنهان کردن', save_enter: 'ذخیره و ورود', save: 'ذخیره',
+  fill_all: 'لطفاً همهٔ خانه‌ها را پر کنید',
+  name_lock_error: 'برای باز کردن سرور ما، نام حساب باید دقیقاً «Wesal TV» باشد',
+  net_error: 'تماس با سرور ممکن نشد — اینترنت را بررسی کنید و دوباره تلاش کنید',
+  auth_error: 'اطلاعات ورود نادرست است یا اشتراک به پایان رسیده است',
+  net_error_short: 'تماس با سرور ممکن نشد — اینترنت را بررسی کنید',
+  del: 'حذف', back: '‹ بازگشت',
+  home_live: 'زنده', home_movies: 'فیلم‌ها', home_series: 'سریال‌ها', home_sport: 'ورزش',
+  search: 'جستجو', accounts: 'حساب‌ها', settings: 'تنظیمات',
+  account_colon: 'حساب: ', expires_colon: 'پایان: ',
+  lifetime: 'اشتراک مادام‌العمر', lifetime_short: 'مادام‌العمر',
+  side_search_in: 'جستجو در ', side_favs: 'علاقه‌مندی‌ها', side_history: 'اخیراً دیده‌شده',
+  side_latest: 'تازه‌ترین‌ها', side_all: 'همه',
+  no_items: 'موردی نیست', no_items_here: 'اینجا چیزی نیست',
+  load_error: 'بارگذاری فهرست‌ها ممکن نشد — اتصال را بررسی کنید', retry: 'تلاش دوباره',
+  type_movie: 'فیلم', type_series: 'سریال', type_episode: 'قسمت',
+  episodes: 'قسمت‌ها', episode_n: 'قسمت ', no_episodes: 'قسمتی در دسترس نیست',
+  season: 'فصل ', ep_count_suffix: ' قسمت',
+  eps_loading: 'در حال بارگذاری قسمت‌ها…', eps_error: 'بارگذاری قسمت‌ها ممکن نشد — اتصال را بررسی کنید',
+  search_ph: 'نام شبکه، فیلم یا سریال را بنویسید…',
+  search_prompt: 'واژه‌ای بنویسید تا در شبکه‌ها، فیلم‌ها و سریال‌ها جستجو شود',
+  search_loading: 'در حال بارگذاری فهرست‌ها…', search_partial: 'جستجو فقط بخش‌های بارگذاری‌شده را پوشش می‌دهد — برای بقیه «همه» را باز کنید', no_results: 'نتیجه‌ای نیست',
+  no_saved_yet: 'هنوز حسابی ذخیره نشده است',
+  exit_q: 'می‌خواهید از Wesal TV خارج شوید؟', yes: 'بله', no: 'خیر', confirm: 'تأیید',
+  player_hint: 'برای خروج از پخش‌کننده «بازگشت» را بزنید',
+  play_error: 'پخش این محتوا ممکن نشد — بازگشت را بزنید و دوباره تلاش کنید',
+  audio_only: 'شبکهٔ صوتی — صدا بدون تصویر',
+  live: 'زنده', play: 'پخش', pause: 'مکث',
+  volume: 'صدا', brightness: 'روشنایی', speed: 'سرعت', reset: 'بازنشانی',
+  resumed_from: 'ادامه از ',
+  set_general: 'عمومی', set_player: 'پخش‌کننده', set_playlist: 'فهرست‌ها', set_account: 'حساب',
+  language: 'زبان', lang_value: 'فارسی',
+  sections_visibility: 'نمایش / پنهان کردن بخش‌های خانه',
+  vis_on: 'نمایان', vis_off: 'پنهان', on: 'روشن', off: 'خاموش',
+  skip_interval: 'فاصلهٔ پرش جلو / عقب', seconds_word: 'ثانیه',
+  resume_watch: 'ادامهٔ پخش', history_enable: 'پیشینهٔ تماشا',
+  clear_history: 'پاک کردن پیشینه', clear_favs: 'پاک کردن علاقه‌مندی‌ها', reset_app: 'بازنشانی برنامه',
+  confirm_clear_history: 'همهٔ پیشینهٔ تماشا پاک شود؟',
+  confirm_clear_favs: 'همه‌چیز از علاقه‌مندی‌ها حذف شود؟',
+  confirm_reset: 'برنامه بازنشانی شود؟ همهٔ حساب‌ها و داده‌های ذخیره‌شده در این دستگاه حذف می‌شوند',
+  done: 'انجام شد', show_data: 'نمایش جزئیات', hide_data: 'پنهان کردن جزئیات', saved_note: 'ذخیره شد',
+  edit_creds: 'ویرایش نام کاربری و گذرواژه', exit_app: 'خروج از برنامه',
+  logout: 'خروج از حساب', expiry_label: 'پایان اشتراک', account_label: 'حساب'
+},
+bn: {
+  loading: 'লোড হচ্ছে…', verifying: 'সাবস্ক্রিপশন যাচাই করা হচ্ছে…', checking: 'যাচাই করা হচ্ছে…',
+  accounts_sub: 'সাইন ইন করতে একটি অ্যাকাউন্ট বেছে নিন, অথবা নতুন যোগ করুন',
+  add_account: '+ অ্যাকাউন্ট যোগ করুন', no_accounts: 'কোনো সংরক্ষিত অ্যাকাউন্ট নেই — নিচের বোতাম থেকে আপনার প্রথম অ্যাকাউন্ট যোগ করুন',
+  qr_caption: 'অ্যাপ ডাউনলোড করতে স্ক্যান করুন', add_account_title: 'নতুন অ্যাকাউন্ট যোগ করুন',
+  edit_account_title: 'সাইন-ইন তথ্য সম্পাদনা', acc_name: 'অ্যাকাউন্টের নাম', server: 'সার্ভার',
+  username: 'ব্যবহারকারীর নাম', password: 'পাসওয়ার্ড', name_ph: 'যেমন: Xtream',
+  show: 'দেখান', hide: 'লুকান', save_enter: 'সংরক্ষণ ও সাইন ইন', save: 'সংরক্ষণ',
+  fill_all: 'সব ঘর পূরণ করুন',
+  name_lock_error: 'আমাদের সার্ভার খুলতে অ্যাকাউন্টের নাম ঠিক «Wesal TV» হতে হবে',
+  net_error: 'সার্ভারে যোগাযোগ করা যায়নি — ইন্টারনেট যাচাই করে আবার চেষ্টা করুন',
+  auth_error: 'সাইন-ইন তথ্য ভুল অথবা সাবস্ক্রিপশনের মেয়াদ শেষ',
+  net_error_short: 'সার্ভারে যোগাযোগ করা যায়নি — ইন্টারনেট যাচাই করুন',
+  del: 'মুছুন', back: '‹ ফিরুন',
+  home_live: 'লাইভ', home_movies: 'সিনেমা', home_series: 'সিরিজ', home_sport: 'খেলা',
+  search: 'খুঁজুন', accounts: 'অ্যাকাউন্ট', settings: 'সেটিংস',
+  account_colon: 'অ্যাকাউন্ট: ', expires_colon: 'শেষ: ',
+  lifetime: 'আজীবন সাবস্ক্রিপশন', lifetime_short: 'আজীবন',
+  side_search_in: 'এখানে খুঁজুন: ', side_favs: 'পছন্দ', side_history: 'সম্প্রতি দেখা',
+  side_latest: 'সর্বশেষ', side_all: 'সব',
+  no_items: 'কোনো আইটেম নেই', no_items_here: 'এখানে কিছুই নেই',
+  load_error: 'তালিকা লোড করা যায়নি — সংযোগ যাচাই করুন', retry: 'আবার চেষ্টা',
+  type_movie: 'সিনেমা', type_series: 'সিরিজ', type_episode: 'পর্ব',
+  episodes: 'পর্বসমূহ', episode_n: 'পর্ব ', no_episodes: 'কোনো পর্ব উপলব্ধ নেই',
+  season: 'সিজন ', ep_count_suffix: ' পর্ব',
+  eps_loading: 'পর্ব লোড হচ্ছে…', eps_error: 'পর্ব লোড করা যায়নি — সংযোগ যাচাই করুন',
+  search_ph: 'চ্যানেল, সিনেমা বা সিরিজের নাম লিখুন…',
+  search_prompt: 'চ্যানেল, সিনেমা ও সিরিজে খুঁজতে একটি শব্দ লিখুন',
+  search_loading: 'তালিকা লোড হচ্ছে…', search_partial: 'খোঁজ শুধু লোড হওয়া অংশে হচ্ছে — বাকিটা লোড করতে «সব» খুলুন', no_results: 'কোনো ফলাফল নেই',
+  no_saved_yet: 'এখনও কোনো অ্যাকাউন্ট সংরক্ষিত নেই',
+  exit_q: 'আপনি কি Wesal TV থেকে বের হতে চান?', yes: 'হ্যাঁ', no: 'না', confirm: 'নিশ্চিত করুন',
+  player_hint: 'প্লেয়ার থেকে বের হতে ফিরুন চাপুন',
+  play_error: 'এই কনটেন্ট চালানো যায়নি — ফিরুন চেপে আবার চেষ্টা করুন',
+  audio_only: 'অডিও চ্যানেল — ছবি ছাড়া শুধু শব্দ',
+  live: 'লাইভ', play: 'চালান', pause: 'বিরতি',
+  volume: 'শব্দ', brightness: 'উজ্জ্বলতা', speed: 'গতি', reset: 'রিসেট',
+  resumed_from: 'এখান থেকে আবার শুরু: ',
+  set_general: 'সাধারণ', set_player: 'প্লেয়ার', set_playlist: 'তালিকা', set_account: 'অ্যাকাউন্ট',
+  language: 'ভাষা', lang_value: 'বাংলা',
+  sections_visibility: 'হোমের অংশ দেখান / লুকান',
+  vis_on: 'দৃশ্যমান', vis_off: 'লুকানো', on: 'চালু', off: 'বন্ধ',
+  skip_interval: 'এগিয়ে / পিছিয়ে যাওয়ার ব্যবধান', seconds_word: 'সেকেন্ড',
+  resume_watch: 'দেখা চালিয়ে যান', history_enable: 'দেখার ইতিহাস',
+  clear_history: 'ইতিহাস মুছুন', clear_favs: 'পছন্দ মুছুন', reset_app: 'অ্যাপ রিসেট করুন',
+  confirm_clear_history: 'সব দেখার ইতিহাস মুছে ফেলবেন?',
+  confirm_clear_favs: 'পছন্দ থেকে সব সরিয়ে দেবেন?',
+  confirm_reset: 'অ্যাপ রিসেট করবেন? এই ডিভাইসে সংরক্ষিত সব অ্যাকাউন্ট ও তথ্য মুছে যাবে',
+  done: 'হয়েছে', show_data: 'তথ্য দেখান', hide_data: 'তথ্য লুকান', saved_note: 'সংরক্ষিত হয়েছে',
+  edit_creds: 'ব্যবহারকারীর নাম ও পাসওয়ার্ড সম্পাদনা', exit_app: 'অ্যাপ থেকে বের হন',
+  logout: 'সাইন আউট', expiry_label: 'সাবস্ক্রিপশনের শেষ', account_label: 'অ্যাকাউন্ট'
+}
+
 };
 function t(key) {
   var s = STRINGS[lang] && STRINGS[lang][key];
@@ -370,8 +1664,7 @@ var cache = { loaded: false, loading: false, loadError: false, ownerKey: '',
   liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [],
   byCat: { live: {}, movies: {}, series: {} },
   catLoaded: { live: {}, movies: {}, series: {} },
-  allLoaded: { live: false, movies: false, series: false },
-  iconFreq: { live: {}, movies: {}, series: {} }, iconBad: {} };
+  allLoaded: { live: false, movies: false, series: false } };
 var seriesInfoCache = {};        // series_id -> get_series_info response (per account)
 /* Response cache reset: the catalog belongs to ONE account (ownerKey).
    Switching accounts without an explicit logout must never leak the
@@ -382,8 +1675,7 @@ function resetCatalog() {
   liveCats: [], live: [], vodCats: [], vod: [], serCats: [], series: [],
   byCat: { live: {}, movies: {}, series: {} },
   catLoaded: { live: {}, movies: {}, series: {} },
-  allLoaded: { live: false, movies: false, series: false },
-  iconFreq: { live: {}, movies: {}, series: {} }, iconBad: {} };
+  allLoaded: { live: false, movies: false, series: false } };
   seriesInfoCache = {};
 }
 var browse = { kind: 'live', catId: 'all', view: 'cat', pendingSport: false };
@@ -760,7 +2052,7 @@ function updateClock() {
   var el = $('home-clock');
   if (!el) return;
   var now = new Date();
-  var loc = lang === 'ar' ? 'ar-EG' : (lang === 'fr' ? 'fr-FR' : (lang === 'it' ? 'it-IT' : (lang === 'hi' ? 'hi-IN' : 'en-GB')));
+  var loc = LANG_LOCALES[lang] || 'en-GB';
   var ts, ds;
   try { ts = now.toLocaleTimeString(loc); } catch (e) { ts = pad2(now.getHours()) + ':' + pad2(now.getMinutes()); }
   try { ds = now.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
@@ -1118,20 +2410,12 @@ function slimItem(kind, raw) {
   if (raw.container_extension) o.container_extension = raw.container_extension;
   return o;
 }
-/* v1.3.3 (addendum K): placeholder-poster detection. Some panels ship
-   ONE generic banner URL (a «LyngSat» image) as the icon of hundreds
-   of unrelated channels, so every tile looks the same. A poster URL
-   shared by more than 10 distinct items of a kind is a generic
-   placeholder — tiles fall back to a clean name tile instead. */
-function noteIcons(kind, items) {
-  var freq = cache.iconFreq[kind];
-  for (var i = 0; i < items.length; i++) {
-    var u = kind === 'series' ? items[i].cover : items[i].stream_icon;
-    if (!u) continue;
-    freq[u] = (freq[u] || 0) + 1;
-    if (freq[u] > 10) cache.iconBad[u] = true;
-  }
-}
+/* v1.3.5: the v1.3.3 placeholder suppression (a poster URL shared by
+   >10 items was never rendered) is REMOVED at the owner's explicit
+   demand («حط لي الصور») — other players show the same servers'
+   channel pictures, shared banner or not, so every tile renders the
+   icon URL the server sent. The name tile is now ONLY the fallback
+   for a missing/empty icon or an image that fails to load. */
 function rebuildKindItems(kind) {
   var out = [], seen = {};
   var cats = kindCats(kind);
@@ -1157,7 +2441,6 @@ function rebuildKindItems(kind) {
 function ingestCatItems(kind, catId, raws) {
   var items = [];
   for (var i = 0; i < (raws || []).length; i++) items.push(slimItem(kind, raws[i]));
-  noteIcons(kind, items);
   cache.byCat[kind][String(catId)] = items;
   cache.catLoaded[kind][String(catId)] = true;
   rebuildKindItems(kind);
@@ -1166,7 +2449,6 @@ function ingestCatItems(kind, catId, raws) {
 function ingestFull(kind, raws) {
   var items = [];
   for (var i = 0; i < (raws || []).length; i++) items.push(slimItem(kind, raws[i]));
-  noteIcons(kind, items);
   var byCat = {};
   for (var j = 0; j < items.length; j++) {
     var cid = items[j].category_id == null ? '_nocat' : String(items[j].category_id);
@@ -1806,11 +3088,10 @@ function heartHtml(kind, id) {
 function tileHtml(it, kind) {
   var isSeries = kind === 'series';
   var rawImg = isSeries ? it.cover : it.stream_icon;
-  /* v1.3.3 (addendum K): a placeholder-detected poster (one generic
-     banner shared by >10 items) is NOT rendered — the tile falls back
-     to a clean name tile, exactly as for a missing poster; a poster
-     that fails to load swaps to the name tile the same way */
-  var img = rawImg && !cache.iconBad[rawImg] ? rawImg : '';
+  /* v1.3.5: ALWAYS render the icon the server sent (no shared-URL
+     suppression); the name tile is only the fallback for a missing
+     icon or one that fails to load (see the img onerror below) */
+  var img = rawImg ? rawImg : '';
   var id = isSeries ? it.series_id : it.stream_id;
   var poster = kind !== 'live';
   var badge = kind === 'live' ? '' : '<div class="type-badge">' + (isSeries ? t('type_series') : t('type_movie')) + '</div>';
@@ -1837,7 +3118,7 @@ function tileSnapHtml(snap, mode) {
     '" data-kind="' + snap.kind + '" data-id="' + esc(snap.id) + '" data-title="' + esc(snap.name) + '"' +
     (snap.url ? ' data-url="' + esc(snap.url) + '" data-type="' + esc(snap.type || 'mp4') + '"' : '') + '>' + badge +
     '<div class="thumb" data-nm="' + esc(snap.name) + '">' +
-    (snap.logo && !cache.iconBad[snap.logo]
+    (snap.logo
       ? '<img src="' + esc(snap.logo) + '" alt="" onerror="this.parentNode.classList.add(\'nt-on\');this.remove();">'
       : '<div class="nt-name' + nameSizeClass(snap.name) + '">' + esc(snap.name) + '</div>') + '</div>' +
     heartHtml(snap.kind, snap.id) + xHtml +
@@ -2996,14 +4277,38 @@ function cycleSpeed() {
 /* ---------- slider popup (volume / brightness) ---------- */
 var popupMode = null;                   /* null | 'vol' | 'bright' */
 var popupReturnFocus = null;
-function openPopup(mode) {
+function openPopup(mode, opener) {
+  /* v1.3.5: the return focus is the bar button that opened the popup
+     (the click handlers pass it explicitly), so closing always lands
+     back on that button — never on a stale element */
+  if (opener) popupReturnFocus = opener;
+  else if (!popupMode) popupReturnFocus = focusedEl;
   popupMode = mode;
-  popupReturnFocus = focusedEl;
   $('pb-pop-label').textContent = mode === 'vol' ? t('volume') : t('brightness');
   $('pb-popup').className = 'pb-popup open' + (mode === 'bright' ? ' is-bright' : '');
   renderPopupValue();
   showPlayerBar();
   setFocus($('pb-pop-slider'));
+}
+/* v1.3.5 (item 1): the bar buttons TOGGLE their popup — pressing
+   الصوت while the volume popup is open closes it («لما ادوس على
+   الصوت ينزل تاني»), pressing the other button swaps popups. In
+   1.3.4 the click always re-opened, so the popup could never be
+   dismissed from its own button and felt welded open. */
+function togglePopup(mode, opener) {
+  if (popupMode === mode) { closePopup(); return; }
+  openPopup(mode, opener);
+}
+/* Up/Down inside the popup walk its own controls (slider, −, +,
+   reset) so the step buttons are reachable by remote; Left/Right
+   keep adjusting the slider directly (handled in the key branch). */
+function cyclePopupFocus(dir) {
+  var els = [$('pb-pop-minus'), $('pb-pop-slider'), $('pb-pop-plus')];
+  if (popupMode === 'bright') els.push($('pb-pop-reset'));
+  var i = els.indexOf(focusedEl);
+  if (i < 0) i = 1;                       /* the slider */
+  var n = els[(i + dir + els.length) % els.length];
+  if (n) setFocus(n);
 }
 function closePopup() {
   if (!popupMode) return;
@@ -3271,15 +4576,21 @@ function onHomeTileClick() {
   else if (nav === 'settings') openSettings();
 }
 
-/* ---------------- language picker (v1.3.4) ----------------
+/* ---------------- language picker (v1.3.4; v1.3.5: 30 languages) ---
    The settings language row no longer CYCLES on every press (the
    owner kept landing on the wrong language): it opens a menu listing
-   all five languages in their native names. Focus starts on the
-   current language, OK applies and closes, Back closes unchanged.
-   The settings row itself keeps showing the current language's name
-   (t('lang_value')). */
-var LANG_ORDER = ['ar', 'en', 'fr', 'it', 'hi'];
-var LANG_NAMES = { ar: 'العربية', en: 'English', fr: 'Français', it: 'Italiano', hi: 'हिन्दी' };
+   all thirty languages in their native names. The list is a
+   scrollable pane — D-pad focus scrolls it (ensureVisible), and the
+   wheel + drag-to-scroll are wired like every other pane. Focus
+   starts on the current language, OK applies and closes, Back
+   closes unchanged. The settings row itself keeps showing the
+   current language's name (t('lang_value')). */
+var LANG_ORDER = LANG_CODES;
+var LANG_NAMES = { ar: 'العربية', en: 'English', fr: 'Français', it: 'Italiano', hi: 'हिन्दी',
+  es: 'Español', de: 'Deutsch', tr: 'Türkçe', ru: 'Русский', pt: 'Português', ur: 'اردو',
+  zh: '中文', ja: '日本語', ko: '한국어', id: 'Bahasa Indonesia', vi: 'Tiếng Việt', th: 'ไทย',
+  pl: 'Polski', nl: 'Nederlands', sv: 'Svenska', uk: 'Українська', el: 'Ελληνικά', ro: 'Română',
+  hu: 'Magyar', cs: 'Čeština', da: 'Dansk', fi: 'Suomi', he: 'עברית', fa: 'فارسی', bn: 'বাংলা' };
 var langMenuOpen = false;
 var langReturnFocus = null;
 function openLangMenu() {
@@ -3325,10 +4636,10 @@ function onLangOptClick() {
 
 /* ---------------- language switching ---------------- */
 function setLanguage(l) {
-  lang = (l === 'en' || l === 'fr' || l === 'it' || l === 'hi') ? l : 'ar';
+  lang = (LANG_CODES.indexOf(l) >= 0 && STRINGS[l]) ? l : 'ar';
   try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dir = RTL_LANGS[lang] ? 'rtl' : 'ltr';
   applyLanguage();
 }
 function applyLanguage() {
@@ -3407,6 +4718,10 @@ function goBack() {
    before any element or typing state can consume the event. */
 window.addEventListener('keydown', function (ev) {
   var code = ev.keyCode || ev.which;
+  /* v1.3.5 (item 2a): stamp every remote keypress — hover-focus
+     yields to the keys for 1.5s after any of them (see the mouseover
+     handler in the pointer section) */
+  lastKeyAt = Date.now();
   /* exit dialog open: trap ALL input to its two buttons */
   if (exitDialogOpen) {
     ev.preventDefault();
@@ -3507,6 +4822,11 @@ window.addEventListener('keydown', function (ev) {
              focus — gating on the slider element silently broke
              adjustment whenever focus sat on a popup button */
           adjustPopup((code === fwdCode ? 5 : -5));
+        } else if (code === 38 || code === 40) {
+          /* v1.3.5: Up/Down walk the popup's own controls so the
+             − / + step buttons are reachable by remote — the popup
+             never swallows navigation into a dead end */
+          cyclePopupFocus(code === 40 ? 1 : -1);
         } else if (code === 13) {
           activate(focusedEl);
         }
@@ -3605,9 +4925,27 @@ function focusableAncestor(el) {
   }
   return null;
 }
+/* v1.3.5 (item 2a): hover-focus must never fight the remote. On the
+   TV the phone-remote pointer parks over a tile and the browser
+   re-fires mouseover at the SAME coordinates whenever the DOM shifts
+   (scroll, re-render, jitter) — in 1.3.4 each refire snapped focus
+   back to the parked tile, so the arrow keys looked dead («مش
+   بتنزلش تحت خالص»). Two guards, mouse events only (Chromium 53 has
+   no Pointer Events — nothing here may reference them):
+   - a mouseover whose coordinates equal the last PROCESSED hover's
+     is not movement at all: ignore it;
+   - for 1.5s after ANY remote keypress, keys win: ignore hovers.
+   lastKeyAt is stamped at the top of the keydown handler. */
+var lastHoverX = -1, lastHoverY = -1;
+var lastKeyAt = 0;
 document.addEventListener('mouseover', function (ev) {
   if (dragState) return;              /* no focus churn mid-drag */
   if (activeScreen === 'screen-player' && playerCtx) { try { showPlayerBar(); } catch (e) {} }
+  var hx = (typeof ev.clientX === 'number') ? ev.clientX : -1;
+  var hy = (typeof ev.clientY === 'number') ? ev.clientY : -1;
+  if (hx === lastHoverX && hy === lastHoverY) return;   /* parked pointer */
+  if (Date.now() - lastKeyAt < 1500) return;            /* remote is driving */
+  lastHoverX = hx; lastHoverY = hy;
   var el = focusableAncestor(ev.target);
   if (!el || el === focusedEl) return;
   /* only controls of the ACTIVE screen (or a dialog above it) take
@@ -3625,7 +4963,7 @@ document.addEventListener('mousemove', function () {
 /* ---- drag-to-scroll ---- */
 var dragState = null;      /* {container, y, scrollTop, moved} */
 var suppressClick = false;
-var DRAG_PANES = ['browse-grid', 'browse-side', 'ep-list', 'search-grid', 'set-main', 'set-side', 'accounts-list'];
+var DRAG_PANES = ['browse-grid', 'browse-side', 'ep-list', 'search-grid', 'set-main', 'set-side', 'accounts-list', 'lang-list'];
 function paneAncestor(el) {
   while (el && el !== document.body) {
     if (el.id && DRAG_PANES.indexOf(el.id) >= 0) return el;
@@ -3719,7 +5057,7 @@ function init() {
 
   /* apply the persisted UI language before anything renders */
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dir = RTL_LANGS[lang] ? 'rtl' : 'ltr';
   applyLanguage();
 
   updateClock();
@@ -3743,6 +5081,7 @@ function init() {
      only worked over the three scrollbar panes, so scrolling with
      the phone-app mouse did nothing on those screens */
   attachSbWheel('search-grid'); attachSbWheel('set-main'); attachSbWheel('set-side'); attachSbWheel('accounts-list');
+  attachSbWheel('lang-list');   /* v1.3.5: the 30-row language menu wheels too */
   /* clicking the picture itself toggles play/pause (item 7) */
   video.addEventListener('click', function () {
     if (playerCtx) { togglePlay(); showPlayerBar(); }
@@ -3785,8 +5124,13 @@ function init() {
      and Left/Right did nothing («ثابتة على ١٠٠٪»). The popup buttons
      carry .self-focus in index.html (the handler skips those), and
      the key branch no longer gates on the slider element. */
-  $('pb-vol').addEventListener('click', function () { openPopup('vol'); });
-  $('pb-bright').addEventListener('click', function () { openPopup('bright'); });
+  /* v1.3.5: the bar buttons toggle their popup (press again to close,
+     press the other to swap); the popup's − / + step buttons adjust
+     by 5 per tap/OK, exactly like Left/Right on the slider */
+  $('pb-vol').addEventListener('click', function () { togglePopup('vol', this); });
+  $('pb-bright').addEventListener('click', function () { togglePopup('bright', this); });
+  $('pb-pop-minus').addEventListener('click', function () { adjustPopup(-5); });
+  $('pb-pop-plus').addEventListener('click', function () { adjustPopup(5); });
   $('pb-pop-reset').addEventListener('click', function () { resetBrightness(); });
   $('player-retry').addEventListener('click', function () { retryPlayback(); });
   /* every visible back button routes through goBack() — same path as the remote key */
