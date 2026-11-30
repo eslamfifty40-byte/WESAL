@@ -20,6 +20,13 @@
 
 <!-- ===== Accounts (saved logins) ===== -->
 <div id="screen-accounts" class="screen">
+  <!-- v1.3.16 (addendum 5): a VISIBLE «رجوع» at the top of the
+       accounts list too (the add/edit forms already had theirs);
+       wired by the global .back-btn binding, exactly like the
+       hardware Back key -->
+  <div class="accounts-toprow">
+    <div id="accounts-back" class="back-btn focusable" data-i18n="back">‹ رجوع</div>
+  </div>
   <div class="accounts-head">
     <div class="accounts-brand">
       <div class="logo-text">Wesal <span>TV</span></div>
@@ -40,7 +47,7 @@
   <div class="login-box form-box">
     <div class="form-topbar">
       <img class="form-logo" src="icon.png" alt="">
-      <div class="back-btn focusable" data-i18n="back">‹ رجوع</div>
+      <div id="add-back" class="back-btn focusable" data-i18n="back">‹ رجوع</div>
       <div class="qr-block">
         <img class="qr-img" src="qr.png" alt="" width="144" height="144">
         <div class="qr-caption" data-i18n="qr_caption">امسح لتحميل التطبيق</div>
@@ -85,11 +92,15 @@
       </div>
       <div id="home-greet" class="home-greet"></div>
     </div>
+    <!-- v1.3.16 (addenda 7+8): clock (12-hour) + date live together
+         in the EMPTY CENTER of the top bar — their own centered
+         block between the brand/greeting block and the round
+         buttons, clearly visible, overlapping nothing -->
+    <div class="home-top-center">
+      <div id="home-clock" class="home-clock"></div>
+      <div id="home-date" class="home-date"></div>
+    </div>
     <div class="home-top-end">
-      <div class="home-clockbox">
-        <div id="home-clock" class="home-clock"></div>
-        <div id="home-date" class="home-date"></div>
-      </div>
       <div class="home-icons">
         <div class="home-btn hic-btn focusable" data-nav="search">
           <div class="hic-ico"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><circle cx="28" cy="28" r="15"/><path d="M39 39 L54 54"/></svg></div>
@@ -113,7 +124,8 @@
   <div class="home-main">
     <div class="home-hero">
       <div class="home-tile hero-live focusable" data-nav="live">
-        <svg class="ht-motif" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 L32 18 L44 6"/><rect x="8" y="18" width="48" height="34" rx="5"/><path d="M27 28 L41 35 L27 42 Z" fill="#fff" stroke="none"/></svg>
+        <img class="ht-art" src="tiles/tile-live.jpg" alt="">
+        <div class="ht-shade"></div>
         <div class="ht-text">
           <div class="tile-label" data-i18n="home_live">مباشر</div>
           <div class="ht-sub">LIVE</div>
@@ -121,21 +133,24 @@
       </div>
       <div class="home-midcol">
         <div class="home-tile hero-movies focusable" data-nav="movies">
-          <svg class="ht-motif" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M26 22 L44 32 L26 42 Z" fill="#fff" stroke="none"/></svg>
+          <img class="ht-art" src="tiles/tile-movies.jpg" alt="">
+          <div class="ht-shade"></div>
           <div class="ht-text">
             <div class="tile-label" data-i18n="home_movies">أفلام</div>
             <div class="ht-sub">MOVIES</div>
           </div>
         </div>
         <div class="home-tile hero-series focusable" data-nav="series">
-          <svg class="ht-motif" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="26" width="44" height="26" rx="4"/><path d="M11 26 L14 12 L52 15 L53 26"/><path d="M23 13 L26 25 M35 14 L38 25 M47 15 L49 25"/></svg>
+          <img class="ht-art" src="tiles/tile-series.jpg" alt="">
+          <div class="ht-shade"></div>
           <div class="ht-text">
             <div class="tile-label" data-i18n="home_series">مسلسلات</div>
             <div class="ht-sub">SERIES</div>
           </div>
         </div>
         <div class="home-tile hero-sport focusable" data-nav="sport">
-          <svg class="ht-motif" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M32 20 L43 28 L39 41 L25 41 L21 28 Z"/><path d="M32 20 V8 M43 28 L55 24 M39 41 L46 52 M25 41 L18 52 M21 28 L9 24"/></svg>
+          <img class="ht-art" src="tiles/tile-sport.jpg" alt="">
+          <div class="ht-shade"></div>
           <div class="ht-text">
             <div class="tile-label" data-i18n="home_sport">رياضة</div>
             <div class="ht-sub">SPORT</div>
@@ -144,15 +159,25 @@
       </div>
       <div class="home-sidecol">
         <div class="home-qr">
-          <img class="qr-img" src="qr.png" alt="" width="144" height="144">
+          <img class="qr-img" src="qr.png" alt="" width="144" height="144" onerror="window.qrImgErr && window.qrImgErr(this)">
+          <div class="qr-fallback" style="display:none">is.gd/wesaltv</div>
           <div class="qr-caption" data-i18n="scan_download">امسح الرمز لتحميل التطبيق</div>
         </div>
-        <div id="home-favs-pill" class="home-pill focusable" data-i18n="side_favs">المفضلة</div>
-        <div id="home-hist-pill" class="home-pill focusable" data-i18n="side_history">المشاهدة الأخيرة</div>
         <div id="home-continue" class="home-pill home-continue focusable" style="display:none">
           <div id="home-continue-label"></div>
           <div class="continue-track"><div id="home-continue-fill"></div></div>
         </div>
+        <!-- v1.3.16: WhatsApp contact pill — ALWAYS visible, under
+             «أكمل المشاهدة». The number is the owner's own, given
+             by him for public display in the app. -->
+        <div id="home-whatsapp" class="home-pill home-whatsapp focusable">
+          <div class="wa-label" data-i18n="contact_whatsapp">للتواصل واتساب</div>
+          <div class="wa-number" dir="ltr">01027503464</div>
+        </div>
+        <!-- v1.3.16 (addendum 6): «المشاهدة الأخيرة» pill restored
+             at the owner's order («المفضلة» stays removed): pill ->
+             per-section picker -> that section's recent list -->
+        <div id="home-hist-pill" class="home-pill focusable" data-i18n="side_history">المشاهدة الأخيرة</div>
       </div>
     </div>
   </div>
@@ -162,7 +187,10 @@
   </div>
 </div>
 
-<!-- ===== Section picker (home favorites/history pills) ===== -->
+<!-- ===== Section picker (v1.3.16: restored for the home
+     «المشاهدة الأخيرة» pill — history is PER-SECTION data, so the
+     pill first asks WHICH section, then opens that section's
+     existing recent view) ===== -->
 <div id="pick-dialog" class="dialog-overlay">
   <div class="dialog-box">
     <div class="dialog-text" data-i18n="pick_section">اختر القسم</div>
@@ -177,14 +205,24 @@
 
 <!-- ===== Browse (live / movies / series share this two-pane layout) ===== -->
 <div id="screen-browse" class="screen">
-  <div id="browse-head">
-    <div class="brand browse-brand">Wesal <span>TV</span></div>
-    <input id="browse-search" class="field focusable" type="text" data-i18n-ph="search_ph" placeholder="اكتب اسم قناة أو فيلم أو مسلسل…">
-    <div id="browse-sort" class="browse-sort focusable"></div>
-  </div>
+  <!-- v1.3.16 (addenda 11a + 12b): ONE header for every section
+       screen, the owner's Movies photo as the template: back pill,
+       section title, the ACTIVE ACCOUNT's name with its icon, then
+       — at the far side — the in-section search box with the
+       «افتراضي/A-Z» sort toggle directly beside it, fully
+       on-screen. The old separate brand+search row above the bar
+       (the «global search bar» of his Live photo) is gone; global
+       search stays its own screen from Home. -->
   <div id="browse-bar" class="section-bar bar-live">
     <div id="browse-back" class="bar-back focusable" data-i18n="back">‹ رجوع</div>
     <div id="browse-title" class="bar-title">مباشر</div>
+    <div id="browse-account" class="bar-account">
+      <img class="bar-account-ico" src="icon.png" alt="">
+      <span id="browse-account-name"></span>
+    </div>
+    <div class="bar-spacer"></div>
+    <input id="browse-search" class="field focusable" type="text" data-i18n-ph="search_ph" placeholder="اكتب اسم قناة أو فيلم أو مسلسل…">
+    <div id="browse-sort" class="browse-sort focusable"></div>
   </div>
   <div class="browse-body">
     <div class="pane side-pane">
@@ -243,7 +281,7 @@
   <div class="login-box form-box">
     <div class="form-topbar">
       <img class="form-logo" src="icon.png" alt="">
-      <div class="back-btn focusable" data-i18n="back">‹ رجوع</div>
+      <div id="edit-back" class="back-btn focusable" data-i18n="back">‹ رجوع</div>
       <div class="qr-block">
         <img class="qr-img" src="qr.png" alt="" width="144" height="144">
         <div class="qr-caption" data-i18n="qr_caption">امسح لتحميل التطبيق</div>
@@ -313,7 +351,6 @@
     <div id="pb-time" class="pb-time pb-vod">0:00 / 0:00</div>
     <div id="pb-live" class="pb-live" data-i18n="live">مباشر</div>
     <div id="pb-note" class="pb-note"></div>
-    <div id="pb-speed" class="pb-btn focusable">السرعة: 1×</div>
     <div id="pb-vol" class="pb-btn focusable self-focus" data-i18n="volume">الصوت</div>
     <div id="pb-bright" class="pb-btn focusable self-focus" data-i18n="brightness">الإضاءة</div>
     <div id="pb-shrink" class="pb-btn focusable" data-i18n="mini_shrink">تصغير</div>
@@ -337,12 +374,22 @@
   <div id="pb-bubble" class="pb-bubble"></div>
   <!-- ===== Mini player (v1.3.12): mini mode is a CSS class on THIS
        screen — the <video> element above never moves, never
-       reloads. These two elements render only in mini mode: the
-       frame is a transparent hit surface over the shrunk picture
-       (a focus stop; OK/click = back to fullscreen), and while
-       focus is inside the mini screen the تكبير/إغلاق buttons
-       show over its bottom edge. ===== -->
+       reloads. These elements render only in mini mode: the frame
+       is a transparent hit surface over the shrunk picture (a focus
+       stop; v1.3.16: OK/click on it toggles pause/play — it does
+       NOT grow), the round X badge at its top corner closes the
+       mini (a real stop), and while focus is inside the mini
+       screen the تكبير/إغلاق buttons show over its bottom edge. ===== -->
   <div id="mini-frame" class="mini-frame focusable"></div>
+  <!-- v1.3.16: the X is two rotated CSS bars — no font glyph, the
+       TV font would render one as a tofu box -->
+  <div id="mini-x" class="mini-x focusable"><span class="mini-x-bar"></span></div>
+  <!-- v1.3.16 (addendum 3 clarification): the tap state mark — a
+       big centered pause (two CSS bars) / play (CSS triangle)
+       glyph that flashes over the mini picture on every tap, so
+       the owner SEES the stop/play state he just switched to.
+       Pure CSS shapes — no font glyphs. -->
+  <div id="mini-state" class="mini-state"><span class="ms-bar"></span><span class="ms-bar"></span><span class="ms-tri"></span></div>
   <div class="mini-btns">
     <div id="mini-grow" class="mini-btn focusable" data-i18n="mini_grow">تكبير</div>
     <div id="mini-close" class="mini-btn focusable" data-i18n="mini_close">إغلاق</div>
