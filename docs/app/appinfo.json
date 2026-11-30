@@ -1,1 +1,1 @@
-{"bgColor":"#0b1220","disableBackHistoryAPI":true,"handlesRelaunch":true,"icon":"icon.png","iconColor":"#0b1220","id":"com.wesal.tv","largeIcon":"largeIcon.png","main":"index.html","title":"Wesal TV","type":"web","vendor":"WESAL","version":"1.3.21"}
+{"bgColor":"#0b1220","disableBackHistoryAPI":true,"handlesRelaunch":true,"icon":"icon.png","iconColor":"#0b1220","id":"com.wesal.tv","largeIcon":"largeIcon.png","main":"index.html","requiredPermissions":["audio.operation"],"title":"Wesal TV","type":"web","vendor":"WESAL","version":"1.3.22"}

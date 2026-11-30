@@ -952,6 +952,25 @@ html[dir="ltr"] .acc-del { margin-left: 22px; }
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
   object-fit: cover; opacity: 0.55;
 }
+/* v1.3.22: when the only artwork is a PORTRAIT poster (the server
+   sent no wide backdrop), cover-cropping it to screen width cut
+   the people out of the frame in the owner's photo («الاشخاص مش
+   باينين»). Two-layer recipe: this FILL layer — the same image,
+   cover-fit, blurred and dimmed — fills the whole screen so no
+   empty bars show, while the main layer switches to contain
+   (.is-portrait below) and shows the WHOLE picture. An engine
+   without CSS filter support (a Chromium 53 risk) simply paints
+   the dimmed cover fill unblurred — still correct. The slight
+   scale hides the blur's transparent edge fringe. */
+.detail-backdrop-fill {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  object-fit: cover; opacity: 0.5;
+  -webkit-filter: blur(24px); filter: blur(24px);
+  transform: scale(1.08);
+}
+/* the portrait treatment for the MAIN layer: the whole picture,
+   centered, people complete and large */
+.detail-backdrop.is-portrait { object-fit: contain; }
 .detail-shade {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
   background: linear-gradient(180deg, rgba(11, 18, 32, 0.55) 0%, rgba(11, 18, 32, 0.88) 78%, #0b1220 100%);

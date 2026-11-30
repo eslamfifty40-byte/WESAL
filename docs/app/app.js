@@ -2167,7 +2167,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.21';
+var APP_VERSION = '1.3.22';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2224,12 +2224,57 @@ function lunaCall(uri, method, params) {
   } catch (e) {}
   return false;
 }
+/* like lunaCall, but delivers a successful response to onOk —
+   used by the volume read-back below. Same guards: no bridge
+   (browser/desktop) simply never calls back. */
+function lunaCallCb(uri, method, params, onOk) {
+  try {
+    if (window.webOS && window.webOS.service && window.webOS.service.request) {
+      window.webOS.service.request(uri, {
+        method: method, parameters: params,
+        onSuccess: function (res) { try { onOk(res); } catch (e) {} },
+        onFailure: function () {}
+      });
+      return true;
+    }
+  } catch (e) {}
+  try {
+    if (window.PalmServiceBridge) {
+      var bridge = new window.PalmServiceBridge();
+      bridge.onservicecallback = function (msg) {
+        try { onOk(JSON.parse(msg)); } catch (e) {}
+      };
+      bridge.call(uri + '/' + method, JSON.stringify(params));
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
 function applyVolume() {
   var v = activeVideo();
   var val = getVolume();
   if (v) { try { v.volume = val / 100; } catch (e) {} }
   /* the system volume follows the slider (0-100 scale) */
   lunaCall('luna://com.webos.audio', 'setVolume', { volume: val });
+  /* v1.3.22 (volume addendum): on the owner's TV the absolute
+     setVolume above is evidently NOT honored for this sideloaded
+     app — with the TV itself turned down, the slider moved and
+     the sound did not follow («مش بيعلي لو موطي»). Second,
+     best-effort attempt: READ the system volume back and walk it
+     to the slider target with the RELATIVE volumeUp/volumeDown
+     methods — the same calls the TV remote's own path uses.
+     Runs ONLY when the read actually answers; when it never does
+     (bridge absent or denied — browser, desktop), behavior is
+     exactly what it was: element volume + the setVolume above.
+     Bounded at 20 steps, fire-and-forget, silent on failure. */
+  lunaCallCb('luna://com.webos.audio', 'getVolume', {}, function (res) {
+    if (!res || typeof res.volume !== 'number') return;
+    var diff = val - res.volume;
+    if (!diff) return;
+    var steps = Math.min(20, Math.abs(diff));
+    var m = diff > 0 ? 'volumeUp' : 'volumeDown';
+    for (var i = 0; i < steps; i++) lunaCall('luna://com.webos.audio', m, {});
+  });
 }
 function applyBrightness() {
   var v = activeVideo();
@@ -5473,18 +5518,22 @@ function findItem(kind, id) {
 }
 function onTileClick() { activateTile(this); }
 /* ---------------- detail page (v1.3.14) ----------------
-   Opening a film or a series lands on its detail page — the
-   layout the owner approved from his own photos: full backdrop,
-   poster card on one side, the displayed (localized) title, meta
-   chips (duration / rating / year), genre + cast lines, the plot,
-   and the action buttons. «شاهد الآن» plays the film (a series:
-   enters the unchanged seasons/episodes flow); when a resume
+   Opening a film lands on its detail page — the layout the owner
+   approved from his own photos: full backdrop, poster card on
+   one side, the displayed (localized) title, meta chips
+   (duration / rating / year), genre + cast lines, the plot, and
+   the action buttons. «شاهد الآن» plays the film; when a resume
    point exists the buttons become «أكمل المشاهدة» + «ابدأ من
    البداية»; «المفضلة» toggles the favorite in place. Live and
    episode tiles never come here — they keep playing directly.
-   Metadata comes from get_vod_info / get_series_info; when the
-   server answers neither, the page still works from the catalog
-   item alone (title / poster / rating). */
+   v1.3.22: a SERIES no longer lands here — seasons-first entry
+   (openEpisodes from every tile) replaced the gate at the
+   owner's order; the series branch below is unreachable from the
+   UI and stays only as harmless machinery (its resume scan is
+   superseded by the home continue pill, which plays the episode
+   directly). Metadata comes from get_vod_info / get_series_info;
+   when the server answers neither, the page still works from the
+   catalog item alone (title / poster / rating). */
 var detailCtx = null;            // {kind:'movies'|'series', item}
 var detailInfo = null;           // info payload of the open item
 var detailEpResume = null;       // series only: {ep, entry, key} resumable episode
@@ -5570,6 +5619,23 @@ function detailFocusPrimary() {
     setFocus(primary);
   }
 }
+/* v1.3.22: the detail backdrop's aspect gate — a PORTRAIT image
+   (naturalHeight > naturalWidth) becomes the two-layer treatment:
+   the main layer contain-fits the WHOLE picture (people complete)
+   over the blurred cover fill; a wide image hides the fill and
+   keeps the single cover layer. Runs on the image's load event
+   and once synchronously for fully cached images. */
+function fitDetailBackdrop() {
+  var bd = $('detail-backdrop'), bdFill = $('detail-backdrop-fill');
+  if (!bd || !bdFill) return;
+  if (bd.naturalWidth > 0 && bd.naturalHeight > bd.naturalWidth) {
+    bd.classList.add('is-portrait');
+    bdFill.style.display = '';
+  } else {
+    bd.classList.remove('is-portrait');
+    bdFill.style.display = 'none';
+  }
+}
 function renderDetail() {
   if (!detailCtx) return;
   var kind = detailCtx.kind, it = detailCtx.item;
@@ -5594,14 +5660,35 @@ function renderDetail() {
      the screen under the shade (most VOD info payloads carry no
      backdrop at all, and the page sat on flat navy without one) */
   var bd = $('detail-backdrop');
+  var bdFill = $('detail-backdrop-fill');
   var backdrop = info.backdrop_path || '';
   if (Object.prototype.toString.call(backdrop) === '[object Array]') backdrop = backdrop[0] || '';
   if (!backdrop) backdrop = rawImg || '';
+  /* reset the v1.3.22 portrait treatment before the new image
+     loads, so a previous item's fit never flashes on this one */
+  bd.classList.remove('is-portrait');
+  bdFill.style.display = 'none';
   if (backdrop) {
-    bd.onerror = function () { bd.style.display = 'none'; };
+    /* v1.3.22: aspect gating on load — a PORTRAIT backdrop (the
+       poster-only case: no wide backdrop on the server) gets the
+       two-layer treatment so the people stay in frame; a wide
+       one keeps the single cover layer exactly as before */
+    bd.onerror = function () {
+      bd.style.display = 'none';
+      bd.classList.remove('is-portrait');
+      bdFill.style.display = 'none';
+    };
+    bd.onload = function () { fitDetailBackdrop(); };
+    bdFill.onerror = function () { bdFill.style.display = 'none'; };
+    bdFill.src = backdrop;
     bd.src = backdrop;
     bd.style.display = '';
-  } else { bd.removeAttribute('src'); bd.style.display = 'none'; }
+    /* a fully cached image may never fire load — gate now */
+    if (bd.complete && bd.naturalWidth > 0) fitDetailBackdrop();
+  } else {
+    bd.removeAttribute('src'); bd.style.display = 'none';
+    bdFill.removeAttribute('src'); bdFill.style.display = 'none';
+  }
   var poster = $('detail-poster'), nt = $('detail-poster-nt');
   nt.innerHTML = '<span class="nt-txt">' + esc(dispName) + '</span>';
   nt.style.background = nameTileGradient(dispName);
@@ -5721,6 +5808,14 @@ function activateTile(el) {
     } else if (kind === 'movies') {
       playMedia({ title: snapTitle, url: movieUrl(id, 'mp4'), type: 'mp4',
                   hist: snapshotFromTile(el), resumeKey: resumeKeyFor('movies', id) });
+    } else if (kind === 'series') {
+      /* v1.3.22: a series favorite/history snapshot whose catalog
+         entry has not been fetched yet still enters seasons-first,
+         built from the snapshot tile's own identity */
+      var snapImg = el.querySelector('img');
+      openEpisodes({ series_id: id, name: snapTitle,
+                     cover: snapImg ? (snapImg.getAttribute('src') || '') : '',
+                     category_id: null });
     }
     return;
   }
@@ -5737,9 +5832,12 @@ function activateTile(el) {
        owner approved) — playback starts from its buttons */
     openDetail('movies', it);
   } else {
-    /* v1.3.14: a series lands on its detail page too; its
-       «شاهد الآن» enters the unchanged seasons/episodes flow */
-    openDetail('series', it);
+    /* v1.3.22 (owner's explicit order): SEASONS FIRST — a series
+       goes straight to its seasons list (2+ seasons) or its one
+       season's episodes; there is no detail/«شاهد الآن» step
+       first («اخش اختار السيزون على طول»). Movies keep their
+       detail page unchanged. */
+    openEpisodes(it);
   }
 }
 
@@ -5784,10 +5882,11 @@ function seriesSeasons(res) {
   return out;
 }
 function openEpisodes(series) {
-  /* Back lands on the screen the series was opened FROM (browse,
-     search, or — v1.3.14 — its detail page) and re-renders it */
-  pushNav(activeScreen === 'screen-search' ? renderSearch :
-          (activeScreen === 'screen-detail' ? renderDetail : renderBrowse));
+  /* Back lands on the screen the series was opened FROM (browse
+     or search) and re-renders it. v1.3.22: a series is never
+     gated behind a detail page anymore (seasons-first entry), so
+     the restore never names one. */
+  pushNav(activeScreen === 'screen-search' ? renderSearch : renderBrowse);
   currentSeries = series;
   epInfo = null; epSeasons = []; epSeason = null; epLastSeason = null;
   $('ep-title').textContent = series.name;
