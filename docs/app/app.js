@@ -1706,7 +1706,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.12';
+var APP_VERSION = '1.3.13';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -6282,6 +6282,66 @@ function goBack() {
   /* splash: nothing */
 }
 
+/* ---------------- form Enter advancement (v1.3.13) ----------------
+   The owner's report: «كل لما بملا أي خانة وبدوس Enter مش بيجيبني
+   للي بعديها» — filling the add-account form field by field on the
+   TV, pressing Enter (the on-screen keyboard's confirm key, or a
+   physical keyboard's Enter) did NOTHING: the keydown handler
+   deliberately ignores every key while a field is being edited, and
+   inside a <form>-less page the native Enter has no default action,
+   so focus stayed on the finished field. The only way onward was to
+   leave the field and D-pad to the next one — the flow that let him
+   file a whole subscription's values one box off. Now Enter on a
+   form field ADVANCES through the form:
+     add-account:  name → server → username → password → «حفظ ودخول»
+     edit-account: username → password → «حفظ»
+   The search box belongs to NO chain — its Enter behavior is
+   unchanged. Spatial/arrow navigation is untouched. */
+var FORM_CHAINS = [
+  ['add-name', 'add-server', 'add-user', 'add-pass', 'add-save-btn'],
+  ['edit-user', 'edit-pass', 'edit-save-btn']
+];
+/* The webOS IME can deliver ONE confirm as TWO Enter keydowns: the
+   second lands on the field focus just advanced to. Remember the
+   advance target + timestamp so that echo is swallowed instead of
+   skipping a field. */
+var formAdvanceMark = { to: null, at: 0 };
+function formNextField(el) {
+  for (var c = 0; c < FORM_CHAINS.length; c++) {
+    var ids = FORM_CHAINS[c], idx = -1, i, n;
+    for (i = 0; i < ids.length; i++) if ($(ids[i]) === el) { idx = i; break; }
+    if (idx < 0) continue;
+    for (i = idx + 1; i < ids.length; i++) {
+      n = $(ids[i]);
+      /* skip stops that are not stops right now — the account name
+         is readOnly and loses .focusable while the server is our
+         gateway (the name-lock), so it is never an advance target */
+      if (n && n.classList.contains('focusable') && !n.readOnly) return n;
+    }
+    return null;      /* el is in this chain; nothing follows it */
+  }
+  return null;        /* el belongs to no form chain */
+}
+function advanceFormField(el) {
+  var next = formNextField(el);
+  if (!next) return false;
+  formAdvanceMark.to = next;
+  formAdvanceMark.at = Date.now();
+  if (next.tagName === 'INPUT') {
+    setFocus(next);   /* visual focus first … */
+    next.focus();     /* … then DOM focus: the on-screen keyboard
+                         reopens on the next field and typing
+                         continues there; if the keyboard is later
+                         dismissed, focus sits on THIS field */
+  } else {
+    /* the save button: close the keyboard and land on the button —
+       focus ends on a real element, never stranded on <body> */
+    try { el.blur(); } catch (e) {}
+    setFocus(next);
+  }
+  return true;
+}
+
 /* ---------------- keyboard ----------------
    CAPTURE phase on window: webOS reserves the Back key at platform level
    (and the <video> pipeline can swallow keys in the player), so a
@@ -6367,13 +6427,32 @@ window.addEventListener('keydown', function (ev) {
     return;
   }
   if (typing) {
+    /* v1.3.13: Enter is the ONE key intercepted while editing — on
+       a form field it advances to the next field (see the
+       form-chain block above). The IME-confirm echo (a second Enter
+       landing on the field focus just advanced to, within 400ms of
+       the advance) is swallowed so one confirm never skips two
+       fields. While a combobox panel is open, Enter keeps its old
+       behavior (nothing) — the panel owns the field. */
+    if (code === 13 && !openPanel) {
+      if (formAdvanceMark.to === inputEl &&
+          Date.now() - formAdvanceMark.at < 400) {
+        ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        return;
+      }
+      if (advanceFormField(inputEl)) {
+        ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        return;
+      }
+    }
     /* While a text field is being edited, the handler intercepts
        NOTHING else: no preventDefault, no rerouting. Character
        keys, Backspace and the webOS on-screen keyboard work
        untouched (in 1.3.5 Enter submitted the form and Up/Down
        blurred the field mid-edit — keys the IME itself sends —
-       which is part of why the form felt hung). Field-to-field
-       movement happens after leaving the field, via the D-pad. */
+       which is part of why the form felt hung). */
     return;
   }
   /* ---------------- player screen keys (v1.3.0) ----------------
@@ -6793,6 +6872,31 @@ function init() {
   /* typing a different server live-updates the name lock */
   $('add-server').addEventListener('input', function () { refreshNameLock(); });
   $('edit-save-btn').addEventListener('click', function () { doSaveEditAccount(); });
+  /* v1.3.13: keyboard-dismissal focus net for the form fields. When
+     the webOS on-screen keyboard closes it can drop DOM focus to
+     <body>; the field that was being edited (or the one Enter
+     advanced to) must keep the app's focus — never nothing. The net
+     only re-asserts when focus went NOWHERE (activeElement is
+     <body>) and the app focus is the blurred field itself or truly
+     lost, so it can never fight a deliberate focus move. */
+  var formInputIds = ['add-name', 'add-server', 'add-user', 'add-pass', 'edit-user', 'edit-pass'];
+  for (var fi = 0; fi < formInputIds.length; fi++) {
+    (function (inp) {
+      if (!inp) return;
+      inp.addEventListener('blur', function () {
+        setTimeout(function () {
+          var ae = document.activeElement;
+          if (ae && ae !== document.body) return;   /* focus moved somewhere real */
+          var scr = inp;
+          while (scr && !(scr.classList && scr.classList.contains('screen'))) scr = scr.parentElement;
+          if (!scr || scr.id !== activeScreen) return;   /* its screen is no longer up */
+          if (focusedEl && focusedEl !== inp && document.contains(focusedEl)) return;
+          if (focusedEl !== inp) setFocus(inp);
+          inp.classList.add('focused');
+        }, 0);
+      });
+    })($(formInputIds[fi]));
+  }
   $('toggle-edit-pass').addEventListener('click', function () {
     var p = $('edit-pass');
     var show = p.type === 'password';
