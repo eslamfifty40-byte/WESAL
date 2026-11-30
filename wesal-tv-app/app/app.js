@@ -1901,7 +1901,24 @@ function firstContentFocusable(screenId) {
   }
   return list.length ? list[0] : null;
 }
-function setFocus(el) {
+/* v1.3.6 (item 2c): two guards the TV verdict proved necessary.
+   - Re-entrancy: asking for the element that ALREADY holds focus is
+     a no-op. In 1.3.5 every redundant call re-ran ensureVisible
+     (programmatic scroll) + scrollbar refresh, and a scroll can
+     re-fire mouseover under the stationary pointer, which called
+     setFocus again — a focus/scroll/hover churn loop around form
+     fields that made the app feel hung.
+   - Edit protection: while the user is EDITING a text input (it
+     holds real DOM focus), a non-explicit caller may not move the
+     visual focus away from it. Every key/click/flow caller is
+     explicit by default; the pointer hover handler — the one caller
+     that can fire spontaneously — passes viaNav=false. */
+function setFocus(el, viaNav) {
+  if (el && el === focusedEl) return;
+  if (el && viaNav === false) {
+    var ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && el !== ae) return;
+  }
   if (focusedEl) focusedEl.classList.remove('focused');
   focusedEl = el;
   if (el) {
@@ -1922,6 +1939,12 @@ function setFocus(el) {
    it instantly — no animation, one layout read per axis. The focused
    element is brought fully into view with up to one element of context
    where the container has room for it. */
+/* v1.3.6 (item 2e): stamp of the last PROGRAMMATIC scroll. A scroll
+   moves content under the stationary pointer, and the browser then
+   fires mouseover for whatever now sits under it — the hover handler
+   ignores hovers within 300ms of this stamp (see the pointer
+   section), so a focus-follow scroll can never retrigger hover. */
+var lastProgScrollAt = 0;
 function ensureVisible(el) {
   var c = el.parentElement;
   while (c && c !== document.body) {
@@ -1929,6 +1952,7 @@ function ensureVisible(el) {
     c = c.parentElement;
   }
   if (!c || c === document.body) return;
+  var ost = c.scrollTop, osl = c.scrollLeft;
   var er = el.getBoundingClientRect(), cr = c.getBoundingClientRect();
   if (c.scrollHeight > c.clientHeight + 4) {
     var ctx = Math.min(er.height, 90);
@@ -1939,6 +1963,7 @@ function ensureVisible(el) {
   }
   if (er.left < cr.left) c.scrollLeft -= (cr.left - er.left) + 20;
   else if (er.right > cr.right) c.scrollLeft += (er.right - cr.right) + 20;
+  if (c.scrollTop !== ost || c.scrollLeft !== osl) lastProgScrollAt = Date.now();
 }
 var domGen = 0;   /* bumped by every render that rebuilds focusables */
 var focusGeom = { key: '', els: null, rects: null };
@@ -3365,6 +3390,7 @@ function sbScrollToFrac(container, frac) {
     pagerJump(st.pager, Math.round(frac * Math.max(0, st.total - st.vis)));
   } else {
     container.scrollTop = Math.round(frac * (container.scrollHeight - container.clientHeight));
+    lastProgScrollAt = Date.now();   /* v1.3.6 (2e): scroll-retrigger guard */
     refreshSb(container);
   }
 }
@@ -4205,7 +4231,17 @@ function showPlayerBar() {
 }
 function hidePlayerBar() {
   if (barTimer) { clearTimeout(barTimer); barTimer = null; }
-  if (popupMode) return;                /* the bar stays while a slider is open */
+  if (popupMode) {
+    /* v1.3.6 (item 1c): the popup's lifetime is tied to the bar's
+       timer — when the bar auto-hides, the popup closes WITH it and
+       focus returns to the button that opened it. In 1.3.5 this
+       function returned early while a popup was open, so the timer
+       could never hide the bar and the popup stayed on screen
+       forever (the owner's photos, minutes apart, same popup). */
+    var tf = (popupReturnFocus && document.contains(popupReturnFocus)) ? popupReturnFocus : $('pb-toggle');
+    closePopupSilent();
+    if (tf) setFocus(tf);
+  }
   $('player-bar').className = 'player-bar' + (isLiveCtx() ? ' is-live' : '');
 }
 function updateToggleLabel() {
@@ -4326,18 +4362,51 @@ function renderPopupValue() {
   $('pb-pop-fill').style.width = ((v - min) / (max - min) * 100) + '%';
   $('pb-pop-value').textContent = popupMode === 'vol' ? v + '' : v + '%';
 }
-function adjustPopup(delta) {
-  if (!popupMode) return;
-  if (popupMode === 'vol') {
+/* v1.3.6 (item 1): ONE value-adjust routine shared by every input
+   path — popup keys, popup −/+ buttons, and (new) Left/Right while
+   standing on the bar's الصوت/الإضاءة button. The stored value, the
+   displayed value and the applied value (video.volume / brightness
+   filter) can never drift apart because they all flow from here. */
+function adjustValue(mode, delta) {
+  if (mode === 'vol') {
     var v = Math.max(0, Math.min(100, getVolume() + delta));
     try { localStorage.setItem(VOL_KEY, String(v)); } catch (e) {}
     applyVolume();
-  } else {
-    var b = Math.max(100, Math.min(160, getBrightness() + delta));
-    try { localStorage.setItem(BRT_KEY, String(b)); } catch (e) {}
-    applyBrightness();
+    return v;
   }
+  var b = Math.max(100, Math.min(160, getBrightness() + delta));
+  try { localStorage.setItem(BRT_KEY, String(b)); } catch (e) {}
+  applyBrightness();
+  return b;
+}
+function adjustPopup(delta) {
+  if (!popupMode) return;
+  adjustValue(popupMode, delta);
   renderPopupValue();
+  showPlayerBar();
+}
+/* transient value bubble for the bar-button path (no popup open):
+   «الصوت 85» floats above the bar for ~1.2s per adjustment */
+var bubbleTimer = null;
+function showValueBubble(mode) {
+  var b = $('pb-bubble');
+  if (!b) return;
+  var v = mode === 'vol' ? getVolume() : getBrightness();
+  b.textContent = (mode === 'vol' ? t('volume') : t('brightness')) + ' ' +
+    (mode === 'vol' ? String(v) : v + '%');
+  b.className = 'pb-bubble show';
+  if (bubbleTimer) clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(function () { b.className = 'pb-bubble'; }, 1200);
+}
+/* Left/Right while focus sits on the الصوت or الإضاءة BAR button
+   adjust immediately — in 1.3.5 those keys fell through to spatial
+   navigation and just moved focus off the button, so the most
+   natural gesture («stand on الصوت, press Left/Right») never touched
+   the value (owner: «ما بتزودش وما بيتعليش»). OK still opens the
+   popup; the popup remains the fine-control surface. */
+function adjustBarValue(mode, delta) {
+  adjustValue(mode, delta);
+  showValueBubble(mode);
   showPlayerBar();
 }
 function resetBrightness() {
@@ -4766,8 +4835,15 @@ window.addEventListener('keydown', function (ev) {
       code !== 461 && code !== 10009 && code !== 27) {
     try { showPlayerBar(); } catch (e) {}
   }
+  /* v1.3.6 (item 2b): «typing» is decided by the event TARGET as
+     well as document.activeElement, and covers TEXTAREA too — the
+     guard must hold for the exact events the TV/IME delivers, not
+     only for the focus states the old tests simulated. */
   var ae = document.activeElement;
-  var typing = ae && ae.tagName === 'INPUT' && activeScreen !== 'screen-player';
+  var tgt = ev.target;
+  var inputEl = (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) ? ae
+    : ((tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA')) ? tgt : null);
+  var typing = !!inputEl && activeScreen !== 'screen-player';
   if (code === 461 || code === 10009) {
     ev.preventDefault();
     if (ev.stopPropagation) ev.stopPropagation();
@@ -4775,33 +4851,28 @@ window.addEventListener('keydown', function (ev) {
       closePanel(openPanel === 'server' ? $('add-server') : $('add-name'));
       return;
     }
-    if (typing) { ae.blur(); }
+    if (typing) {
+      /* Back while EDITING only leaves the field (blur — the
+         on-screen keyboard closes, visual focus stays on the
+         field); it no longer also pops the screen under a
+         half-typed form. A second Back, no longer typing,
+         navigates back as usual. */
+      inputEl.blur();
+      if (focusedEl !== inputEl) setFocus(inputEl);
+      return;
+    }
     goBack();
     return;
   }
   if (typing) {
-    if (code === 13) { /* Enter inside a field: confirm */
-      ev.preventDefault();
-      var field = ae;
-      field.blur();
-      if (field.id === 'add-pass') doSaveAccount();
-      else if (field.id === 'add-name') setFocus($('add-server'));
-      else if (field.id === 'add-server') setFocus($('add-user'));
-      else if (field.id === 'add-user') setFocus($('add-pass'));
-      else if (field.id === 'edit-user') setFocus($('edit-pass'));
-      else if (field.id === 'edit-pass') doSaveEditAccount();
-      else if (field.id === 'search-input') { renderSearch(); setFocus($('search-btn')); }
-      else setFocus(field);
-      return;
-    }
-    if (code === 38 || code === 40) { /* allow leaving the field with up/down */
-      ev.preventDefault();
-      ae.blur();
-      if (focusedEl !== ae) setFocus(ae);
-      moveFocus(code === 38 ? 'up' : 'down');
-      return;
-    }
-    return; /* let all other keys go to the input / on-screen keyboard */
+    /* While a text field is being edited, the handler intercepts
+       NOTHING else: no preventDefault, no rerouting. Character
+       keys, Backspace and the webOS on-screen keyboard work
+       untouched (in 1.3.5 Enter submitted the form and Up/Down
+       blurred the field mid-edit — keys the IME itself sends —
+       which is part of why the form felt hung). Field-to-field
+       movement happens after leaving the field, via the D-pad. */
+    return;
   }
   /* ---------------- player screen keys (v1.3.0) ----------------
      Any key wakes the bottom bar. With a slider popup open, Left/Right
@@ -4828,7 +4899,13 @@ window.addEventListener('keydown', function (ev) {
              never swallows navigation into a dead end */
           cyclePopupFocus(code === 40 ? 1 : -1);
         } else if (code === 13) {
-          activate(focusedEl);
+          /* v1.3.6 (item 1c): OK on the SLIDER itself closes the
+             popup — in 1.3.5 it dispatched a click on an element
+             with no click handler, a dead key at the exact spot
+             focus lands when the popup opens. OK on − / + / reset
+             still activates them. */
+          if (focusedEl === $('pb-pop-slider')) closePopup();
+          else activate(focusedEl);
         }
         return;
       }
@@ -4836,6 +4913,16 @@ window.addEventListener('keydown', function (ev) {
       showPlayerBar();
       if (barWasHidden && (code === 37 || code === 38 || code === 39 || code === 40)) {
         ev.preventDefault();
+        return;
+      }
+      /* v1.3.6 (item 1a): standing on the الصوت / الإضاءة bar button,
+         Left/Right adjust that value immediately (with the value
+         bubble) instead of walking focus away; OK opens the popup */
+      if ((code === 37 || code === 39) &&
+          (focusedEl === $('pb-vol') || focusedEl === $('pb-bright'))) {
+        ev.preventDefault();
+        adjustBarValue(focusedEl === $('pb-vol') ? 'vol' : 'bright',
+                       code === fwdCode ? 5 : -5);
         return;
       }
       if (focusedEl === $('pb-track') && (code === 37 || code === 39)) {
@@ -4937,12 +5024,42 @@ function focusableAncestor(el) {
    - for 1.5s after ANY remote keypress, keys win: ignore hovers.
    lastKeyAt is stamped at the top of the keydown handler. */
 var lastHoverX = -1, lastHoverY = -1;
+/* last RECORDED pointer position across all pointer events — the
+   player-bar wake uses it to tell a real pointer move (a wake
+   gesture) from a layout-induced re-hover at identical coordinates
+   (the bar sliding out from under a parked pointer) */
+var lastPtrX = -1, lastPtrY = -1;
 var lastKeyAt = 0;
+/* v1.3.6 (item 2a): screens built around text inputs get NO
+   hover-focus at all. On the TV the phone-remote pointer parks or
+   jitters over the form, and every processed hover stole the visual
+   focus from the field being edited (proven by an event-level
+   storm test) — combined with the scroll-retrigger below, the
+   add-account form felt completely hung. Clicks still focus and
+   activate there (the document click handler is untouched), and
+   the D-pad works as before. */
+var FORM_SCREENS = { 'screen-accounts': true, 'screen-add-account': true,
+                     'screen-edit-account': true, 'screen-search': true };
 document.addEventListener('mouseover', function (ev) {
   if (dragState) return;              /* no focus churn mid-drag */
-  if (activeScreen === 'screen-player' && playerCtx) { try { showPlayerBar(); } catch (e) {} }
   var hx = (typeof ev.clientX === 'number') ? ev.clientX : -1;
   var hy = (typeof ev.clientY === 'number') ? ev.clientY : -1;
+  /* v1.3.6: the bar wakes on pointer MOVEMENT only. When the bar
+     auto-hides it slides out from under the parked pointer and the
+     browser fires a fresh mouseover (on the video) at the SAME
+     coordinates — counting that as a wake gesture made the bar
+     re-open itself forever and the popup with it (proven in the
+     real-Chrome probe: popup closed at the 4s tick, bar instantly
+     back). Identical coordinates = not a gesture. */
+  var ptrMoved = (hx !== lastPtrX || hy !== lastPtrY);
+  if (ptrMoved) { lastPtrX = hx; lastPtrY = hy; }
+  if (ptrMoved && activeScreen === 'screen-player' && playerCtx) { try { showPlayerBar(); } catch (e) {} }
+  if (FORM_SCREENS[activeScreen]) return;               /* no hover-focus on form screens */
+  /* v1.3.6 (item 2e): a hover fired because a PROGRAMMATIC scroll
+     (focus-follow, drag, scrollbar jump) moved content under the
+     stationary pointer is not pointer movement — ignore hovers for
+     300ms after any such scroll */
+  if (Date.now() - lastProgScrollAt < 300) return;
   if (hx === lastHoverX && hy === lastHoverY) return;   /* parked pointer */
   if (Date.now() - lastKeyAt < 1500) return;            /* remote is driving */
   lastHoverX = hx; lastHoverY = hy;
@@ -4955,9 +5072,12 @@ document.addEventListener('mouseover', function (ev) {
   var scr = el.parentElement;
   while (scr && !(scr.classList && scr.classList.contains('screen'))) scr = scr.parentElement;
   if (scr && scr.id !== activeScreen) return;
-  setFocus(el);
+  /* viaNav=false: hover is not explicit navigation — setFocus will
+     refuse to pull focus away from a text input being edited */
+  setFocus(el, false);
 });
-document.addEventListener('mousemove', function () {
+document.addEventListener('mousemove', function (ev) {
+  if (ev && typeof ev.clientX === 'number') { lastPtrX = ev.clientX; lastPtrY = ev.clientY; }
   if (activeScreen === 'screen-player' && playerCtx) { try { showPlayerBar(); } catch (e) {} }
 });
 /* ---- drag-to-scroll ---- */
@@ -4983,6 +5103,7 @@ document.addEventListener('mousemove', function (ev) {
   if (!dragState.moved && Math.abs(dy) < 6) return;   /* <6px: still a click */
   dragState.moved = true;
   dragState.container.scrollTop = dragState.scrollTop - dy;
+  lastProgScrollAt = Date.now();   /* v1.3.6 (2e): scroll-retrigger guard */
 });
 document.addEventListener('mouseup', function () {
   if (!dragState) return;

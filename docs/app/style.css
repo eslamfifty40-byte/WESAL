@@ -41,6 +41,13 @@ html, body {
 .field::placeholder { color: #5f7195; text-align: start; }
 .pass-row { display: flex; gap: 12px; align-items: stretch; }
 .pass-row .field { flex: 1; }
+/* v1.3.6 (item 3c): the show/hide toggle sits at the INLINE-START of
+   the password row (the right side in RTL, where the row's label
+   also sits) — in 1.3.5 it landed on the far side from the label.
+   RTL: reversing the row puts the toggle at the physical right;
+   LTR: pulling it first puts it at the physical left. */
+html[dir="rtl"] .pass-row { flex-direction: row-reverse; }
+html[dir="ltr"] .pass-row .eye-btn { order: -1; }
 .eye-btn {
   width: 96px; display: flex; align-items: center; justify-content: center;
   font-size: 22px; font-weight: 700; color: #dbe6f7;
@@ -106,12 +113,33 @@ html, body {
 .form-box { display: flex; flex-direction: column; max-height: 100%; }
 .form-topbar {
   display: flex; justify-content: space-between; align-items: center;
-  flex: 0 0 auto; height: 80px; margin-bottom: 2px;
+  flex: 0 0 auto; height: 150px; margin-bottom: 2px;
 }
-.form-logo { width: 64px; height: 64px; border-radius: 16px; flex: 0 0 auto; }
-.form-topbar .qr-img { width: 52px !important; height: 52px !important; max-width: 52px !important; max-height: 52px !important; border-radius: 10px; }
-.form-topbar .qr-caption { margin-top: 3px; font-size: 15px; }
-.form-box .login-sub { margin: 2px 0 8px; font-size: 24px; flex: 0 0 auto; }
+/* v1.3.6 (item 3a, fit): the QR caption sits BESIDE the code, not
+   under it — the taller header (icon 96 / QR 144) must not push
+   the username/password fields below the fold. New 720p budget:
+   topbar 150 + app title ~48 + heading ~32 + 4 field groups 344
+   + error 26 + save footer 72 = 672 vs 648 available (form
+   screens use 36px vertical padding) — the fields pane keeps a
+   few px of scroll as the designed fallback, and focus-follow
+   scrolls the focused field into view. */
+#screen-add-account, #screen-edit-account { padding-top: 36px; padding-bottom: 36px; }
+.qr-block { display: flex; align-items: center; gap: 10px; }
+/* v1.3.6 (item 3a): the owner could barely see the app icon and the
+   QR code in his TV photo — both are substantially larger now
+   (icon ~96px, QR ~144px); the fields area below is a scrolling
+   flex child, so the taller header costs it nothing. */
+.form-logo { width: 96px; height: 96px; border-radius: 18px; flex: 0 0 auto; }
+.form-topbar .qr-img { width: 144px !important; height: 144px !important; max-width: 144px !important; max-height: 144px !important; border-radius: 12px; }
+/* v1.3.6 (item 3b): the app name as a clear title above the form
+   heading, in the brand treatment (white + accent-gradient «TV») */
+.form-app-title {
+  font-size: 42px; font-weight: 800; letter-spacing: 1px; color: #fff;
+  text-align: center; margin: 0; line-height: 1.15; flex: 0 0 auto;
+}
+.form-app-title span { background: linear-gradient(90deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: #8b5cf6; }
+.form-topbar .qr-caption { margin-top: 0; font-size: 15px; max-width: 84px; white-space: normal; }
+.form-box .login-sub { margin: 0 0 4px; font-size: 24px; flex: 0 0 auto; }
 .form-fields { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 4px; scrollbar-width: none; }
 .form-fields::-webkit-scrollbar { display: none; }
 .form-foot { flex: 0 0 auto; }
@@ -124,12 +152,12 @@ html, body {
 .field.locked { opacity: 0.55; }
 .combo-arrow.locked { opacity: 0.35; pointer-events: none; }
 .qr-block { text-align: center; flex: 0 0 auto; }
-.qr-img { width: 92px; height: 92px; max-width: 92px; max-height: 92px; flex: none; border-radius: 14px; display: block; }
+.qr-img { width: 144px; height: 144px; max-width: 144px; max-height: 144px; flex: none; border-radius: 14px; display: block; }
 /* Belt-and-braces: the QR size must never depend on one class rule
    alone — on the owner's webOS engine the plain rule was not applied
    and the image fell back to its intrinsic 290px (v1.2.2 bug). The
    <img> tags also carry width/height attributes. */
-img.qr-img { width: 92px !important; height: 92px !important; max-width: 92px !important; max-height: 92px !important; }
+img.qr-img { width: 144px !important; height: 144px !important; max-width: 144px !important; max-height: 144px !important; }
 .qr-caption { margin-top: 6px; font-size: 20px; color: #9fb2d0; white-space: nowrap; }
 
 /* ---------- home (Smarters/Show Plus style) ---------- */
@@ -525,7 +553,7 @@ html[dir="ltr"] .ep-row .fav-heart { margin-left: auto; }
    both inside the screen's safe padding. */
 .accounts-head {
   display: flex; justify-content: space-between; align-items: flex-start;
-  flex: 0 0 auto; max-height: 150px; overflow: hidden; margin-top: 2px;
+  flex: 0 0 auto; max-height: 198px; overflow: hidden; margin-top: 2px;
 }
 .accounts-brand { text-align: start; }
 .accounts-head .logo-text { font-size: 74px; }
@@ -650,6 +678,14 @@ html[dir="ltr"] .pb-pop-fill, html[dir="ltr"] .pb-buffered, html[dir="ltr"] .pb-
 .pb-pop-step { min-width: 58px; text-align: center; font-size: 30px; font-weight: 800; line-height: 1; direction: ltr; }
 #pb-pop-reset { display: none; }
 .pb-popup.is-bright #pb-pop-reset { display: block; }
+/* v1.3.6: transient value bubble for bar-button Left/Right adjusts */
+.pb-bubble {
+  position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%);
+  display: none; z-index: 9; padding: 12px 30px;
+  font-size: 27px; font-weight: 700; color: #fff; white-space: nowrap;
+  background: rgba(8, 12, 22, 0.92); border: 2px solid #3b4f7d; border-radius: 999px;
+}
+.pb-bubble.show { display: block; }
 
 /* ---------- exit confirmation dialog ---------- */
 .dialog-overlay {
