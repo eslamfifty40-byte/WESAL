@@ -149,7 +149,15 @@ fun VerifyPhoneScreen(
                             value = state.phoneNumberInput,
                             onValueChange = viewModel::updatePhoneInput,
                             label = { Text(if (strings.isEnglish) "Phone Number" else "رقم الهاتف") },
-                            placeholder = { Text("010xxxxxxxx") },
+                            placeholder = {
+                                Text(
+                                    when (state.selectedCountry.iso) {
+                                        "EG" -> "010xxxxxxxx"
+                                        "SA", "AE" -> "5xxxxxxxx"
+                                        else -> "xxxxxxxxx"
+                                    }
+                                )
+                            },
                             leadingIcon = {
                                 Icon(Icons.Default.Phone, contentDescription = null, tint = palette.turquoise)
                             },

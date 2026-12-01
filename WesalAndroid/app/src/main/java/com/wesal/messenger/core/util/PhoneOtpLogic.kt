@@ -97,6 +97,12 @@ object PhoneOtpLogic {
     fun arabicMessageForErrorCode(errorCode: String?, serverMessage: String?, fallback: String): String {
         when (errorCode?.trim()) {
             "delivery_failed" -> return "تعذر إرسال الكود حالياً — حاول مرة أخرى بعد شوية"
+            // r37: the delivery provider explicitly rejected this destination
+            // (as opposed to a transport/config failure above) — say so
+            // honestly instead of a generic "try later" that will never work.
+            // Sent by send-phone-code once its r37 build is deployed; inert
+            // until then (older builds never emit the code).
+            "delivery_rejected" -> return "تعذر إرسال الكود للرقم ده — مزوّد الإرسال رفض الرقم. اتأكد إن الرقم مكتوب صح وإن عليه واتساب، أو جرّب رقم تاني"
             "rate_limited_resend" -> return "استنى دقيقة قبل ما تطلب كود جديد"
             "rate_limited_hourly" -> return "وصلت للحد الأقصى لطلب الأكواد للرقم ده — حاول مرة أخرى بعد شوية"
             "code_expired" -> return "الكود انتهت صلاحيته — اطلب كود جديد"

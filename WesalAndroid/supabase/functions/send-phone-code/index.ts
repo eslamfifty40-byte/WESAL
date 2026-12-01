@@ -38,18 +38,32 @@ import {
 // the API key stays in the ZAVU_API_KEY secret).
 const ZAVU_WHATSAPP_SENDER_ID = "kd73bkrwc88xf1w7r5q3myfp918k00jt";
 
+type ZavuOutcome =
+  | { channel: string }
+  | { channel: null; rejected: boolean; detail: string };
+
+/**
+ * Tries WhatsApp, then SMS. Distinguishes (r37) an explicit provider
+ * REJECTION of the destination (Zavu answered with an HTTP error — e.g.
+ * the number is not on WhatsApp / not a routable destination) from a
+ * transport or configuration failure (network error, missing API key):
+ * the app must be able to tell the user "your number was refused" instead
+ * of a generic "try again later" that can never succeed.
+ */
 async function sendCodeViaZavu(
   phone: string,
   code: string,
-): Promise<string | null> {
+): Promise<ZavuOutcome> {
   const apiKey = Deno.env.get("ZAVU_API_KEY") ?? "";
-  if (!apiKey) return null;
+  if (!apiKey) return { channel: null, rejected: false, detail: "missing_api_key" };
   const text =
     `كود التحقق بتاعك في وصال: ${code} — صالح ١٠ دقايق. ما تشاركهوش مع حد.`;
   const attempts: { channel: string; senderId?: string }[] = [
     { channel: "whatsapp", senderId: ZAVU_WHATSAPP_SENDER_ID },
     { channel: "sms_oneway" },
   ];
+  let sawRejection = false;
+  let lastDetail = "";
   for (const attempt of attempts) {
     try {
       const headers: Record<string, string> = {
@@ -62,13 +76,15 @@ async function sendCodeViaZavu(
         headers,
         body: JSON.stringify({ to: phone, channel: attempt.channel, text }),
       });
-      if (res.ok) return attempt.channel;
-      await res.text().catch(() => "");
-    } catch {
-      // Fall through to the next channel.
+      if (res.ok) return { channel: attempt.channel };
+      const bodyText = await res.text().catch(() => "");
+      sawRejection = true;
+      lastDetail = `${attempt.channel}:http_${res.status}:${bodyText.slice(0, 200)}`;
+    } catch (err) {
+      lastDetail = `${attempt.channel}:network:${String(err).slice(0, 120)}`;
     }
   }
-  return null;
+  return { channel: null, rejected: sawRejection, detail: lastDetail };
 }
 
 Deno.serve(async (req: Request) => {
@@ -149,13 +165,27 @@ Deno.serve(async (req: Request) => {
     return jsonError(500, "server_error", "خطأ في الخادم — حاول مرة أخرى");
   }
 
-  const channel = await sendCodeViaZavu(phone, code);
-  if (!channel) {
+  const outcome = await sendCodeViaZavu(phone, code);
+  if (!outcome.channel) {
+    // Server-side diagnostics only (hash, never the number or the code):
+    // which channel refused and what Zavu answered.
+    console.error(
+      "send-phone-code delivery failure",
+      phoneHash,
+      outcome.detail,
+    );
+    if (outcome.rejected) {
+      return jsonError(
+        503,
+        "delivery_rejected",
+        "تعذر إرسال الكود للرقم ده — مزوّد الإرسال رفض الرقم. اتأكد إن الرقم مكتوب صح وحاول تاني",
+      );
+    }
     return jsonError(
       503,
       "delivery_failed",
       "تعذر إرسال الكود دلوقتي — حاول مرة أخرى بعد شوية",
     );
   }
-  return jsonOk({ channel, expiresInSeconds: PHONE_CODE_TTL_MS / 1000 });
+  return jsonOk({ channel: outcome.channel, expiresInSeconds: PHONE_CODE_TTL_MS / 1000 });
 });

@@ -2011,9 +2011,9 @@ fun WhatsAppOtpNotArrivedHint(
     ) {
         Text(
             text = if (strings.isEnglish) {
-                "If the code doesn't arrive on WhatsApp: first send the word «ابدأ» to WESAL's number 01013545227 on WhatsApp, then tap Resend code."
+                "If the code doesn't arrive on WhatsApp: first send the word «ابدأ» to WESAL's number +201013545227 on WhatsApp, then tap Resend code."
             } else {
-                "لو الكود موصلش على واتساب: ابعت كلمة «ابدأ» لرقم وِصال 01013545227 على واتساب الأول، وبعدين دوس إعادة إرسال الكود."
+                "لو الكود موصلش على واتساب: ابعت كلمة «ابدأ» لرقم وِصال ‎+201013545227 على واتساب الأول، وبعدين دوس إعادة إرسال الكود."
             },
             style = MaterialTheme.typography.bodySmall,
             color = palette.textSecondary,

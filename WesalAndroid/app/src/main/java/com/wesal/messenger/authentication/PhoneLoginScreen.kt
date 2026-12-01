@@ -722,7 +722,15 @@ fun PhoneLoginScreen(
                         onValueChange = viewModel::updatePhoneInput,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(if (strings.isEnglish) "Phone Number" else "رقم الهاتف") },
-                        placeholder = { Text("010xxxxxxxx") },
+                        placeholder = {
+                            Text(
+                                when (state.selectedCountry.iso) {
+                                    "EG" -> "010xxxxxxxx"
+                                    "SA", "AE" -> "5xxxxxxxx"
+                                    else -> "xxxxxxxxx"
+                                }
+                            )
+                        },
                         leadingIcon = {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
