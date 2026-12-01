@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Wesal TV — تحميل التطبيق</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b1220; color: #eef2f9; font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+         min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .card { width: 100%; max-width: 430px; text-align: center; }
+  .logo { width: 96px; height: 96px; border-radius: 22px; }
+  h1 { font-size: 34px; margin-top: 14px; }
+  h1 .tv { color: #8b5cf6; }
+  .sub { color: #9fb0c9; font-size: 16px; margin-top: 8px; }
+  .btn { display: block; text-decoration: none; color: #fff; border-radius: 18px;
+         padding: 20px 18px; margin-top: 18px; text-align: right; position: relative;
+         background: linear-gradient(90deg, #2563eb, #7c3aed); border: 2px solid #4d6fff; }
+  .btn .t { font-size: 22px; font-weight: bold; display: block; }
+  .btn .d { font-size: 14px; color: #dbe6ff; display: block; margin-top: 5px; line-height: 1.6; }
+  .btn.tv-btn { background: #16233d; border-color: #33507e; }
+  .badge { position: absolute; top: -11px; inset-inline-start: 14px; background: #22c55e; color: #06280f;
+           font-size: 12px; font-weight: bold; padding: 3px 10px; border-radius: 999px; display: none; }
+  .btn.rec .badge { display: inline-block; }
+  .foot { color: #63769a; font-size: 13px; margin-top: 26px; line-height: 1.8; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="logo" src="app/icon.png" alt="Wesal TV">
+    <h1>Wesal <span class="tv">TV</span></h1>
+    <p class="sub">اختر جهازك وحمّل التطبيق</p>
+
+    <a class="btn" id="btn-phone" href="https://is.gd/wesaltvapk">
+      <span class="badge">الأقرب لجهازك</span>
+      <span class="t">تطبيق الموبايل</span>
+      <span class="d">لأي موبايل أو تابلت أندرويد — حمّل وثبّت على طول</span>
+    </a>
+
+    <a class="btn tv-btn" id="btn-tv" href="https://is.gd/wesaltvipk">
+      <span class="badge">الأقرب لجهازك</span>
+      <span class="t">تطبيق التلفزيون</span>
+      <span class="d">لتلفزيونات LG — حمّل الملف على موبايلك الأول، وبعدين ثبّته على التلفزيون بتطبيق webOS Dev Manager</span>
+    </a>
+
+    <p class="foot">بعد التثبيت: افتح التطبيق وادخل باسم المستخدم وكلمة المرور اللي وصلوك.</p>
+  </div>
+<script>
+  if (/Android/i.test(navigator.userAgent || "")) {
+    document.getElementById("btn-phone").className += " rec";
+  }
+</script>
+</body>
+</html>
