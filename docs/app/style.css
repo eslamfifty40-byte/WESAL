@@ -1368,9 +1368,20 @@ html[dir="ltr"] .mini-x { left: 8px; }
   html[dir="ltr"].touch .bh-logo { margin-right: 8px; }
   html.touch #browse-head .bar-back { padding: 8px 18px; font-size: 19px; }
   html.touch .browse-head-center { order: 3; flex: 1 1 100%; }
-  html.touch .browse-head-title { font-size: 26px; padding: 6px 22px; }
-  html.touch .browse-head-end { flex: 1 1 auto; gap: 10px; }
-  html.touch #browse-search { flex: 1 1 auto; width: auto; height: 46px; font-size: 19px; }
+  /* v1.3.30: the title pill can never exceed its full-width row —
+     a long category name ellipsizes inside the pill instead of
+     pushing the header (and with it the whole layout) sideways */
+  html.touch .browse-head-title { font-size: 26px; padding: 6px 22px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* v1.3.30: the end zone takes its OWN full-width row under the
+     back/brand stack. As a row-mate of .bh-start it could not
+     shrink below the search input's intrinsic min-content
+     (~399px with the sort chip) — wider than the phone — and
+     mobile Chrome inflated the whole layout viewport to fit it,
+     shifting every browse screen («مترحل») and clipping the
+     start-side zones. min-width:0 breaks the min-content clamp
+     on both flex levels (this zone, and the input inside it). */
+  html.touch .browse-head-end { order: 2; flex: 1 1 100%; min-width: 0; gap: 10px; }
+  html.touch #browse-search { flex: 1 1 auto; width: auto; min-width: 0; height: 46px; font-size: 19px; }
   html.touch .browse-sort { padding: 10px 16px; font-size: 18px; }
 
   /* ----- browse: sidebar becomes a top strip, grid 2 columns ----- */
@@ -1405,7 +1416,10 @@ html[dir="ltr"] .mini-x { left: 8px; }
   html.touch .topbar { height: auto; flex-wrap: wrap; gap: 10px; }
   html.touch .brand-sm { font-size: 27px; }
   html.touch .search-row { flex-wrap: wrap; gap: 12px; margin: 4px 0 16px; }
-  html.touch .search-row .field { height: 52px; font-size: 20px; }
+  /* v1.3.30: same min-content clamp family as the browse search —
+     a flexed text field must be allowed below its intrinsic width */
+  html.touch .search-row .field { height: 52px; font-size: 20px; min-width: 0; }
+  html.touch .pass-row .field { min-width: 0; }
   html.touch .small-btn { height: 54px; line-height: 54px; font-size: 20px; padding: 0 22px; }
 
   /* ----- settings: menu stacks above the options ----- */
@@ -1479,8 +1493,30 @@ html[dir="ltr"] .mini-x { left: 8px; }
   html.touch .player-back { top: 12px; }
   html[dir="rtl"].touch .player-back { right: 12px; }
   html[dir="ltr"].touch .player-back { left: 12px; }
+  /* v1.3.30: the portrait bar gets a DELIBERATE layout instead of
+     wherever the wrap happened to scatter the buttons (the owner's
+     photo: time + note on one row, [الصوت] alone on the next,
+     [الإضاءة, تصغير] on a third). Line 1: the progress track at
+     full width. Line 2: the time, centered. Line 3: ONE even row
+     of all six buttons (إيقاف, -30, +30, الصوت, الإضاءة, تصغير),
+     grown evenly from their label widths. The resume note takes
+     its own line when present. CSS order does the arranging —
+     the DOM (and with it the remote's DOM-order bar walk, and
+     the TV/landscape bar) is untouched. For live the track/time
+     stay hidden (base .is-live rules) and the button row simply
+     gains the LIVE badge. */
   html.touch .player-bar { flex-wrap: wrap; gap: 6px; padding: 8px; }
-  html.touch .pb-btn { padding: 8px 12px; font-size: 18px; }
+  html.touch #pb-track { order: 1; flex: 1 1 100%; min-width: 0; height: 14px; }
+  html.touch #pb-time { order: 2; flex: 1 1 100%; min-width: 0; text-align: center; font-size: 16px; }
+  html.touch .player-bar .pb-btn { order: 3; flex: 1 1 auto; min-width: 0; padding: 8px 4px; font-size: 16px; }
+  html.touch .pb-live { order: 3; }
+  html.touch #pb-note {
+    order: 4; flex: 0 0 100%; min-width: 0; text-align: center; font-size: 16px;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  /* the slider popup keeps the compact buttons the old blanket
+     .pb-btn portrait rule gave it — it is not part of the bar */
+  html.touch .pb-popup .pb-btn { padding: 8px 12px; font-size: 18px; }
   html.touch .player-status {
     left: 16px; right: 16px; bottom: 150px; transform: none;
     font-size: 18px; white-space: normal; text-align: center; padding: 12px 18px;
