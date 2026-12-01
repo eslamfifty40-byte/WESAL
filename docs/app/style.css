@@ -1034,6 +1034,12 @@ html[dir="ltr"] .detail-posterbox { left: 72px; }
 html[dir="rtl"] .detail-info { margin-right: 364px; }
 html[dir="ltr"] .detail-info { margin-left: 364px; }
 .detail-toprow { flex: 0 0 auto; margin-bottom: 18px; }
+/* v1.3.28 (owner, 2026-12-01 photo): the detail «رجوع» pill sat in the
+   MIDDLE of the top row (the info column centers its inline content);
+   he wants it off-center at the side — the inline-start edge (right in
+   RTL, beside the poster card; left in LTR). */
+html[dir="rtl"] .detail-toprow { text-align: right; }
+html[dir="ltr"] .detail-toprow { text-align: left; }
 .detail-toprow .back-btn {
   display: inline-block; padding: 12px 30px;
   font-size: 25px; font-weight: 700; color: #fff;
