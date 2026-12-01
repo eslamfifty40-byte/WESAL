@@ -969,7 +969,7 @@ html[dir="ltr"] .acc-del { margin-left: 22px; }
    physical right in LTR, dir-keyed below) — over the flat
    page background. A genuine WIDE backdrop keeps the 1.3.24
    treatment exactly: full-bleed cover under the veil below. */
-.detail-backdrop.is-portrait { object-fit: contain; opacity: 1; }
+.detail-backdrop.is-portrait { object-fit: contain; opacity: 0.4; }
 html[dir="rtl"] .detail-backdrop.is-portrait { object-position: 0% 50%; }
 html[dir="ltr"] .detail-backdrop.is-portrait { object-position: 100% 50%; }
 .detail-shade {
