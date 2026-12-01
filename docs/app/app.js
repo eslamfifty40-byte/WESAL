@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.26';
+var APP_VERSION = '1.3.27';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -6665,6 +6665,49 @@ function seekBy(delta) {
   try { video.currentTime = nt; } catch (e) {}
   updateProgress();
 }
+/* v1.3.27: CHANNEL ▲▼ zap (webOS 427 / 428) — step through the
+   live list the viewer is browsing: the open category's channels
+   of the Live (or Sport) section, wrapping at both ends; when
+   the player was opened from elsewhere (search, home), the
+   section's full live catalog is the list. The target enters
+   through playMedia — the same choke point a tile click uses,
+   so history recording, the start phase and every per-item
+   reset ride along — and the nav entry playMedia pushes for
+   the player->player hop is discarded again, so Back still
+   leaves the player in ONE step to the screen the first
+   channel was opened from. Returns false (the key stays
+   unconsumed) when the current channel cannot be placed in
+   the list or the list has fewer than two channels. */
+function zapChannel(dir) {
+  if (!playerCtx || !isLiveCtx()) return false;
+  var m = /\/(\d+)\.(m3u8|ts)(\?|$)/i.exec(playerCtx.url || '');
+  if (!m) return false;
+  var curId = m[1], items;
+  if (browse.kind === 'live') {
+    items = browseData().items;
+    if (browse.view === 'cat' && String(browse.catId) !== 'all') {
+      var cid = String(browse.catId);
+      items = items.filter(function (it) { return String(it.category_id) === cid; });
+    }
+  } else {
+    items = cache.live;
+  }
+  if (!items || items.length < 2) return false;
+  var idx = -1;
+  for (var i = 0; i < items.length; i++) {
+    if (String(itemIdOf(items[i], 'live')) === curId) { idx = i; break; }
+  }
+  if (idx < 0) return false;
+  var it = items[(idx + dir + items.length) % items.length];
+  var url = liveUrl(it.stream_id, it.container_extension);
+  playMedia({ title: it.name, url: url, live: true,
+              type: /\.ts($|\?)/i.test(url) ? 'native' : 'hls',
+              hist: { kind: sectionOfItem('live', it.category_id), id: String(it.stream_id),
+                      name: it.name, logo: it.stream_icon || '',
+                      cat: it.category_id != null ? it.category_id : null } });
+  navStack.pop();   /* the player->player hop is not a Back level */
+  return true;
+}
 /* v1.3.7 (item 5): clicking the progress track seeks — «شريط لما
    بدوس علي اي حته اشغله منها مش بيوافق». Root cause: pb-track was
    the ONLY player-bar control with no click handler at all — it
@@ -7649,6 +7692,76 @@ window.addEventListener('keydown', function (ev) {
     if (!isBackKey) {
       var rtl = document.documentElement.dir === 'rtl';
       var fwdCode = rtl ? 37 : 39, backCode = rtl ? 39 : 37;
+      /* v1.3.27: the remote's dedicated MEDIA TRANSPORT keys —
+         webOS delivers fast-forward 417 / rewind 412 (Chrome:
+         228 / 227), play 415, pause 19 and play-pause 179 as
+         keydowns, and nothing in this handler consumed them, so
+         the physical ⏩ / ⏪ buttons were dead (the owner's
+         report on 1.3.26: «الزرار اللي بيقدم وبيأخر… ما بيقدمش
+         ولا بيأخر»). They act on the loaded video only, here in
+         the player screen; a held key repeats the keydown, so
+         holding ⏩ scrubs by the skip interval again and again.
+         Play / pause route through togglePlay() — the same
+         helper the on-screen button uses — so the live resume
+         semantics and the user-pause bookkeeping stay identical;
+         the play key only plays when paused and the pause key
+         only pauses when playing. seekBy() itself no-ops on
+         live streams, so ⏩ / ⏪ are inert on live channels. */
+      if (code === 417 || code === 228 || code === 412 || code === 227 ||
+          code === 415 || code === 19 || code === 179) {
+        ev.preventDefault();
+        if (code === 417 || code === 228) seekBy(settings.skip);
+        else if (code === 412 || code === 227) seekBy(-settings.skip);
+        else if (code === 415) { if (video && video.paused) togglePlay(); }
+        else if (code === 19) { if (video && !video.paused) togglePlay(); }
+        else togglePlay();
+        showPlayerBar();
+        return;
+      }
+      /* v1.3.27: the remote's VOLUME keys — 447 up / 448 down /
+         449 mute. webOS usually lets the system own these, but
+         when the event DOES reach the app it must not land dead:
+         the step routes through the SAME machinery as the bar's
+         الصوت button (adjustBarValue — stored value, applied
+         value and the «الصوت N» bubble move together; with the
+         volume popup open, through adjustPopup so its fill and
+         readout follow). Mute toggles the element's muted flag —
+         the app keeps no mute state of its own. Player screen
+         only: anywhere else these keys are never consumed, so
+         the system's own volume path is not fought. */
+      if (code === 447 || code === 448 || code === 449) {
+        ev.preventDefault();
+        if (code === 449) {
+          var mv = activeVideo();
+          if (mv) { try { mv.muted = !mv.muted; } catch (e) {} }
+          showPlayerBar();
+        } else if (popupMode === 'vol') {
+          adjustPopup(code === 447 ? 5 : -5);
+        } else {
+          adjustBarValue('vol', code === 447 ? 5 : -5);
+        }
+        return;
+      }
+      /* v1.3.27: the remote's CHANNEL keys — 427 up / 428 down
+         zap through the live list being browsed (zapChannel).
+         Live contexts only: on a film or an episode the key is
+         not ours and falls through unconsumed, exactly as
+         before, and outside the player it is never touched. */
+      if (code === 427 || code === 428) {
+        if (isLiveCtx() && zapChannel(code === 427 ? 1 : -1)) {
+          ev.preventDefault();
+          showPlayerBar();
+          return;
+        }
+      }
+      /* v1.3.27: the remote's STOP key (413) — a clean player
+         exit, the very path Back takes (exitPlayer): resume
+         saved, stream released, one nav level popped. */
+      if (code === 413) {
+        ev.preventDefault();
+        exitPlayer();
+        return;
+      }
       if (popupMode) {
         ev.preventDefault();
         if (code === 37 || code === 39) {
