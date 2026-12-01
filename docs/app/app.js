@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.28';
+var APP_VERSION = '1.3.29';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -6521,6 +6521,13 @@ var barTimer = null, barTick = null;
    «السرعة غير متاحة لهذه القناة» toast. There is no speed button,
    no rate state, no twin-trial: playback rate is always 1×. */
 var resumeTarget = 0, resumeDone = true, lastResumeSave = 0, resumeNoted = false;
+/* v1.3.29: how many times startPlayback has run for the CURRENT
+   open — playMedia resets it (its own start makes it 1) and every
+   recovery / watchdog / pipeline-switch re-entry increments it.
+   The loadedmetadata resume-note branch reads it to tell the
+   open's first pipeline (whose note may wake the bar) from a
+   mid-watch restart (whose may not — see the handler). */
+var playbackStarts = 0;
 /* position preserved across the brightness-driven native->hls.js
    pipeline switch; the switch is attempted at most once per item */
 var pendingSwitchSeek = 0;
@@ -6810,6 +6817,36 @@ function cyclePopupFocus(dir) {
   var n = els[(i + dir + els.length) % els.length];
   if (n) setFocus(n);
 }
+/* v1.3.29: the BAR-ROW walk. Since Left/Right now SEEK on a VOD
+   context (see the player key branch), Up/Down step through the
+   bar's focusable controls in DOM order — previous / next,
+   wrapping at both ends — so every control stays reachable by
+   remote. Entries hidden for the current context are skipped:
+   the .pb-vod group (seek −, track, seek +) is display:none
+   while the bar carries .is-live (style.css), so on a live
+   channel the row is toggle -> volume -> brightness -> shrink. */
+var BAR_ROW_IDS = ['pb-toggle', 'pb-seek-back', 'pb-track', 'pb-seek-fwd',
+                   'pb-vol', 'pb-bright', 'pb-shrink'];
+function barRowEls() {
+  var live = !!$('player-bar').className.match(/is-live/);
+  var out = [];
+  for (var i = 0; i < BAR_ROW_IDS.length; i++) {
+    var el = $(BAR_ROW_IDS[i]);
+    if (!el) continue;
+    if (live && el.className.match(/pb-vod/)) continue;
+    out.push(el);
+  }
+  return out;
+}
+function isBarRowEl(el) { return !!el && BAR_ROW_IDS.indexOf(el.id) >= 0; }
+function cycleBarFocus(dir) {
+  var els = barRowEls();
+  if (!els.length) return;
+  var i = els.indexOf(focusedEl);
+  if (i < 0) i = (dir > 0 ? -1 : 0);
+  var n = els[(i + dir + els.length) % els.length];
+  if (n) setFocus(n);
+}
 function closePopup() {
   if (!popupMode) return;
   popupMode = null;
@@ -6946,6 +6983,7 @@ function playMedia(ctx) {
      and a position inside the last ~5% counts as finished */
   resumeTarget = 0; resumeDone = true; resumeNoted = false; lastResumeSave = 0;
   pendingSwitchSeek = 0;
+  playbackStarts = 0;   /* v1.3.29: this open's startPlayback count */
   /* v1.3.8: per-item reset of the trial/pause machinery */
   brightHlsSwitchDone = false; hlsTrial = null;
   userPaused = false; pauseStartedAt = 0;
@@ -6978,6 +7016,7 @@ function playMedia(ctx) {
 }
 function startPlayback(mode) {
   stopPlaybackInternal();
+  playbackStarts++;
   playerMode = mode;
   playStartAt = Date.now();
   lastTime = -1; lastProgressAt = Date.now(); stallSwitchDone = false;
@@ -7091,6 +7130,7 @@ function retryPlayback() {
   /* v1.3.11 (item 2): a manual retry is a fresh start — full
      attempt budget and backoff schedule again */
   beginStartPhase(playerMode);
+  playbackStarts = 0;   /* v1.3.29: a manual retry is user-initiated — a fresh open */
   startPlayback(playerMode);
 }
 function watchdogTick() {
@@ -7683,10 +7723,12 @@ window.addEventListener('keydown', function (ev) {
   /* ---------------- player screen keys (v1.3.0) ----------------
      Any key wakes the bottom bar. With a slider popup open, Left/Right
      adjust the slider (focus is trapped in the popup) and OK activates
-     the reset button. With the bar hidden, an arrow only wakes the bar
-     (focus stays on the play/pause toggle, so OK always toggles).
-     With the progress track focused, Left/Right scrub by the skip
-     interval. Back was already routed to goBack() above. */
+     the reset button. v1.3.29: on a VOD context Left/Right SEEK by the
+     skip interval whatever bar element holds focus (a hidden-bar press
+     wakes and seeks together); Up/Down walk the bar row; standing on
+     the الصوت/الإضاءة buttons Left/Right still adjust the value; live
+     keeps the spatial focus walk. Back was already routed to goBack()
+     above. */
   if (activeScreen === 'screen-player' && playerCtx) {
     var isBackKey = (code === 461 || code === 10009 || code === 27);
     if (!isBackKey) {
@@ -7789,6 +7831,15 @@ window.addEventListener('keydown', function (ev) {
       showPlayerBar();
       if (barWasHidden && (code === 37 || code === 38 || code === 39 || code === 40)) {
         ev.preventDefault();
+        /* v1.3.29: a hidden-bar Left/Right on a VOD context wakes
+           AND seeks in the same press (before, the first press
+           only woke the bar and the video never moved). Standing
+           on الصوت / الإضاءة keeps the wake-only first press —
+           the next press adjusts, as since v1.3.6. */
+        if (!miniActive && !isLiveCtx() && (code === 37 || code === 39) &&
+            focusedEl !== $('pb-vol') && focusedEl !== $('pb-bright')) {
+          seekBy(code === fwdCode ? settings.skip : -settings.skip);
+        }
         return;
       }
       /* v1.3.6 (item 1a): standing on the الصوت / الإضاءة bar button,
@@ -7801,9 +7852,33 @@ window.addEventListener('keydown', function (ev) {
                        code === fwdCode ? 5 : -5);
         return;
       }
-      if (focusedEl === $('pb-track') && (code === 37 || code === 39)) {
+      /* v1.3.29: Left/Right on a VOD context SEEK immediately,
+         whatever bar element holds focus — the convention of
+         every normal player, and the owner's report on 1.3.28:
+         «المفروض لما ادوس يمين وشمال علشان أجري بالفيديو مش
+         بيتحرك معايا — لازم ادوس يدوي علشان أجري». Until now a
+         seek needed focus standing exactly on the track; from
+         the default toggle landing the arrows only walked focus
+         along the bar and the video never moved (the old
+         track-only branch is subsumed — the seek is the same).
+         LIVE keeps the focus walk (the generic switch below):
+         seekBy no-ops there and the key must not die. Mini mode
+         never reaches this block (its active screen is the
+         origin screen) — the !miniActive gate is belt-and-braces. */
+      if (!miniActive && !isLiveCtx() && (code === 37 || code === 39)) {
         ev.preventDefault();
         seekBy(code === fwdCode ? settings.skip : -settings.skip);
+        return;
+      }
+      /* v1.3.29: Up/Down walk the BAR ROW while the bar is open
+         and focus stands on one of its controls (cycleBarFocus:
+         DOM order, wrapping, context-hidden entries skipped) —
+         this is what keeps every bar control reachable by remote
+         now that Left/Right seek. Focus outside the bar falls
+         through to the spatial walk untouched. */
+      if (!miniActive && (code === 38 || code === 40) && isBarRowEl(focusedEl)) {
+        ev.preventDefault();
+        cycleBarFocus(code === 38 ? -1 : 1);
         return;
       }
     }
@@ -7925,6 +8000,36 @@ var lastHoverX = -1, lastHoverY = -1;
    (the bar sliding out from under a parked pointer) */
 var lastPtrX = -1, lastPtrY = -1;
 var lastKeyAt = 0;
+/* v1.3.29: the bar wakes on pointer movement only past a REAL
+   distance. The Magic Remote / phone-remote pointer jitters by
+   a few px on its own (and the browser synthesizes extra move /
+   mouseover events), so the old any-move wake read on the TV as
+   «the bar appears by itself» (owner: «كل شوية الرسالة اللي
+   تحت دي بتظهر — المفروض تظهر لما أحرك الماوس»). The anchor
+   is the last position that woke the bar — kept synced to the
+   pointer while the bar is open (moves then also refresh the
+   auto-hide timer, as before). Once hidden, a move must travel
+   ~30px from the anchor to wake again; small moves accumulate
+   against the fixed anchor, so a genuine slow move still wakes,
+   and the first move of a fresh pointer always can (v1.3.4's
+   lesson: a hidden bar no gesture could revive was worse). */
+var ptrWakeX = -1, ptrWakeY = -1;
+function ptrBarWake(x, y) {
+  if (activeScreen !== 'screen-player' || !playerCtx) return;
+  if (typeof x !== 'number' || x < 0 || typeof y !== 'number' || y < 0) return;
+  var bar = $('player-bar');
+  if (bar && bar.className.match(/open/)) {
+    ptrWakeX = x; ptrWakeY = y;
+    try { showPlayerBar(); } catch (e) {}
+    return;
+  }
+  if (ptrWakeX >= 0) {
+    var dx = x - ptrWakeX, dy = y - ptrWakeY;
+    if (dx * dx + dy * dy < 900) return;   /* < ~30px: jitter, not a gesture */
+  }
+  ptrWakeX = x; ptrWakeY = y;
+  try { showPlayerBar(); } catch (e) {}
+}
 /* v1.3.6 (item 2a): screens built around text inputs get NO
    hover-focus at all. On the TV the phone-remote pointer parks or
    jitters over the form, and every processed hover stole the visual
@@ -7948,7 +8053,7 @@ document.addEventListener('mouseover', function (ev) {
      back). Identical coordinates = not a gesture. */
   var ptrMoved = (hx !== lastPtrX || hy !== lastPtrY);
   if (ptrMoved) { lastPtrX = hx; lastPtrY = hy; }
-  if (ptrMoved && activeScreen === 'screen-player' && playerCtx) { try { showPlayerBar(); } catch (e) {} }
+  if (ptrMoved) ptrBarWake(hx, hy);   /* v1.3.29: distance-gated wake */
   if (FORM_SCREENS[activeScreen]) return;               /* no hover-focus on form screens */
   /* v1.3.6 (item 2e): a hover fired because a PROGRAMMATIC scroll
      (focus-follow, drag, scrollbar jump) moved content under the
@@ -7973,7 +8078,7 @@ document.addEventListener('mouseover', function (ev) {
 });
 document.addEventListener('mousemove', function (ev) {
   if (ev && typeof ev.clientX === 'number') { lastPtrX = ev.clientX; lastPtrY = ev.clientY; }
-  if (activeScreen === 'screen-player' && playerCtx) { try { showPlayerBar(); } catch (e) {} }
+  if (ev) ptrBarWake(ev.clientX, ev.clientY);   /* v1.3.29: distance-gated wake */
 });
 /* ---- drag-to-scroll ---- */
 var dragState = null;      /* {container, y, scrollTop, moved} */
@@ -8136,7 +8241,13 @@ function init() {
       if (!resumeNoted) {
         resumeNoted = true;
         $('pb-note').textContent = t('resumed_from') + fmtTime(resumeTarget);
-        showPlayerBar();
+        /* v1.3.29: the note TEXT always lands, but the bar wakes
+           only on the open's FIRST pipeline — loadedmetadata
+           re-fires on every mid-watch pipeline switch (watchdog
+           restart, brightness switch), and waking there is the
+           «bar appears by itself» the owner reported («كل شوية
+           الرسالة اللي تحت دي بتظهر») */
+        if (playbackStarts <= 1) showPlayerBar();
         setTimeout(function () { if (playerCtx) $('pb-note').textContent = ''; }, 6000);
       }
     }
