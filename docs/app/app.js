@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.24';
+var APP_VERSION = '1.3.25';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -5695,14 +5695,18 @@ function detailFocusPrimary() {
     setFocus(primary);
   }
 }
-/* v1.3.24: the detail backdrop's aspect gate — ONE layer only
+/* v1.3.25: the detail backdrop's aspect gate — ONE layer only
    (the owner rejected the v1.3.22/1.3.23 two-layer contain +
-   blurred-fill treatment: the blur read as «the picture hidden»).
-   The single layer is cover-fit for every image; a PORTRAIT
-   image (naturalHeight > naturalWidth — the poster-only case)
-   only gains .is-portrait, which anchors the cover crop to the
-   TOP so faces stay in frame. Runs on the image's load event
-   and once synchronously for fully cached images. */
+   blurred-fill treatment — the blur read as «the picture
+   hidden» — and the v1.3.24 top-anchored cover, whose zoomed
+   slice sat UNDER the text). A PORTRAIT image (naturalHeight
+   > naturalWidth — the poster-only case) gains .is-portrait,
+   which renders it WHOLE (contain, full opacity) standing in
+   the screen's empty area opposite the poster card, with the
+   shade re-shaped into the text zone's own backing (see
+   style.css). A wide image keeps the plain cover + veil.
+   Runs on the image's load event and once synchronously for
+   fully cached images. */
 function fitDetailBackdrop() {
   var bd = $('detail-backdrop');
   if (!bd) return;
@@ -5739,15 +5743,15 @@ function renderDetail() {
   var backdrop = info.backdrop_path || '';
   if (Object.prototype.toString.call(backdrop) === '[object Array]') backdrop = backdrop[0] || '';
   if (!backdrop) backdrop = rawImg || '';
-  /* reset the v1.3.24 portrait anchor before the new image
+  /* reset the v1.3.25 portrait placement before the new image
      loads, so a previous item's fit never flashes on this one */
   bd.classList.remove('is-portrait');
   if (backdrop) {
-    /* v1.3.24: aspect gating on load — a PORTRAIT backdrop (the
-       poster-only case: no wide backdrop on the server) gets
-       the top-anchored cover crop so the figures stay in
-       frame; a wide one keeps the plain cover exactly as
-       before. One layer, one image. */
+    /* v1.3.25: aspect gating on load — a PORTRAIT backdrop (the
+       poster-only case: no wide backdrop on the server) is
+       placed WHOLE in the empty area (contain, anchored away
+       from the poster card); a wide one keeps the plain cover
+       exactly as before. One layer, one image. */
     bd.onerror = function () {
       bd.style.display = 'none';
       bd.classList.remove('is-portrait');
