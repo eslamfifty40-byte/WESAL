@@ -66,6 +66,12 @@ verify_jwt = false
 [functions.call-poll]
 verify_jwt = false
 
+# «مساعد وِصال» on WhatsApp: a public Zavu webhook — it authenticates
+# deliveries itself via the Zavu HMAC signature (ZAVU_WEBHOOK_SECRET)
+# when that secret is configured, so Supabase's JWT gate stays OFF.
+[functions.whatsapp-assistant]
+verify_jwt = false
+
 # Round 32: admin-directory — the admin panel's outage mirror
 # (statistics + account lists from profile_mirrors / presence_state).
 # Verifies the caller's Firebase ID token itself via _shared/phone.ts

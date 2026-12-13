@@ -7,7 +7,7 @@
    Cloudflare Worker URL; the long Supabase URL is the SAME gateway
    and stays recognized (name lock, fast path) and is silently
    migrated to the short one on load */
-var DEFAULT_SERVER = 'https://tv.wesaltv.workers.dev';
+var DEFAULT_SERVER = 'https://wesal-tv.pages.dev';
 var GATEWAY_URL_OLD = 'https://wqfoeyxwofkabcpdvzzb.supabase.co/functions/v1/xtream';
 var LS_KEY = 'wesaltv_session_v1';
 
@@ -3375,7 +3375,7 @@ function migrateGatewayUrls() {
   };
   /* migration sources: the old long Supabase URL and the interim
      workers.dev address (dead since the subdomain rename) */
-  var oldNorms = [norm(GATEWAY_URL_OLD), norm('https://wesaltv.eslamfifty40.workers.dev')];
+  var oldNorms = [norm(GATEWAY_URL_OLD), norm('https://wesaltv.eslamfifty40.workers.dev'), norm('https://tv.wesaltv.workers.dev')];
   var isOld = function (u) { return oldNorms.indexOf(norm(u)) >= 0; };
   var list = loadAccounts(), changed = false, i;
   for (i = 0; i < list.length; i++) {

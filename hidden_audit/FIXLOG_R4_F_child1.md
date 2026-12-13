@@ -1,0 +1,63 @@
+# FIXLOG R4-F child1 — UserRepositoryImpl / WesalRepositories / WesalIdUtils
+
+- **Date:** 2026-11-27 · **Base:** HEAD `751ebfe` + other agents' uncommitted working-tree changes (all files re-read fresh before editing; nothing reverted, nothing committed).
+- **Files edited (only the three assigned):**
+  - `WesalAndroid/app/src/main/java/com/wesal/messenger/data/repository/UserRepositoryImpl.kt`
+  - `WesalAndroid/app/src/main/java/com/wesal/messenger/domain/repository/WesalRepositories.kt`
+  - `WesalAndroid/app/src/main/java/com/wesal/messenger/core/util/WesalIdUtils.kt`
+- **Verification:** no Gradle in this VM. Python brace/paren/bracket counter (string/comment-aware) on all three edited files: **BALANCED** — UserRepositoryImpl `{}` 760/760, `()` 3220/3220, `[]` 82/82; WesalRepositories 9/9, 224/224; WesalIdUtils 26/26, 90/90. Also confirmed `UserRepositoryImpl` is the ONLY implementation of `UserRepository` in the app (no test fakes/mocks implement the interface), so the new interface methods break nothing else.
+
+> Line numbers below are post-edit, in the current working tree.
+
+---
+
+## Row 1 — P2-2 (§4.7 resolver leak): **CLOSED** (in my files) + 2 call sites in other files flagged below
+
+- `UserRepositoryImpl.kt:579-637`: both public resolvers now delegate to private `…Internal(guarded = true)` cores; new `findUserByPublicIdOrUidUnfiltered` (:582) and `findExactUserByNumericIdUnfiltered` (:619) delegate with `guarded = false` (exact old behaviour). Interface declarations added at `WesalRepositories.kt:60-61`.
+- Guard = `WesalUser.takeIfPubliclyResolvable()` (:~570): returns null when `hiddenFromSearch || deletedPermanent || deletedAt > 0 || isBanned`. This mirrors `searchUsers`' `consider()` (same file) **exactly** for account-state checks — note `consider()` DOES drop banned users (`if (user.hiddenFromSearch || user.deletedAt > 0L || user.deletedPermanent || user.isBanned) return`), so the guarded resolvers drop banned too; the audit doc's "banned visible-with-badge" parenthetical does not match the actual `consider()` code, and the code was followed. `consider()`'s caller-context checks (self, secondary-admin, block lists) were not put in the resolver; the secondary admin (10002) is `hiddenFromSearch = true` in practice, so it is covered by the guard anyway.
+- Guard is applied at every return point: numeric-ID match, publicId-handle match, the raw-uid `getUserOnce(raw)` fallback, and the exact-numeric resolver. A hidden numeric match returns null immediately (no fall-through to a different account).
+
+### Call-site audit (grep over the whole app for both original functions)
+| Call site | Classification | Action |
+|---|---|---|
+| `channels/ChannelsViewModel.kt:431` (`addModeratorByIdentifier`) | Public/search-style resolution of a typed identifier | **Stays on guarded version** — no change needed |
+| `contacts/InviteLandingScreen.kt:69` (`InviteLandingViewModel.loadInviter`) | **Invite/referral flow** | **NEEDS SWITCH to `findUserByPublicIdOrUidUnfiltered`** — file outside my edit scope, NOT edited. Reason: an inviter who is hiddenFromSearch (e.g. the secondary admin 10002, whose doc is stamped `hiddenFromSearch=true`) would now resolve to null and the landing screen would show "invite_not_found" for a valid invite link |
+| `data/repository/AuthRepositoryImpl.kt:~487-520` (`resolveInviterByInviteId`) | Not a call site — a private duplicate of the resolver used for referral attribution stamping | No change needed: it already has the old (unfiltered) behaviour, which is correct for the referral flow. Noted for consistency only |
+| Admin panel | No admin-panel call sites of either resolver exist (admin uses `adminSearchUsers` / `getAdminUsersList` / `adminGetUserFullDetails`, all already unfiltered by design) | — |
+| Inside `UserRepositoryImpl.kt` itself | No internal call sites of either resolver | — |
+
+## Row 2 — P2-1 (§4.4 name search): **CLOSED**
+
+- **Normalizer** — `WesalIdUtils.kt:99`: added `normalizeNameSearchKey(raw)` which reuses the EXISTING `normalizeSearchText` (it already did everything required: lowercase, Arabic diacritic/tashkeel stripping U+064B–U+065F + U+0670 + tatweel, ة→ه, ى→ي, أ/إ/آ/ٱ→ا, plus ؤ→و, ئ→ي, digit normalization, whitespace collapsing). One canonical function so writers and the query prefix can never drift.
+- **(a) Writes** — `UserRepositoryImpl.kt:955`: `updateProfile` now writes `"nameSearchKey" to normalizeNameSearchKey(trimmedName)` in the same merge map as `displayName`. Also :3091: the admin-delete tombstone write (`displayName = "حساب محذوف"`) writes the matching key, keeping the invariant that every displayName write in this repository is paired with its key. (The OTHER profile-creation writer, `AuthRepositoryImpl.completeUserProfile`, is outside my file scope — it does not yet write `nameSearchKey`; new sign-ups are covered by the self-backfill (b) on first `observeCurrentUser`, but the parent may want the Auth writer patched too for completeness.)
+- **(b) Lazy self-backfill** — `UserRepositoryImpl.kt:~385-410` in `observeOwnUserWithPrivateInfo` (the current-user observation path): if the signed-in user's own snapshot has a blank/missing `nameSearchKey` and a non-blank `displayName`, a fire-and-forget `launch { set(merge) }` writes it — once per session (`nameSearchKeyBackfillStarted` flag, same pattern as the existing numeric-ID backfill), never blocking the flow, all errors swallowed via `runCatching`.
+- **(c) Backfill function** — interface `WesalRepositories.kt:64`, impl `UserRepositoryImpl.kt:646`: `backfillNameSearchKeys(limit: Int = 500): Result<Int>` pages the users collection with `limit(200)` + `startAfter` cursor, batch-writes (≤380/batch, merge) the key for docs that have a displayName but no key, stops at `limit` writes (coerced 1..5000) or collection end, returns the written count. Repository function only, as specified (no admin UI hook wired); deliberately ungated in the repo — firestore.rules are the write barrier and the future admin hook gates at its layer.
+- **(d) searchUsers name path rewritten** — `UserRepositoryImpl.kt:~745-800`: replaced the 5×120 newest-users client scan with `orderBy("nameSearchKey").startAt(q).endAt(q+"\uf8ff")`, page size 40, `startAfter` cursor on subsequent pages (with `endAt` retained and a prefix-drift break), up to 10 pages / 20 results, every hit still passed through `consider()` so hidden/deleted/banned/blocked filtering is unchanged. A `publicId` prefix query (`orderBy("publicId").startAt/endAt`, limit 40) replaces the scan's old partial-handle matching. All other behaviours preserved: exact numeric-ID search (spec §4.5 range), exact handle lookup, self/secondary-admin/block exclusions, the all-lookups-failed `IllegalStateException`, and the result sorting. Known inherent consequence (the spec's design): accounts whose doc has no `nameSearchKey` yet are invisible to name search until (a)/(b)/(c) writes one.
+
+## Row 3 — P2-11 admin scans: **CLOSED for the two one-shot scans; the other two cited lines are live listeners (see note)**
+
+SDK check first: `gradle/libs.versions.toml` pins **Firebase BoM 33.6.0** → firebase-firestore 25.x, well past the aggregate-query floor (firestore 24.4+ / BoM 31.2+), so `AggregateQuery`/`count()` IS supported by the pinned SDK.
+
+The four audit-cited lines (at HEAD: 1757, 2003, 2058, 3904) resolve to:
+1. **HEAD :2003 → `adminSearchUsers` pool scan** (`usersCol.limit(250)`, now `UserRepositoryImpl.kt:~2130`): **paginated** — limit(250) + `startAfter` cursor loop (safety cap 40 pages = 10,000 docs) applying the exact same per-doc partial-match filter; returned data is a superset of before (accounts past the first 250 are now findable by admins), same shape.
+2. **HEAD :2058 → `computeAdminStats`** (`users.limit(500)`, now `UserRepositoryImpl.kt:~2185`): **paginated** — limit(500) + `startAfter` pages accumulate the full user list and the exact same derived counting runs over it (if the first page fails it still returns the empty stats object, as before; a later-page failure keeps the pages already read). `count()` was deliberately NOT used here despite SDK support: most dashboard numbers are DERIVED (online = heartbeat-TTL effective presence, banned = positive-ban-only type-tolerant verdict, verified = expiry-aware), which raw aggregate counts over stored fields cannot reproduce — pagination preserves the exact numbers while removing the 500 cap. No other scan among the four is a pure raw total either, so `count()` had no correct application in this row.
+3. **HEAD :1757 → `observeSubscriptionRequests`** and **HEAD :3904 → `observeAllSupportTickets`**: these are **snapshot LISTENERS** with a `limit(250)` live window (on `subscription_requests` / `support_tickets`, not the users collection), not one-shot scans — there is no giant fetch to paginate, and converting them to cursor fetches would remove the admin panel's live updates. **Left unchanged, deliberately**; flagged here so the parent can confirm this reading of the row.
+
+(Out of the cited set but same pattern, also left as-is: `publishOfficialAnnouncement`'s `users.limit(450)` broadcast fetch — not one of the four cited scans.)
+
+## Row 4 — P1-10 repo-side (§13.4): **CLOSED**
+
+- Interface (`WesalRepositories.kt:102, 221`): added `observeSessionsSyncState(): Flow<com.wesal.messenger.domain.model.ChatListSyncState>` and `observeContactListsSyncState(): Flow<com.wesal.messenger.domain.model.ChatListSyncState>` with the exact fully-qualified types specified.
+- Impl (`UserRepositoryImpl.kt:320-331`): private `MutableStateFlow<ChatListSyncState>` per flow (`sessionsSyncState`, `contactListsSyncState`), mirroring ChatRepositoryImpl's `chatListStateFlow` pattern; the two `observe…SyncState()` functions return them.
+- `observeSessions` (:~1420): listener now takes its error parameter — on (re)registration the state is set **LOADING**; each successful snapshot sets **READY**; on listener error the state becomes **ERROR** with `error.message` (Arabic fallback) and the data flow emits nothing (keeps last value). Signed-out sets READY + the existing `flowOf(emptyList())`.
+- `observeContactLists` (:~3850): same LOADING/READY/ERROR wiring, and on error it **no longer emits `emptyList()` as data** — it only updates the sync state and returns, keeping the last emitted list. Both existing flow signatures and success behaviour are unchanged.
+- Remaining half of P1-10 (VMs/dialogs rendering these states with retry) lives in the sessions-dialog / contacts view-model files, outside my scope.
+
+## Row 5 — P1-7 writer (§9.6): **CLOSED with one structural caveat (below)**
+
+- Interface `WesalRepositories.kt:207`, impl `UserRepositoryImpl.kt:3565`: `updateOfficialChatIdentity(photoUrl: String): Result<Unit>`, gated on `isFullSuperAdmin || canManageFramesAndNeon` (per §9.6), blank URL rejected, admin action log written (`OFFICIAL_IDENTITY_PHOTO_UPDATED`).
+- **Targets/fields identified from existing code** (read `ChatRepositoryImpl.setChatOfficialWallpaper` ~:934 — it `.update()`s a `chats/<id>` doc — plus `ensureOfficialWelcomeChat` and `ChannelRepositoryImpl.ensureOfficialTeamChannel`):
+  - Team channel: **`channels/wesal_official_team_channel`** (`Constants.OFFICIAL_WESAL_TEAM_CHANNEL_ID`), field **`avatarUrl`** — written via merge-set (also stamps `channelId` + `isOfficialTeamChannel` so a not-yet-created doc is well-formed).
+  - Official chat photo field: **`groupAvatarUrl`** — the field `ensureOfficialWelcomeChat` writes on creation and the chats-list parser reads (`ChatRepositoryImpl.kt:218`).
+- **Caveat (precise gap):** there is **no single "official/main chat" document** in this codebase — the official WESAL chat is a *per-user* doc `chats/wesal_official_<uid>` (`Constants.OFFICIAL_CHAT_PREFIX`). The writer therefore merge-updates `groupAvatarUrl` on **every** `chats` doc with `isOfficialWesalChat == true`, walked with limit(200) + `startAfter` pages and ≤380-doc batches; if none exists yet it seeds the caller's own official chat doc (same minimal shape `warnUser` uses). The admin-panel UI card that calls this (photo pick → upload → this writer) is in `admin/AdminVerificationScreen.kt`, outside my scope.
+- **Related risk in another agent's file (not edited):** `ChannelRepositoryImpl.ensureOfficialTeamChannel` auto-syncs the team channel's `avatarUrl` from the owner admin's (10001) profile `photoUrl` whenever the caller is a super admin and the values differ — a later `ensureOfficialTeamChannel()` call by a super admin can overwrite the identity photo set here with the admin's profile photo. If the parent wants the editor's photo to be sticky, that sync condition needs a carve-out in `ChannelRepositoryImpl.kt`.
