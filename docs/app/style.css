@@ -1111,15 +1111,19 @@ html[dir="ltr"] .detail-toprow { text-align: left; }
   background: rgba(8, 12, 22, 0.66); border-radius: 12px; display: none;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-/* v1.3.31: «الحلقة N» badge pinned at the top for the whole
-   episode (owner request) — below the transient title pill */
+/* v1.3.34: «الحلقة N» badge at the top, below the transient
+   title pill — NOT pinned: it fades in with the control bar on
+   mouse/touch/remote wake and fades out with it after ~4s idle
+   (owner request). .ep-show is toggled by syncEpisodeBadge(). */
 .player-episode {
   position: absolute; top: 118px; left: 50%; transform: translateX(-50%);
   padding: 8px 34px; font-size: 30px; font-weight: 800; color: #fff;
   text-align: center; white-space: nowrap; display: none; z-index: 6;
   background: rgba(8, 12, 22, 0.72); border: 2px solid rgba(255,255,255,0.28);
-  border-radius: 999px;
+  border-radius: 999px; opacity: 0; pointer-events: none;
+  transition: opacity 0.35s ease;
 }
+.player-episode.ep-show { opacity: 1; }
 /* v1.3.31: persistent watched mark on the episode row */
 .ep-watched {
   flex: 0 0 auto; padding: 6px 18px; font-size: 21px; font-weight: 700;

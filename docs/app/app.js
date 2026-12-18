@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.33';
+var APP_VERSION = '1.3.34';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -6706,6 +6706,18 @@ var hlsTrial = null;
    watchdog and overlay defers to the frozen frame */
 var userPaused = false, pauseStartedAt = 0, liveResumeTimer = null;
 function isLiveCtx() { return playerCtx && (playerCtx.type === 'hls' || playerCtx.live === true); }
+/* v1.3.34: the «الحلقة N» badge is NOT pinned any more (owner:
+   «مش عايزها ثابتة على طول — تظهر لما أحرّك الماوس أو ألمس
+   وتختفي لوحدها»). Its lifetime is tied to the control bar:
+   every bar wake (mouse move, touch, remote key, episode start)
+   shows it, and the bar's 4s idle auto-hide fades it out. */
+function syncEpisodeBadge(visible) {
+  var b = $('player-episode');
+  if (!b) return;
+  var has = !!(playerCtx && playerCtx.episode && playerCtx.episode.num != null);
+  b.style.display = has ? 'block' : 'none';
+  b.className = 'player-episode' + ((has && visible) ? ' ep-show' : '');
+}
 function showPlayerBar() {
   var bar = $('player-bar');
   if (!bar) return;
@@ -6715,6 +6727,7 @@ function showPlayerBar() {
      on every label update in this function (and every branch of one
      monolithic key handler) succeeding first. */
   bar.className = 'player-bar open' + (isLiveCtx() ? ' is-live' : '');
+  syncEpisodeBadge(true);
   if (barTimer) clearTimeout(barTimer);
   barTimer = setTimeout(hidePlayerBar, 4000);
   try {
@@ -6737,6 +6750,7 @@ function hidePlayerBar() {
     if (tf) setFocus(tf);
   }
   $('player-bar').className = 'player-bar' + (isLiveCtx() ? ' is-live' : '');
+  syncEpisodeBadge(false);
 }
 function updateToggleLabel() {
   $('pb-toggle').textContent = (video && !video.paused) ? t('pause') : t('play');
@@ -7165,8 +7179,9 @@ function playMedia(ctx) {
   hasPlayed = false;
   hidePlayerRetry();
   showScreen('screen-player');
-  /* v1.3.31: the episode badge stays up for the whole episode
-     («الحلقة 5» at the top, owner request) and the next-episode
+  /* v1.3.34: badge text is set here; showPlayerBar() below shows
+     it for the first seconds, then it fades with the bar and
+     returns on any mouse/touch/remote wake. The next-episode
      button only exists when a next episode is known */
   var epBadge = $('player-episode');
   if (epBadge) {
@@ -7175,6 +7190,7 @@ function playMedia(ctx) {
         ? t('season') + ctx.episode.season + ' — ' : '') +
         t('episode_n') + ctx.episode.num;
       epBadge.style.display = 'block';
+      epBadge.className = 'player-episode';
     } else epBadge.style.display = 'none';
   }
   var nextBtn = $('pb-next');
@@ -7417,6 +7433,7 @@ function exitPlayer() {
   if (barTick) { clearInterval(barTick); barTick = null; }
   hidePlayerRetry();
   $('player-bar').className = 'player-bar';
+  syncEpisodeBadge(false);
   /* v1.3.8: pause/trial state never leaks into the next item */
   userPaused = false; pauseStartedAt = 0; hlsTrial = null;
   /* v1.3.11 (item 2): start-phase state never leaks either */
@@ -7470,6 +7487,7 @@ function shrinkPlayer() {
   if (popupMode) closePopupSilent();
   if (barTimer) { clearTimeout(barTimer); barTimer = null; }
   $('player-bar').className = 'player-bar' + (isLiveCtx() ? ' is-live' : '');
+  syncEpisodeBadge(false);
   hidePlayerHint();
   miniTransitionUntil = Date.now() + 1000;
   miniActive = true;
@@ -8535,6 +8553,13 @@ function init() {
   video.addEventListener('click', function () {
     if (playerCtx && !miniActive) { togglePlay(); showPlayerBar(); }
   });
+  /* v1.3.34: any touch on the player wakes the bar + episode
+     badge (they fade together after 4s idle) */
+  document.addEventListener('touchstart', function () {
+    if (activeScreen === 'screen-player' && playerCtx && !miniActive) {
+      try { showPlayerBar(); } catch (e) {}
+    }
+  }, false);
   $('browse-grid').addEventListener('scroll', function () { refreshSb(this); });
   $('browse-side').addEventListener('scroll', function () { refreshSb(this); });
   $('ep-list').addEventListener('scroll', function () { refreshSb(this); });
