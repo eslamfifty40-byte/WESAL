@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.32';
+var APP_VERSION = '1.3.33';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2242,14 +2242,37 @@ function checkForUpdate() {
     xhr.send();
   } catch (e) {}
 }
+var updateDownloaded = false;
 function startUpdateDownload() {
   if (!pendingUpdateUrl) return;
-  if (window.WesalAndroid && typeof window.WesalAndroid.openUrl === 'function') {
-    window.WesalAndroid.openUrl(pendingUpdateUrl);
+  if (updateDownloaded && window.WesalAndroid && window.WesalAndroid.installUpdate) {
+    window.WesalAndroid.installUpdate();
+    return;
+  }
+  if (window.WesalAndroid && typeof window.WesalAndroid.downloadUpdate === 'function') {
+    $('update-yes').textContent = 'بيتحمّل جوه البرنامج…';
+    $('update-progress-wrap').style.display = 'block';
+    $('update-progress-text').style.display = 'block';
+    $('update-progress-text').textContent = '0%';
+    window.WesalAndroid.downloadUpdate(pendingUpdateUrl);
   } else {
     try { window.open(pendingUpdateUrl, '_blank'); } catch (e) {}
   }
 }
+window.__wesalUpdateProgress = function (pct) {
+  $('update-progress').style.width = pct + '%';
+  $('update-progress-text').textContent = pct + '%';
+  if (pct >= 100) {
+    updateDownloaded = true;
+    $('update-yes').textContent = 'تثبيت';
+    $('update-text').textContent = 'التحديث اتحمّل جوه البرنامج. دوس «تثبيت» عشان تثبّت النسخة الجديدة.';
+    setFocus($('update-yes'));
+  }
+};
+window.__wesalUpdateError = function () {
+  $('update-yes').textContent = 'حاول تاني';
+  $('update-text').textContent = 'التحميل وقف. اتأكد من النت ودوس «حاول تاني».';
+};
 
 /* ---------------- device player prefs (volume / brightness) ---------- */
 var VOL_KEY = 'wesaltv_volume';

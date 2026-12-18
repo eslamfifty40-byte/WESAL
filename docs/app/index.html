@@ -30,11 +30,8 @@
 <body>
 
 <!-- ===== Splash / auto-login ===== -->
-<div id="screen-splash" class="screen active">
-  <div class="splash-box">
-    <div class="logo-text">Wesal <span>TV</span></div>
-    <div id="splash-status" class="splash-status" data-i18n="loading">جاري التحميل…</div>
-  </div>
+<div id="screen-splash" class="screen">
+  <div id="splash-status" class="splash-status" data-i18n="loading">جاري التحميل…</div>
 </div>
 
 <!-- ===== Accounts (saved logins) ===== -->
@@ -436,6 +433,10 @@
 <div id="update-dialog" class="dialog-overlay">
   <div class="dialog-box">
     <div id="update-text" class="dialog-text"></div>
+    <div id="update-progress-wrap" style="display:none;margin:18px auto 4px;width:82%;height:16px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden">
+      <div id="update-progress" style="height:100%;width:0%;background:#22c55e;border-radius:9px"></div>
+    </div>
+    <div id="update-progress-text" class="dialog-text" style="display:none;font-size:20px"></div>
     <div class="dialog-btns">
       <div id="update-yes" class="dialog-btn focusable">حدّث دلوقتي</div>
     </div>
