@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.35';
+var APP_VERSION = '1.3.36';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2212,6 +2212,22 @@ function renderVersionStamp() {
 var UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/eslamfifty40-byte/Wesal-TV/main/version.json';
 var updateDialogOpen = false;
 var pendingUpdateUrl = '';
+var pendingUpdateIpkUrl = '';
+/* v1.3.36 (owner: TV build never shows an update): platform-aware
+   update dialog. Android bridge = download+install inside the app.
+   LG webOS cannot self-install an IPK (install service is locked
+   to the system/developer mode), so the dialog must say so and
+   give the one explicit step instead of window.open(APK), which
+   is useless on the TV. Plain browser = download link. */
+function isWebOSPlatform() {
+  try {
+    if (window.webOS || window.PalmServiceBridge) return true;
+    return /web0s|webos/i.test(navigator.userAgent || '');
+  } catch (e) { return false; }
+}
+function hasAndroidBridge() {
+  return !!(window.WesalAndroid && typeof window.WesalAndroid.downloadUpdate === 'function');
+}
 function versionNewer(a, b) {
   var pa = String(a).split('.'), pb = String(b).split('.');
   for (var i = 0; i < 3; i++) {
@@ -2257,11 +2273,22 @@ function checkForUpdate(manual) {
         if (info && info.version && versionNewer(info.version, APP_VERSION)) {
           if (updateDialogOpen) return;
           pendingUpdateUrl = info.apk || 'https://is.gd/wesaltvapk';
+          pendingUpdateIpkUrl = info.ipk || 'https://is.gd/wesaltvipk';
           updateDialogOpen = true;
           updateDialogMode = 'update';
-          $('update-yes').textContent = 'حدّث دلوقتي';
-          $('update-text').textContent = 'يوجد تحديث جديد للبرنامج: إصدار ' + info.version +
-            ' (الحالي ' + APP_VERSION + '). دوس «حدّث دلوقتي» عشان تنزّل النسخة الجديدة وتثبتها.';
+          if (hasAndroidBridge()) {
+            $('update-yes').textContent = 'حدّث دلوقتي';
+            $('update-text').textContent = 'يوجد تحديث جديد للبرنامج: إصدار ' + info.version +
+              ' (الحالي ' + APP_VERSION + '). دوس «حدّث دلوقتي» عشان تنزّل النسخة الجديدة وتثبتها جوه البرنامج.';
+          } else if (isWebOSPlatform()) {
+            $('update-yes').textContent = 'تمام، فهمت';
+            $('update-text').textContent = 'يوجد تحديث جديد للبرنامج: إصدار ' + info.version +
+              ' (الحالي ' + APP_VERSION + '). تلفزيون LG ما بيسمحش للبرنامج يثبّت التحديث بنفسه. الخطوة الواحدة: ثبّت ملف IPK الجديد من الرابط is.gd/wesaltvipk عن طريق webOS Dev Manager، وبعدها افتح البرنامج هتلاقيه على الإصدار الجديد.';
+          } else {
+            $('update-yes').textContent = 'نزّل التحديث';
+            $('update-text').textContent = 'يوجد تحديث جديد للبرنامج: إصدار ' + info.version +
+              ' (الحالي ' + APP_VERSION + '). دوس «نزّل التحديث» عشان تنزّل النسخة الجديدة وتثبتها.';
+          }
           $('update-dialog').className = 'dialog-overlay open';
           setFocus($('update-yes'));
         } else if (manual) {
@@ -2293,6 +2320,11 @@ function startUpdateDownload() {
     $('update-progress-text').style.display = 'block';
     $('update-progress-text').textContent = '0%';
     window.WesalAndroid.downloadUpdate(pendingUpdateUrl);
+  } else if (isWebOSPlatform()) {
+    /* webOS: never open the APK link on the TV — just close; the
+       dialog already gave the one IPK step. */
+    updateDialogOpen = false;
+    $('update-dialog').className = 'dialog-overlay';
   } else {
     try { window.open(pendingUpdateUrl, '_blank'); } catch (e) {}
   }
