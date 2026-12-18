@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.30';
+var APP_VERSION = '1.3.31';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2986,7 +2986,8 @@ function onContinueClick() {
   if (!c) return;
   var sn = c.snap;
   if (sn.kind === 'episode') {
-    playMedia({ title: sn.name, url: sn.url, type: sn.type || 'mp4', hist: sn, resumeKey: c.key });
+    playMedia({ title: sn.name, url: sn.url, type: sn.type || 'mp4', hist: sn, resumeKey: c.key,
+                episode: episodeRefFromTitle(sn.id, sn.name) });
     return;
   }
   var it = findItem('movies', sn.id);
@@ -5836,6 +5837,10 @@ function onDetailContinue() {
     var ep = detailEpResume.ep;
     var epName = it.name + ' — ' + (ep.title || (t('episode_n') + ep.episode_num));
     playMedia({ title: epName, url: seriesUrl(ep.id, ep.container_extension), type: 'mp4',
+                episode: { id: String(ep.id), num: ep.episode_num || null, season: null,
+                           title: ep.title || (t('episode_n') + ep.episode_num),
+                           ext: ep.container_extension || 'mp4',
+                           series: seriesSnapOf(it), next: null },
                 hist: { kind: 'episode', id: String(ep.id), name: epName,
                         logo: it.cover || '', cat: it.category_id != null ? it.category_id : null,
                         url: seriesUrl(ep.id, ep.container_extension), type: 'mp4' },
@@ -5868,6 +5873,7 @@ function activateTile(el) {
   if (kind === 'episode') {           /* snapshot tile: plays from its stored URL */
     playMedia({ title: el.getAttribute('data-title') || '', url: el.getAttribute('data-url'),
                 type: el.getAttribute('data-type') || 'mp4', hist: snapshotFromTile(el),
+                episode: episodeRefFromTitle(id, el.getAttribute('data-title') || ''),
                 resumeKey: resumeKeyFor('episode', id) });
     return;
   }
@@ -5932,6 +5938,98 @@ var epInfo = null;        // get_series_info response for currentSeries
 var epSeasons = [];       // [{num:'1', episodes:[...]}] ascending by num
 var epSeason = null;      // open season number (string); null = seasons list
 var epLastSeason = null;  // last opened season — focus restore target
+
+/* v1.3.31 (owner request): watched-episode marks are PERSISTENT —
+   wesaltv_watched_eps_v1 in localStorage, bucketed by account like
+   favorites/history, so «تمت مشاهدته» survives closing and
+   reopening the program. An episode is marked the moment it
+   actually starts playing (and again at 'ended'), never on a mere
+   row render. */
+var WATCHED_KEY = 'wesaltv_watched_eps_v1';
+var watchedStore = null;
+function loadWatched() {
+  if (watchedStore) return watchedStore;
+  watchedStore = {};
+  try {
+    var raw = localStorage.getItem(WATCHED_KEY);
+    if (raw) { var p = JSON.parse(raw); if (p && typeof p === 'object') watchedStore = p; }
+  } catch (e) {}
+  return watchedStore;
+}
+function watchedBucket() {
+  var st = loadWatched(), k = accountKey();
+  if (!st[k] || typeof st[k] !== 'object') st[k] = {};
+  return st[k];
+}
+function isEpisodeWatched(epid) { return !!watchedBucket()[String(epid)]; }
+function markEpisodeWatched(epid) {
+  if (epid == null || epid === '') return;
+  var b = watchedBucket();
+  if (!b[String(epid)]) {
+    b[String(epid)] = Date.now();
+    try { localStorage.setItem(WATCHED_KEY, JSON.stringify(watchedStore)); } catch (e) {}
+  }
+}
+/* An episode reference carried in playerCtx.episode:
+   {id, num, season, title, ext, series:{name,cover,cat}, next} —
+   next is the following episode's reference (crossing into the
+   next season's first episode), or null at the series end. It
+   drives the «الحلقة N» overlay, the next-episode button and the
+   auto-next on 'ended'. */
+function episodeRef(ep, seasonNum, series) {
+  var label = ep.title || (t('episode_n') + (ep.episode_num || ''));
+  return { id: String(ep.id), num: ep.episode_num || null,
+           season: seasonNum != null ? String(seasonNum) : null,
+           title: label, ext: ep.container_extension || 'mp4',
+           series: series || null, next: null };
+}
+function seriesSnapOf(series) {
+  if (!series) return null;
+  return { name: series.name || '', cover: series.cover || '',
+           cat: series.category_id != null ? series.category_id : null };
+}
+function attachNextEpisode(ref) {
+  ref.next = null;
+  var flat = [];
+  for (var i = 0; i < epSeasons.length; i++)
+    for (var j = 0; j < epSeasons[i].episodes.length; j++)
+      flat.push({ ep: epSeasons[i].episodes[j], season: epSeasons[i].num });
+  for (var k = 0; k < flat.length; k++) {
+    if (String(flat[k].ep.id) === String(ref.id)) {
+      if (k + 1 < flat.length)
+        ref.next = episodeRef(flat[k + 1].ep, flat[k + 1].season, ref.series);
+      break;
+    }
+  }
+  return ref;
+}
+function playEpisodeRef(ref) {
+  attachNextEpisode(ref);
+  var url = seriesUrl(ref.id, ref.ext);
+  var fullTitle = (ref.series && ref.series.name ? ref.series.name + ' — ' : '') + ref.title;
+  playMedia({
+    title: fullTitle, url: url, type: 'mp4', episode: ref,
+    resumeKey: resumeKeyFor('episode', ref.id),
+    hist: { kind: 'episode', id: String(ref.id), name: fullTitle,
+            logo: ref.series ? (ref.series.cover || '') : '',
+            cat: ref.series ? ref.series.cat : null, url: url, type: 'mp4' }
+  });
+}
+function playNextEpisode() {
+  if (!playerCtx || !playerCtx.episode || !playerCtx.episode.next) return false;
+  markEpisodeWatched(playerCtx.episode.id);
+  playEpisodeRef(playerCtx.episode.next);
+  return true;
+}
+/* episode number parsed back out of a composite snapshot title
+   («Series — الحلقة 5») for plays that arrive without a reference
+   (continue pill / history tile) — overlay only, no next known */
+function episodeRefFromTitle(id, title) {
+  var m = /(?:الحلقة|Episode|Épisode|Episodio|Folge|Bölüm|Серия)\s*(\d+)/.exec(title || '');
+  if (!m) return null;
+  return { id: String(id), num: m[1], season: null, title: title,
+           ext: 'mp4', series: null, next: null };
+}
 
 /* Parse the Xtream payload into seasons: keys of res.episodes sorted
    ascending numerically; episodes inside a season sorted by
@@ -6054,9 +6152,11 @@ function renderEpisodeRows(eps) {
     var ep = eps[j];
     var label = ep.title || (t('episode_n') + (ep.episode_num || (j + 1)));
     html += '<div class="ep-row focusable" data-epid="' + esc(ep.id) + '" data-ext="' +
-      esc(ep.container_extension || 'mp4') + '" data-title="' + esc(label) + '">' +
+      esc(ep.container_extension || 'mp4') + '" data-title="' + esc(label) +
+      '" data-num="' + esc(ep.episode_num || (j + 1)) + '">' +
       '<div class="ep-num">' + esc(ep.episode_num || (j + 1)) + '</div>' +
       '<div class="ep-name' + nameSizeClass(label) + '">' + esc(label) + '</div>' +
+      (isEpisodeWatched(ep.id) ? '<div class="ep-watched">تمت مشاهدته</div>' : '') +
       heartHtml('episode', ep.id) + '</div>';
   }
   $('ep-list').innerHTML = html;
@@ -6068,20 +6168,13 @@ function renderEpisodeRows(eps) {
   setFocus(firstContentFocusable('screen-episodes'));
 }
 function onEpisodeClick() {
-  var epid = this.getAttribute('data-epid');
-  var title = this.getAttribute('data-title');
-  var url = seriesUrl(epid, this.getAttribute('data-ext'));
-  playMedia({
-    title: title,
-    url: url,
-    type: 'mp4',
-    resumeKey: resumeKeyFor('episode', epid),
-    hist: { kind: 'episode', id: String(epid),
-            name: (currentSeries ? currentSeries.name + ' — ' : '') + title,
-            logo: currentSeries ? (currentSeries.cover || '') : '',
-            cat: currentSeries && currentSeries.category_id != null ? currentSeries.category_id : null,
-            url: url, type: 'mp4' }
-  });
+  var ref = { id: String(this.getAttribute('data-epid')),
+              num: this.getAttribute('data-num') || null,
+              season: epSeason != null ? String(epSeason) : null,
+              title: this.getAttribute('data-title'),
+              ext: this.getAttribute('data-ext') || 'mp4',
+              series: seriesSnapOf(currentSeries), next: null };
+  playEpisodeRef(ref);
 }
 
 /* ---------------- search ---------------- */
@@ -6826,7 +6919,7 @@ function cyclePopupFocus(dir) {
    while the bar carries .is-live (style.css), so on a live
    channel the row is toggle -> volume -> brightness -> shrink. */
 var BAR_ROW_IDS = ['pb-toggle', 'pb-seek-back', 'pb-track', 'pb-seek-fwd',
-                   'pb-vol', 'pb-bright', 'pb-shrink'];
+                   'pb-next', 'pb-vol', 'pb-bright', 'pb-shrink'];
 function barRowEls() {
   var live = !!$('player-bar').className.match(/is-live/);
   var out = [];
@@ -6834,6 +6927,7 @@ function barRowEls() {
     var el = $(BAR_ROW_IDS[i]);
     if (!el) continue;
     if (live && el.className.match(/pb-vod/)) continue;
+    if (el.style.display === 'none') continue;   /* v1.3.31: pb-next without a next episode */
     out.push(el);
   }
   return out;
@@ -6975,7 +7069,10 @@ function playMedia(ctx) {
      position (the resume writers below keep their thresholds). */
   recordHistory(ctx.hist);            /* المشاهدة الأخيرة — most recent first */
   playerCtx = ctx;
-  pushNav(null);                      /* Back pops to the exact origin screen */
+  /* v1.3.31: switching item-to-item inside the player (next-episode
+     button / auto-next) must NOT stack another nav entry — Back
+     still pops to the screen the FIRST item was opened from */
+  if (activeScreen !== 'screen-player') pushNav(null);
   lastFocus['screen-player'] = null;
   /* resume: a saved position is applied once metadata is available
      (see the loadedmetadata handler for the v1.3.7 re-apply logic).
@@ -6997,6 +7094,21 @@ function playMedia(ctx) {
   hasPlayed = false;
   hidePlayerRetry();
   showScreen('screen-player');
+  /* v1.3.31: the episode badge stays up for the whole episode
+     («الحلقة 5» at the top, owner request) and the next-episode
+     button only exists when a next episode is known */
+  var epBadge = $('player-episode');
+  if (epBadge) {
+    if (ctx.episode && ctx.episode.num != null) {
+      epBadge.textContent = (ctx.episode.season && epSeasons.length > 1
+        ? t('season') + ctx.episode.season + ' — ' : '') +
+        t('episode_n') + ctx.episode.num;
+      epBadge.style.display = 'block';
+    } else epBadge.style.display = 'none';
+  }
+  var nextBtn = $('pb-next');
+  if (nextBtn) nextBtn.style.display =
+    (ctx.episode && ctx.episode.next) ? '' : 'none';
   $('player-title').textContent = ctx.title || '';
   $('player-title').style.display = 'block';
   /* v1.3.16 (addendum 11b): the title names the loading item — it
@@ -8181,6 +8293,9 @@ function init() {
   }, false);
   video = $('video');
   video.addEventListener('playing', function () {
+    /* v1.3.31: the episode really started — mark it watched, saved
+       at once so the mark survives an immediate close */
+    if (playerCtx && playerCtx.episode) markEpisodeWatched(playerCtx.episode.id);
     /* v1.3.8 (item 10): the paused state wins over every async
        pipeline path — if a restart/recovery lands while the user
        is paused, re-pause immediately and touch nothing else */
@@ -8262,7 +8377,12 @@ function init() {
   });
   video.addEventListener('ended', function () {
     if (playerCtx && playerCtx.resumeKey) resumeClear(playerCtx.resumeKey);
+    if (playerCtx && playerCtx.episode) markEpisodeWatched(playerCtx.episode.id);
     updateToggleLabel();
+    /* v1.3.31 (owner request): an episode that finishes rolls
+       straight into the next one by itself; the last episode
+       simply stays on its end frame */
+    if (playerCtx && playerCtx.episode && playerCtx.episode.next) playNextEpisode();
   });
   /* v1.3.7 (item 6): the abrupt exits save too — webOS kills or
      backgrounds apps without ceremony (Home button, memory killer,
@@ -8410,6 +8530,7 @@ function init() {
      must NOT grow or close), the round X badge closes the mini
      (a real stop, same as «إغلاق»), and «تكبير» still grows. */
   $('pb-shrink').addEventListener('click', function () { shrinkPlayer(); });
+  $('pb-next').addEventListener('click', function () { playNextEpisode(); });
   $('mini-frame').addEventListener('click', function () { togglePlay(); });
   $('mini-x').addEventListener('click', function () { closeMiniPlayer(); });
   $('mini-grow').addEventListener('click', function () { growPlayer(); });

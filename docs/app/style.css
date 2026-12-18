@@ -1111,6 +1111,22 @@ html[dir="ltr"] .detail-toprow { text-align: left; }
   background: rgba(8, 12, 22, 0.66); border-radius: 12px; display: none;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
+/* v1.3.31: «الحلقة N» badge pinned at the top for the whole
+   episode (owner request) — below the transient title pill */
+.player-episode {
+  position: absolute; top: 118px; left: 50%; transform: translateX(-50%);
+  padding: 8px 34px; font-size: 30px; font-weight: 800; color: #fff;
+  text-align: center; white-space: nowrap; display: none; z-index: 6;
+  background: rgba(8, 12, 22, 0.72); border: 2px solid rgba(255,255,255,0.28);
+  border-radius: 999px;
+}
+/* v1.3.31: persistent watched mark on the episode row */
+.ep-watched {
+  flex: 0 0 auto; padding: 6px 18px; font-size: 21px; font-weight: 700;
+  color: #0b1220; background: #7be495; border-radius: 999px; white-space: nowrap;
+}
+html[dir="rtl"] .ep-watched { margin-right: 16px; }
+html[dir="ltr"] .ep-watched { margin-left: 16px; }
 .player-back {
   position: absolute; top: 36px; z-index: 5;
   background: rgba(8, 12, 22, 0.72); opacity: 0.88;
@@ -1218,6 +1234,7 @@ html[dir="ltr"] .player-screen.mini { right: 26px; left: auto; }
 .player-screen.mini .player-back,
 .player-screen.mini .player-status,
 .player-screen.mini .player-title,
+.player-screen.mini .player-episode,
 .player-screen.mini .player-hint,
 .player-screen.mini .player-retry,
 .player-screen.mini .player-bar,
