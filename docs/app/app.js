@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.34';
+var APP_VERSION = '1.3.35';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2220,30 +2220,68 @@ function versionNewer(a, b) {
   }
   return false;
 }
-function checkForUpdate() {
+var updateDialogMode = 'update'; /* 'update' | 'info' */
+var lastUpdateCheck = 0;
+function showUpdateInfo(text) {
+  updateDialogMode = 'info';
+  $('update-text').textContent = text;
+  $('update-yes').textContent = 'تمام';
+  $('update-dialog').className = 'dialog-overlay open';
+  setFocus($('update-yes'));
+}
+/* v1.3.35: v1.3.33 checked ONCE at startup and failed silently;
+   raw.githubusercontent serves version.json with Cache-Control
+   max-age=300, so opening the app minutes after a publish read
+   the stale cached file and never re-checked («مجبليش تحديث
+   الجديد لما فتحته»). Now: cache-busted check at startup, again
+   at 20s/60s, every 5 minutes, and when the app returns to the
+   foreground; tapping the version stamp in Settings checks
+   manually and reports the result in Arabic. */
+function checkForUpdate(manual) {
+  var now = Date.now();
+  if (!manual && now - lastUpdateCheck < 15000) return;
+  lastUpdateCheck = now;
   try {
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', UPDATE_CHECK_URL + '?t=' + Date.now(), true);
+    xhr.open('GET', UPDATE_CHECK_URL + '?t=' + now + Math.random(), true);
+    try { xhr.setRequestHeader('Cache-Control', 'no-cache'); } catch (e) {}
     xhr.timeout = 8000;
     xhr.onreadystatechange = function () {
-      if (xhr.readyState !== 4 || xhr.status !== 200) return;
+      if (xhr.readyState !== 4) return;
+      if (xhr.status !== 200) {
+        if (manual) showUpdateInfo('مش قادر أوصل لخادم التحديث دلوقتي. اتأكد من النت وحاول تاني.');
+        return;
+      }
       try {
         var info = JSON.parse(xhr.responseText);
         if (info && info.version && versionNewer(info.version, APP_VERSION)) {
+          if (updateDialogOpen) return;
           pendingUpdateUrl = info.apk || 'https://is.gd/wesaltvapk';
           updateDialogOpen = true;
+          updateDialogMode = 'update';
+          $('update-yes').textContent = 'حدّث دلوقتي';
           $('update-text').textContent = 'يوجد تحديث جديد للبرنامج: إصدار ' + info.version +
             ' (الحالي ' + APP_VERSION + '). دوس «حدّث دلوقتي» عشان تنزّل النسخة الجديدة وتثبتها.';
           $('update-dialog').className = 'dialog-overlay open';
           setFocus($('update-yes'));
+        } else if (manual) {
+          showUpdateInfo('أنت على أحدث إصدار (' + APP_VERSION + '). مفيش تحديث جديد دلوقتي.');
         }
-      } catch (e) {}
+      } catch (e) {
+        if (manual) showUpdateInfo('مش قادر أقرأ بيانات التحديث. حاول تاني بعد شوية.');
+      }
+    };
+    xhr.onerror = function () {
+      if (manual) showUpdateInfo('مش قادر أوصل لخادم التحديث دلوقتي. اتأكد من النت وحاول تاني.');
     };
     xhr.send();
-  } catch (e) {}
+  } catch (e) {
+    if (manual) showUpdateInfo('مش قادر أوصل لخادم التحديث دلوقتي. اتأكد من النت وحاول تاني.');
+  }
 }
 var updateDownloaded = false;
 function startUpdateDownload() {
+  if (updateDialogMode === 'info') { $('update-dialog').className = 'dialog-overlay'; return; }
   if (!pendingUpdateUrl) return;
   if (updateDownloaded && window.WesalAndroid && window.WesalAndroid.installUpdate) {
     window.WesalAndroid.installUpdate();
@@ -8494,6 +8532,18 @@ function init() {
   updateClock();
   setInterval(updateClock, 30000);
   checkForUpdate();
+  setTimeout(function () { checkForUpdate(); }, 20000);
+  setTimeout(function () { checkForUpdate(); }, 60000);
+  setInterval(function () { checkForUpdate(); }, 300000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkForUpdate();
+  });
+  var verEl = $('set-version');
+  if (verEl) {
+    verEl.className = 'set-version focusable';
+    verEl.title = 'فحص التحديث';
+    verEl.addEventListener('click', function () { checkForUpdate(true); });
+  }
 
   var homeTiles = document.querySelectorAll('.home-tile, .home-btn');
   for (var i = 0; i < homeTiles.length; i++) homeTiles[i].addEventListener('click', onHomeTileClick);
