@@ -2197,10 +2197,58 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.31';
+var APP_VERSION = '1.3.32';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
+}
+
+/* v1.3.32 (owner: «مش بيحدث داخل برنامج ليه»): the app never had
+   an in-app updater — the home «تحديث» tile only reloaded the
+   catalog. Now the app checks version.json in the Wesal-TV repo
+   on every start (and when the tile is pressed); a newer version
+   shows a mandatory update dialog whose button downloads the new
+   APK. Latest version = no popup. */
+var UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/eslamfifty40-byte/Wesal-TV/main/version.json';
+var updateDialogOpen = false;
+var pendingUpdateUrl = '';
+function versionNewer(a, b) {
+  var pa = String(a).split('.'), pb = String(b).split('.');
+  for (var i = 0; i < 3; i++) {
+    var x = parseInt(pa[i], 10) || 0, y = parseInt(pb[i], 10) || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+function checkForUpdate() {
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', UPDATE_CHECK_URL + '?t=' + Date.now(), true);
+    xhr.timeout = 8000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || xhr.status !== 200) return;
+      try {
+        var info = JSON.parse(xhr.responseText);
+        if (info && info.version && versionNewer(info.version, APP_VERSION)) {
+          pendingUpdateUrl = info.apk || 'https://is.gd/wesaltvapk';
+          updateDialogOpen = true;
+          $('update-text').textContent = 'يوجد تحديث جديد للبرنامج: إصدار ' + info.version +
+            ' (الحالي ' + APP_VERSION + '). دوس «حدّث دلوقتي» عشان تنزّل النسخة الجديدة وتثبتها.';
+          $('update-dialog').className = 'dialog-overlay open';
+          setFocus($('update-yes'));
+        }
+      } catch (e) {}
+    };
+    xhr.send();
+  } catch (e) {}
+}
+function startUpdateDownload() {
+  if (!pendingUpdateUrl) return;
+  if (window.WesalAndroid && typeof window.WesalAndroid.openUrl === 'function') {
+    window.WesalAndroid.openUrl(pendingUpdateUrl);
+  } else {
+    try { window.open(pendingUpdateUrl, '_blank'); } catch (e) {}
+  }
 }
 
 /* ---------------- device player prefs (volume / brightness) ---------- */
@@ -7475,6 +7523,7 @@ function onHomeTileClick() {
     resetCatalog();
     loadCatalog();
     updateClock();
+    checkForUpdate();
   }
 }
 
@@ -8403,6 +8452,7 @@ function init() {
 
   updateClock();
   setInterval(updateClock, 30000);
+  checkForUpdate();
 
   var homeTiles = document.querySelectorAll('.home-tile, .home-btn');
   for (var i = 0; i < homeTiles.length; i++) homeTiles[i].addEventListener('click', onHomeTileClick);
@@ -8467,6 +8517,7 @@ function init() {
   $('ep-list').addEventListener('scroll', function () { refreshSb(this); });
   $('exit-yes').addEventListener('click', function () { doExitApp(); });
   $('exit-no').addEventListener('click', function () { closeExitDialog(); });
+  $('update-yes').addEventListener('click', function () { startUpdateDownload(); });
   $('confirm-yes').addEventListener('click', function () { closeConfirm(true); });
   $('confirm-no').addEventListener('click', function () { closeConfirm(false); });
   $('add-account-btn').addEventListener('click', function () { openAddAccount(); });
