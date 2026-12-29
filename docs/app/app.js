@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.36';
+var APP_VERSION = '1.3.37';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2877,10 +2877,16 @@ function setFocus(el, viaNav) {
    section), so a focus-follow scroll can never retrigger hover. */
 var lastProgScrollAt = 0;
 function ensureVisible(el) {
-  var c = el.parentElement;
-  while (c && c !== document.body) {
-    if (c.scrollHeight > c.clientHeight + 4 || c.scrollWidth > c.clientWidth + 4) break;
-    c = c.parentElement;
+  /* v1.3.37: known panes resolve directly — the ancestor walk
+     read scrollHeight/clientHeight (layout) at every level on
+     every remote keypress */
+  var c = scrollerOf(el);
+  if (!c) {
+    c = el.parentElement;
+    while (c && c !== document.body) {
+      if (c.scrollHeight > c.clientHeight + 4 || c.scrollWidth > c.clientWidth + 4) break;
+      c = c.parentElement;
+    }
   }
   if (!c || c === document.body) return;
   var ost = c.scrollTop, osl = c.scrollLeft;
@@ -5175,10 +5181,13 @@ function tileThumbHtml(rawImg, rawName, dispName, kind, catId) {
     return '<div class="nt-name' + nameSizeClass(dispName) + '" style="background:' +
       nameTileGradient(dispName) + '"><span class="nt-txt">' + esc(dispName) + '</span></div>';
   }
+  /* v1.3.37: lazy+async decode — a 48-tile batch append used to
+     fetch/decode every logo synchronously into the scroll path
+     (unknown attributes are ignored by the TV's Chromium 53) */
   if (chain.length === 1) {
-    return '<img src="' + esc(chain[0]) + '" alt="" onerror="tileImgDead(this)">';
+    return '<img src="' + esc(chain[0]) + '" alt="" loading="lazy" decoding="async" onerror="tileImgDead(this)">';
   }
-  return '<img src="' + esc(chain[0]) + '" alt="" data-next="' + esc(chain[1]) + '" onerror="tileImgErr(this)">';
+  return '<img src="' + esc(chain[0]) + '" alt="" loading="lazy" decoding="async" data-next="' + esc(chain[1]) + '" onerror="tileImgErr(this)">';
 }
 var STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.5l-6 3.3 1.3-6.7-5-4.6 6.8-.8z" fill="#fbbf24"/></svg>';
 function tileHtml(it, kind) {
@@ -5278,6 +5287,49 @@ function attachTileNodes(nodes, fromIdx) {
     for (var x = 0; x < xs.length; x++) xs[x].addEventListener('click', onTileXClick);
   }
 }
+/* v1.3.37 (owner: scrolling is terrible on phone AND TV): a pager
+   grow used to bump domGen, invalidating the remote's geometry
+   cache — the next keypress rebuilt it with a querySelectorAll +
+   offsetParent + getBoundingClientRect over EVERY focusable
+   (~340 nodes on the weak TV CPU), every ~9 rows of travel. The
+   cache is now synced incrementally: new tiles append their
+   rects (48 reads, not 340), recycled tiles drop out, and a
+   content shift above the viewport adjusts the stored tops by
+   the same delta the scrollTop moved. domGen still bumps on
+   real re-renders (startPager/pagerJump/render*). */
+function geomCacheLive(container) {
+  return !!(focusGeom.els && focusGeom.key.indexOf(activeScreen + '|') === 0 &&
+            container && document.contains(container));
+}
+function geomAddTiles(nodes, container) {
+  if (!geomCacheLive(container)) return;
+  for (var i = 0; i < nodes.length; i++) {
+    var el = nodes[i];
+    if (el.parentNode !== container) continue;
+    if (focusGeom.els.indexOf(el) >= 0) continue;
+    var gr = el.getBoundingClientRect();
+    focusGeom.els.push(el);
+    focusGeom.rects.push({ l: gr.left + container.scrollLeft, t: gr.top + container.scrollTop,
+                           w: gr.width, h: gr.height, sc: container });
+  }
+}
+function geomRemoveTiles(els) {
+  if (!focusGeom.els || !els.length) return;
+  var keepEls = [], keepRects = [];
+  for (var i = 0; i < focusGeom.els.length; i++) {
+    if (els.indexOf(focusGeom.els[i]) >= 0) continue;
+    keepEls.push(focusGeom.els[i]);
+    keepRects.push(focusGeom.rects[i]);
+  }
+  focusGeom.els = keepEls;
+  focusGeom.rects = keepRects;
+}
+function geomShiftTops(container, delta) {
+  if (!focusGeom.rects || !delta) return;
+  for (var i = 0; i < focusGeom.rects.length; i++) {
+    if (focusGeom.rects[i].sc === container) focusGeom.rects[i].t += delta;
+  }
+}
 function growPagerDown(p) {
   if (p.end >= p.items.length) return;
   var to = Math.min(p.items.length, p.end + BATCH_SIZE);
@@ -5285,8 +5337,8 @@ function growPagerDown(p) {
   for (var i = 0; i < nodes.length; i++) p.container.appendChild(nodes[i]);
   attachTileNodes(nodes, p.end);
   p.end = to;
-  domGen++;
   trimPager(p, true);
+  geomAddTiles(nodes, p.container);
   refreshSb(p.container);
 }
 function growPagerUp(p) {
@@ -5298,12 +5350,15 @@ function growPagerUp(p) {
   for (var i = 0; i < nodes.length; i++) p.container.insertBefore(nodes[i], ref);
   attachTileNodes(nodes, from);
   p.start = from;
-  domGen++;
   /* content grew above the viewport: shift the scroll position by the
      same height so the visible tiles do not jump */
   var delta = p.container.scrollHeight - before;
-  if (delta > 0) p.container.scrollTop += delta;
+  if (delta > 0) {
+    p.container.scrollTop += delta;
+    geomShiftTops(p.container, delta);
+  }
   trimPager(p, false);
+  geomAddTiles(nodes, p.container);
   refreshSb(p.container);
 }
 function focusedIndexIn(p) {
@@ -5314,7 +5369,27 @@ function focusedIndexIn(p) {
   }
   return -1;
 }
+var lastGridScrollAt = 0;
 function trimPager(p, grewDown) {
+  /* v1.3.37: recycling tiles from the top rewrites scrollTop,
+     which kills touch momentum mid-fling on the phone. While a
+     touch scroll is active the window may grow past the cap;
+     the trim lands once scrolling settles (~200ms quiet). The
+     remote path never sets lastGridScrollAt recently enough to
+     matter here (focus-follow scrolls stamp lastProgScrollAt,
+     and touchMode is false on the TV), so TV behavior is
+     unchanged. */
+  if (touchMode && p.end - p.start > TILE_WINDOW &&
+      Date.now() - lastGridScrollAt < 200) {
+    if (!p.trimTimer) {
+      p.trimTimer = setTimeout(function () {
+        p.trimTimer = null;
+        trimPager(p, grewDown);
+        refreshSb(p.container);
+      }, 220);
+    }
+    return;
+  }
   while (p.end - p.start > TILE_WINDOW) {
     var fIdx = focusedIndexIn(p);
     var before = p.end - p.start;
@@ -5337,14 +5412,19 @@ function removeTileRange(p, count, fromTop) {
   if (!tiles.length) return;
   var before = c.scrollHeight;
   var n = Math.min(count, tiles.length);
+  var removed = [];
   for (var i = 0; i < n; i++) {
     var el = fromTop ? tiles[i] : tiles[tiles.length - 1 - i];
-    if (el.parentNode === c) c.removeChild(el);
+    if (el.parentNode === c) { c.removeChild(el); removed.push(el); }
   }
+  geomRemoveTiles(removed);
   if (fromTop) {
     p.start += n;
     var delta = before - c.scrollHeight;
-    if (delta > 0) c.scrollTop = Math.max(0, c.scrollTop - delta);
+    if (delta > 0) {
+      c.scrollTop = Math.max(0, c.scrollTop - delta);
+      geomShiftTops(c, -delta);
+    }
   } else {
     p.end -= n;
   }
@@ -5363,6 +5443,7 @@ function maybeGrowPager(el) {
 }
 /* wheel/pointer scrolling grows the window the same way */
 function onGridScroll() {
+  lastGridScrollAt = Date.now();
   var p = pagers[this.id];
   if (!p) return;
   if (this.scrollTop + this.clientHeight >= this.scrollHeight - 500) growPagerDown(p);
@@ -6693,21 +6774,83 @@ function loadingText() {
   if (playerCtx && !isLiveCtx() && !hasPlayed && playerCtx.title) return t('loading') + ' ' + playerCtx.title;
   return t('loading');
 }
-var START_BACKOFF = [1000, 2500, 5000], START_DEADLINE = 15000, START_MAX_ATTEMPTS = 3;
+var START_BACKOFF = [600, 1200], START_DEADLINE = 15000;
+/* === LIVE-CHAIN BEGIN === */
+/* v1.3.37 (owner: live sits on «جاري التحميل» while the same
+   subscription plays in another IPTV app): the start phase used to
+   retry the SAME url on the SAME pipeline 3 times. Two combos can
+   NEVER start that way, so the channel hung on the loading line:
+   - a .ts live url on Android/browser: the WebView <video> cannot
+     demux raw MPEG-TS (the other IPTV apps use ExoPlayer/VLC,
+     which can) — the Xtream .m3u8 twin of the same stream id is
+     the playable form there;
+   - an H.265/HEVC channel through hls.js where MSE has no HEVC:
+     fatal transmux/codec failure, while the platform's native HLS
+     player decodes HEVC in hardware.
+   A live start now walks a candidate CHAIN (format x pipeline),
+   each with the same generous deadline, hard errors advancing at
+   once: the proven first choice per platform stays first (webOS
+   native .ts / hls.js .m3u8; Android hls.js .m3u8), known-hopeless
+   combos are skipped, and the honest error screen comes only
+   after every candidate failed. */
+var startChain = [], startChainIdx = 0;
+function mseHevcSupported() {
+  try {
+    if (!window.MediaSource || !window.MediaSource.isTypeSupported) return false;
+    return window.MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L150.90,mp4a.40.2"') ||
+           window.MediaSource.isTypeSupported('video/mp4; codecs="hev1.1.6.L150.90,mp4a.40.2"');
+  } catch (e) { return false; }
+}
+function liveStartChain(ctx) {
+  var url = (ctx && (ctx.liveOrigUrl || ctx.url)) || '';
+  var m = /^(.*\/\d+)\.(m3u8|ts)(\?.*)?$/i.exec(url);
+  if (!m) return [{ url: url, mode: ctx && ctx.type === 'hls' ? 'hls' : 'native' }];
+  var m3u8 = m[1] + '.m3u8' + (m[3] || '');
+  var ts = m[1] + '.ts' + (m[3] || '');
+  var origIsTs = /\.ts$/i.test(m[2]) || m[2].toLowerCase() === 'ts';
+  var hevc = /h\.?265|hevc/i.test((ctx && ctx.title) || '');
+  var chain;
+  if (isWebOS()) {
+    chain = origIsTs
+      ? [{ url: ts, mode: 'native' }, { url: m3u8, mode: 'native' }, { url: m3u8, mode: 'hls' }]
+      : [{ url: m3u8, mode: 'hls' }, { url: m3u8, mode: 'native' }, { url: ts, mode: 'native' }];
+  } else if (hevc && !mseHevcSupported()) {
+    chain = [{ url: m3u8, mode: 'native' }, { url: m3u8, mode: 'hls' }, { url: ts, mode: 'native' }];
+  } else {
+    /* Android/browser: .m3u8 first whichever form the server
+       advertised (raw .ts cannot demux in the WebView), hls.js
+       first for the proven split-rendition behavior, native HLS
+       next (no CORS, hardware codecs), raw .ts last */
+    chain = [{ url: m3u8, mode: 'hls' }, { url: m3u8, mode: 'native' }, { url: ts, mode: 'native' }];
+  }
+  return chain;
+}
+/* === LIVE-CHAIN END === */
 function beginStartPhase(mode) {
   startPhase = isLiveCtx();
-  startMode = mode;
   startAttempts = 1;
   if (startRetryTimer) { clearTimeout(startRetryTimer); startRetryTimer = null; }
+  if (startPhase && playerCtx) {
+    if (!playerCtx.liveOrigUrl) playerCtx.liveOrigUrl = playerCtx.url;
+    startChain = liveStartChain(playerCtx);
+    startChainIdx = 0;
+    playerCtx.url = startChain[0].url;
+    startMode = startChain[0].mode;
+  } else {
+    startChain = [];
+    startChainIdx = 0;
+    startMode = mode;
+  }
 }
 function failStartAttempt() {
   if (!startPhase || !playerCtx || startRetryTimer) return;
-  if (startAttempts >= START_MAX_ATTEMPTS) {
+  if (startChainIdx >= startChain.length - 1) {
     startPhase = false;
     showPlayError();
     return;
   }
-  var delay = START_BACKOFF[Math.min(startAttempts - 1, START_BACKOFF.length - 1)];
+  var delay = START_BACKOFF[Math.min(startChainIdx, START_BACKOFF.length - 1)];
+  startChainIdx++;
   startAttempts++;
   /* tear the failed pipeline down quietly. The watchdog interval
      is NOT cleared here — it keeps ticking through the backoff
@@ -6719,6 +6862,10 @@ function failStartAttempt() {
   startRetryTimer = setTimeout(function () {
     startRetryTimer = null;
     if (!playerCtx || !startPhase) return;
+    var cand = startChain[startChainIdx];
+    if (!cand) { startPhase = false; showPlayError(); return; }
+    playerCtx.url = cand.url;
+    startMode = cand.mode;
     startPlayback(startMode);
   }, delay);
 }
@@ -7281,7 +7428,10 @@ function playMedia(ctx) {
      generous first-frame deadline, backoff restarts on hard
      errors only (see watchdogTick / failStartAttempt) */
   beginStartPhase(ctx.type === 'hls' ? 'hls' : 'native');
-  startPlayback(ctx.type === 'hls' ? 'hls' : 'native');
+  /* v1.3.37: live starts on the chain's first candidate (begin
+     StartPhase may have swapped .ts -> its .m3u8 twin on
+     Android/browser, or hls.js -> native for H.265) */
+  startPlayback(startPhase ? startMode : (ctx.type === 'hls' ? 'hls' : 'native'));
 }
 function startPlayback(mode) {
   stopPlaybackInternal();
@@ -7400,7 +7550,7 @@ function retryPlayback() {
      attempt budget and backoff schedule again */
   beginStartPhase(playerMode);
   playbackStarts = 0;   /* v1.3.29: a manual retry is user-initiated — a fresh open */
-  startPlayback(playerMode);
+  startPlayback(startPhase ? startMode : playerMode);
 }
 function watchdogTick() {
   if (!playerCtx) return;
@@ -8313,6 +8463,12 @@ function ptrBarWake(x, y) {
 var FORM_SCREENS = { 'screen-accounts': true, 'screen-add-account': true,
                      'screen-edit-account': true, 'screen-search': true };
 document.addEventListener('mouseover', function (ev) {
+  /* v1.3.37: on touch devices the browser synthesizes compat
+     mouseover events after a touch scroll/tap; hover-focusing the
+     tile under the finger made ensureVisible yank the pane back
+     mid-scroll («التمرير زبالة»). Touch needs no hover at all —
+     taps click directly, and the player bar wakes on touchstart. */
+  if (touchMode) return;
   if (dragState) return;              /* no focus churn mid-drag */
   var hx = (typeof ev.clientX === 'number') ? ev.clientX : -1;
   var hy = (typeof ev.clientY === 'number') ? ev.clientY : -1;
@@ -8642,9 +8798,20 @@ function init() {
       try { showPlayerBar(); } catch (e) {}
     }
   }, false);
-  $('browse-grid').addEventListener('scroll', function () { refreshSb(this); });
-  $('browse-side').addEventListener('scroll', function () { refreshSb(this); });
-  $('ep-list').addEventListener('scroll', function () { refreshSb(this); });
+  /* v1.3.37: scrollbar refresh coalesced to one per frame — a
+     touch fling fires scroll far faster than the display, and
+     each refresh writes thumb geometry (layout/paint on the
+     phone and the TV alike) */
+  var sbRafPending = {};
+  function queueSbRefresh(el) {
+    if (sbRafPending[el.id]) return;
+    sbRafPending[el.id] = true;
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    raf(function () { sbRafPending[el.id] = false; refreshSb(el); });
+  }
+  $('browse-grid').addEventListener('scroll', function () { queueSbRefresh(this); });
+  $('browse-side').addEventListener('scroll', function () { queueSbRefresh(this); });
+  $('ep-list').addEventListener('scroll', function () { queueSbRefresh(this); });
   $('exit-yes').addEventListener('click', function () { doExitApp(); });
   $('exit-no').addEventListener('click', function () { closeExitDialog(); });
   $('update-yes').addEventListener('click', function () { startUpdateDownload(); });

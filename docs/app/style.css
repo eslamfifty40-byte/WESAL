@@ -25,7 +25,9 @@ html, body {
 .focusable { outline: none; }
 .focused {
   border-color: #a78bfa !important;
-  box-shadow: 0 0 0 3px #7c3aed, 0 0 26px rgba(124, 58, 237, 0.75);
+  /* v1.3.37: lighter glow — the 26px blur repainted a large area
+     on every remote step on the TV GPU */
+  box-shadow: 0 0 0 3px #7c3aed, 0 0 14px rgba(124, 58, 237, 0.75);
   transform: scale(1.045);
   z-index: 3;
 }
@@ -642,7 +644,8 @@ html.touch .combo-panel { position: static; margin-top: 8px; }
   position: relative; margin: 0 0 14px 0; border-radius: 12px; cursor: pointer;
   background: #141d31; border: 2px solid #2b3a5c; overflow: hidden;
   display: flex; flex-direction: column;
-  transition: transform 0.12s ease;
+  /* v1.3.37: no transform transition — animating the focus scale
+     repainted tiles through every remote step / touch scroll */
   /* v1.3.1: multiplication, NOT division — calc() division is only
      supported from Chromium 111; the TV's Chromium 53 drops a «/ 5»
      width as invalid, collapsing every tile. «* 0.2» is the exact same
@@ -1554,4 +1557,28 @@ html[dir="ltr"] .mini-x { left: 8px; }
   html.touch .dialog-btn { width: 140px; height: 56px; line-height: 56px; font-size: 21px; }
   html.touch .lang-list { min-width: 0; }
   html.touch .lang-opt { font-size: 20px; padding: 11px 16px; }
+}
+
+/* ================= v1.3.37: TOUCH SCROLLING (phone) =================
+   Native momentum scrolling on every pane, no scroll chaining
+   into the page behind, no image drag/callout stealing the
+   gesture. Scoped html.touch: the TV/remote layout is untouched. */
+html.touch .grid-wrap, html.touch .sidebar, html.touch .ep-list,
+html.touch .set-main, html.touch .set-side, html.touch .accounts-list,
+html.touch .lang-list, html.touch .form-fields, html.touch .combo-panel,
+html.touch #screen-home, html.touch #screen-accounts,
+html.touch #screen-detail, html.touch #screen-add-account,
+html.touch #screen-edit-account {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+html.touch .tile, html.touch .side-row, html.touch .ep-row {
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+html.touch .tile img, html.touch .home-tile img {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
