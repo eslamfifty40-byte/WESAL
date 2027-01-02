@@ -2197,7 +2197,7 @@ function resumeClear(key) {
 /* v1.3.7 (item 4): the running build, stamped visibly in Settings
    (and kept in step with appinfo.json / build_ipk.py) so the
    owner's photos prove which version is on the TV */
-var APP_VERSION = '1.3.37';
+var APP_VERSION = '1.3.38';
 function renderVersionStamp() {
   var el = $('set-version');
   if (el) el.textContent = t('version') + ' ' + APP_VERSION;
@@ -2254,6 +2254,11 @@ function showUpdateInfo(text) {
    foreground; tapping the version stamp in Settings checks
    manually and reports the result in Arabic. */
 function checkForUpdate(manual) {
+  /* v1.3.38 (owner 2027-01-02: «الغي الرسالة دي خالص ما تظهرش
+     تاني»): LG webOS never shows the update notice again — no
+     check, no dialog, not even a manual one. Android/browser keep
+     the in-app updater exactly as before. */
+  if (isWebOSPlatform()) return;
   var now = Date.now();
   if (!manual && now - lastUpdateCheck < 15000) return;
   lastUpdateCheck = now;
